@@ -1,0 +1,8 @@
+# Nunca subir datos reales ni claves
+*.xlsx
+*.xls
+*.csv
+.env
+*.local
+datos_reales/
+backups/

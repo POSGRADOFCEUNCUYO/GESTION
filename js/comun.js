@@ -1,0 +1,77 @@
+// Funciones compartidas por todas las pantallas.
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+
+export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ---------- Sesión ----------
+
+// Exige sesión de administrador. Si no la hay, vuelve al login.
+export async function exigirSesion() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    location.replace('index.html');
+    return new Promise(() => {}); // detiene la pantalla mientras redirige
+  }
+  const { data: esAdmin, error } = await sb.rpc('es_admin');
+  if (error || !esAdmin) {
+    await sb.auth.signOut();
+    location.replace('index.html?sin_permiso=1');
+    return new Promise(() => {});
+  }
+  return session;
+}
+
+export async function cerrarSesion() {
+  await sb.auth.signOut();
+  location.replace('index.html');
+}
+
+// ---------- Formato ----------
+
+// Escapa texto para insertarlo en HTML sin riesgo (los datos vienen de la base).
+export function esc(valor) {
+  return String(valor ?? '')
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+}
+
+// '2026-04-01' -> '01/04/2026'
+export function fecha(iso) {
+  if (!iso) return '—';
+  const [a, m, d] = String(iso).slice(0, 10).split('-');
+  return `${d}/${m}/${a}`;
+}
+
+export function numero(n) {
+  return new Intl.NumberFormat('es-AR').format(n ?? 0);
+}
+
+export const ESTADOS = {
+  activo:     { nombre: 'Activo',     clase: 'est-activo' },
+  readmitido: { nombre: 'Readmitido', clase: 'est-readmitido' },
+  abandono:   { nombre: 'Abandonó',   clase: 'est-abandono' },
+  baja:       { nombre: 'Baja',       clase: 'est-baja' },
+  egresado:   { nombre: 'Egresado',   clase: 'est-egresado' },
+};
+
+export function chipEstado(codigo) {
+  const e = ESTADOS[codigo] ?? { nombre: codigo, clase: '' };
+  return `<span class="chip ${e.clase}">${esc(e.nombre)}</span>`;
+}
+
+export const TIPOS_PROGRAMA = {
+  maestria: 'Maestría', especializacion: 'Especialización', doctorado: 'Doctorado',
+  curso: 'Curso', otro: 'Otro',
+};
+
+// Muestra un mensaje de error comprensible.
+export function mostrarError(contenedor, error) {
+  console.error(error);
+  contenedor.innerHTML = `<div class="aviso aviso-error">No se pudieron cargar los datos: ${esc(error?.message ?? error)}</div>`;
+}
+
+// Conecta el botón "Cerrar sesión" del encabezado.
+export function prepararEncabezado() {
+  document.getElementById('btn-salir')?.addEventListener('click', cerrarSesion);
+}

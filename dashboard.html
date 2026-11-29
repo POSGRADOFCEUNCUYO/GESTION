@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Dashboard · Gestión de Posgrado FCE</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div>
+        <h1>Gestión de Posgrado</h1>
+        <div class="sub">Facultad de Ciencias Económicas · UNCUYO</div>
+      </div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+    <div class="contadores" id="contadores"></div>
+  </header>
+
+  <main>
+    <div id="alertas"></div>
+
+    <section class="seccion">
+      <h2>Estudiantes por estado</h2>
+      <div class="indicadores" id="indicadores"><div class="cargando">Cargando…</div></div>
+    </section>
+
+    <section class="seccion">
+      <h2>Próximos vencimientos (90 días)</h2>
+      <div class="tabla-contenedor" id="vencimientos"><div class="cargando">Cargando…</div></div>
+    </section>
+
+    <section class="seccion">
+      <h2>Programas y cursos</h2>
+      <div class="tarjetas" id="tarjetas"><div class="cargando">Cargando…</div></div>
+    </section>
+  </main>
+
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>

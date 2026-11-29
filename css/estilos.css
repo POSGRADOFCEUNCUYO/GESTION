@@ -1,0 +1,150 @@
+/* =========================================================
+   Gestión de Posgrado · FCE UNCUYO
+   Estilo inspirado en el sistema de Cobranzas (bordó y dorado)
+   ========================================================= */
+:root {
+  --bordo: #7a1d2e;
+  --bordo-osc: #5c1422;
+  --bordo-claro: #a3324a;
+  --dorado: #c9a227;
+  --fondo: #f5f3ef;
+  --tarjeta: #ffffff;
+  --texto: #1f2328;
+  --texto-suave: #5b6470;
+  --borde: #e3ded6;
+
+  /* Estados del estudiante */
+  --activo: #1f8a4c;      --activo-bg: #dcf3e5;
+  --readmitido: #2563eb;  --readmitido-bg: #dbe7fd;
+  --abandono: #b45309;    --abandono-bg: #fdebd3;
+  --baja: #b91c1c;        --baja-bg: #fbdcdc;
+  --egresado: #6d28d9;    --egresado-bg: #ebe1fb;
+
+  --radio: 10px;
+  --sombra: 0 1px 3px rgba(0,0,0,.08), 0 4px 14px rgba(0,0,0,.04);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: 15px;
+  line-height: 1.45;
+}
+a { color: var(--bordo); }
+h1, h2, h3 { font-family: Georgia, 'Times New Roman', serif; margin: 0; }
+
+/* ---------- Encabezado ---------- */
+.encabezado {
+  background: linear-gradient(135deg, var(--bordo-osc), var(--bordo) 60%, var(--bordo-claro));
+  color: #fff;
+  border-bottom: 3px solid var(--dorado);
+  padding: 14px 24px;
+}
+.encabezado-fila { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.encabezado h1 { font-size: 1.35rem; }
+.encabezado .sub { opacity: .85; font-size: .85rem; margin-top: 2px; }
+.btn-salir {
+  background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.45);
+  border-radius: 8px; padding: 8px 16px; cursor: pointer; font-weight: 600;
+}
+.btn-salir:hover { background: rgba(255,255,255,.22); }
+
+/* Contadores del encabezado */
+.contadores { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 14px; }
+.contador { text-align: center; min-width: 70px; }
+.contador .etq { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; opacity: .85; font-weight: 700; }
+.contador .val { font-size: 1.35rem; font-weight: 800; }
+
+/* ---------- Contenido ---------- */
+main { max-width: 1200px; margin: 0 auto; padding: 22px 24px 48px; }
+.seccion { margin-top: 26px; }
+.seccion > h2 { font-size: 1.15rem; color: var(--bordo); margin-bottom: 12px; }
+
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.tarjeta {
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio);
+  box-shadow: var(--sombra); padding: 18px; text-decoration: none; color: inherit; display: block;
+  border-top: 4px solid var(--bordo); transition: transform .12s, box-shadow .12s;
+}
+a.tarjeta:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.1); }
+.tarjeta .tipo { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: var(--texto-suave); font-weight: 700; }
+.tarjeta h3 { font-size: 1.05rem; margin: 4px 0 10px; color: var(--texto); }
+.tarjeta .meta { font-size: .85rem; color: var(--texto-suave); }
+.mini-estados { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+
+/* Indicadores resumen */
+.indicadores { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.indicador {
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio);
+  padding: 14px; box-shadow: var(--sombra); border-left: 5px solid var(--borde);
+}
+.indicador .etq { font-size: .75rem; color: var(--texto-suave); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.indicador .val { font-size: 1.7rem; font-weight: 800; }
+.indicador.activo { border-left-color: var(--activo); }
+.indicador.readmitido { border-left-color: var(--readmitido); }
+.indicador.abandono { border-left-color: var(--abandono); }
+.indicador.baja { border-left-color: var(--baja); }
+.indicador.egresado { border-left-color: var(--egresado); }
+.indicador.total { border-left-color: var(--bordo); }
+
+/* Chips de estado */
+.chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.est-activo { background: var(--activo-bg); color: var(--activo); }
+.est-readmitido { background: var(--readmitido-bg); color: var(--readmitido); }
+.est-abandono { background: var(--abandono-bg); color: var(--abandono); }
+.est-baja { background: var(--baja-bg); color: var(--baja); }
+.est-egresado { background: var(--egresado-bg); color: var(--egresado); }
+
+/* Avisos */
+.aviso { border-radius: var(--radio); padding: 12px 16px; margin-bottom: 10px; border: 1px solid; }
+.aviso-alerta { background: #fff7e0; border-color: #f0d68a; color: #7a5a00; }
+.aviso-ok { background: var(--activo-bg); border-color: #a8dcbc; color: #145c33; }
+.aviso-error { background: var(--baja-bg); border-color: #f1b1b1; color: #7f1414; }
+.aviso-info { background: #eef3fb; border-color: #c9d8f2; color: #1e3a6b; }
+
+/* Tablas */
+.tabla-contenedor { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); overflow-x: auto; box-shadow: var(--sombra); }
+table { width: 100%; border-collapse: collapse; }
+th { background: var(--bordo); color: #fff; text-align: left; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; padding: 10px 12px; }
+td { padding: 10px 12px; border-top: 1px solid var(--borde); font-size: .9rem; }
+tr:nth-child(even) td { background: #faf8f5; }
+.vacio { padding: 18px; color: var(--texto-suave); text-align: center; }
+.urgente { color: var(--baja); font-weight: 700; }
+
+.cargando { color: var(--texto-suave); padding: 20px 0; }
+
+/* ---------- Login ---------- */
+.pagina-login {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: linear-gradient(135deg, var(--bordo-osc), var(--bordo) 55%, var(--bordo-claro));
+}
+.caja-login {
+  background: #fff; border-radius: 14px; padding: 32px 28px; width: 100%; max-width: 400px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.25); border-top: 5px solid var(--dorado);
+}
+.caja-login h1 { color: var(--bordo); font-size: 1.4rem; }
+.caja-login .sub { color: var(--texto-suave); font-size: .9rem; margin: 4px 0 22px; }
+label { display: block; font-weight: 600; font-size: .88rem; margin: 12px 0 4px; }
+input[type=email], input[type=password], input[type=text], select, textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid #cfc8bd; border-radius: 8px; font: inherit; background: #fff;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--dorado); border-color: var(--dorado); }
+.btn {
+  display: inline-block; border: 0; border-radius: 8px; padding: 10px 18px; font: inherit; font-weight: 700;
+  cursor: pointer; text-decoration: none;
+}
+.btn-primario { background: var(--bordo); color: #fff; }
+.btn-primario:hover { background: var(--bordo-osc); }
+.btn-primario:disabled { opacity: .6; cursor: wait; }
+.btn-ancho { width: 100%; margin-top: 20px; padding: 12px; }
+.pie-login { margin-top: 18px; font-size: .75rem; color: var(--texto-suave); text-align: center; }
+
+@media (max-width: 600px) {
+  .encabezado { padding: 12px 16px; }
+  main { padding: 16px 16px 40px; }
+  .contadores { gap: 14px; }
+  .tarjetas { grid-template-columns: 1fr; }
+}
