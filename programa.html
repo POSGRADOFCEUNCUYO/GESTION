@@ -4,23 +4,72 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>En construcción · Gestión de Posgrado FCE</title>
+  <title>Programa · Gestión de Posgrado FCE</title>
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
   <header class="encabezado">
     <div class="encabezado-fila">
-      <div><h1>Gestión de Posgrado</h1><div class="sub"><a href="dashboard.html" style="color:#fff">← Volver al dashboard</a></div></div>
+      <div>
+        <a class="volver" href="dashboard.html">← Volver</a>
+        <h1 id="titulo">Cargando…</h1>
+        <div class="sub" id="subtitulo"></div>
+      </div>
       <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
     </div>
+    <div class="contadores" id="contadores"></div>
   </header>
+
   <main>
-    <div class="aviso aviso-info">Esta pantalla se construye en el próximo paso de la Fase 3.</div>
+    <div id="mensajes"></div>
+
+    <div class="barra">
+      <h2 id="titulo-lista">Cohortes</h2>
+      <button class="btn btn-primario" id="btn-nueva" type="button">+ Nueva cohorte</button>
+    </div>
+
+    <div class="tarjetas" id="lista"><div class="cargando">Cargando…</div></div>
   </main>
-  <script type="module">
-    import { exigirSesion, prepararEncabezado } from './js/comun.js';
-    await exigirSesion();
-    prepararEncabezado();
-  </script>
+
+  <!-- Formulario crear / editar cohorte -->
+  <dialog id="dlg-cohorte">
+    <form id="form-cohorte" method="dialog" novalidate>
+      <h2 id="dlg-titulo">Nueva cohorte</h2>
+      <div id="dlg-error"></div>
+
+      <label for="f-nombre">Nombre *</label>
+      <input type="text" id="f-nombre" placeholder="Ej.: Cohorte 2026" required maxlength="120">
+
+      <label for="f-plan">Plan de estudios *</label>
+      <select id="f-plan" required></select>
+      <div class="ayuda" id="f-plan-ayuda"></div>
+
+      <div class="fila-2">
+        <div>
+          <label for="f-inicio">Fecha de inicio</label>
+          <input type="date" id="f-inicio">
+        </div>
+        <div>
+          <label for="f-fin">Fecha de finalización</label>
+          <input type="date" id="f-fin">
+        </div>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" id="f-readmision">
+        Abierta a readmisiones (aparece primero al readmitir estudiantes)
+      </label>
+
+      <label for="f-obs">Observaciones</label>
+      <textarea id="f-obs" rows="2" maxlength="1000"></textarea>
+
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" id="btn-cancelar">Cancelar</button>
+        <button type="submit" class="btn btn-primario" id="btn-guardar">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/programa.js"></script>
 </body>
 </html>

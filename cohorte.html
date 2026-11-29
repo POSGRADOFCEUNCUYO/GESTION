@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Cohorte · Gestión de Posgrado FCE</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div><h1>Gestión de Posgrado</h1><div class="sub"><a href="javascript:history.back()" style="color:#fff">← Volver</a></div></div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+  <main>
+    <div class="aviso aviso-info">Esta pantalla se construye en el próximo paso de la Fase 3.</div>
+  </main>
+  <script type="module">
+    import { exigirSesion, prepararEncabezado } from './js/comun.js';
+    await exigirSesion();
+    prepararEncabezado();
+  </script>
+</body>
+</html>
