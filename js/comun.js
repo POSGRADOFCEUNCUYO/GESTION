@@ -75,3 +75,15 @@ export function mostrarError(contenedor, error) {
 export function prepararEncabezado() {
   document.getElementById('btn-salir')?.addEventListener('click', cerrarSesion);
 }
+
+// Trae TODAS las filas de una consulta, de a 1000 (límite de Supabase por pedido).
+// Uso: await traerTodo((desde, hasta) => sb.from('vista').select('*').eq(...).range(desde, hasta))
+export async function traerTodo(armarConsulta, tamanio = 1000) {
+  const filas = [];
+  for (let desde = 0; ; desde += tamanio) {
+    const { data, error } = await armarConsulta(desde, desde + tamanio - 1);
+    if (error) return { data: null, error };
+    filas.push(...data);
+    if (data.length < tamanio) return { data: filas, error: null };
+  }
+}

@@ -1,0 +1,533 @@
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js';
+
+await exigirSesion();
+prepararEncabezado();
+
+const cohorteId = Number(new URLSearchParams(location.search).get('id'));
+if (!cohorteId) location.replace('dashboard.html');
+
+const $ = (id) => document.getElementById(id);
+const grilla = $('grilla');
+const mensajes = $('mensajes');
+const hoyISO = () => new Date().toISOString().slice(0, 10);
+
+function avisar(texto, tipo = 'ok') {
+  mensajes.innerHTML = `<div class="aviso aviso-${tipo}">${esc(texto)}</div>`;
+  if (tipo === 'ok') setTimeout(() => { mensajes.innerHTML = ''; }, 6000);
+}
+function errorEn(cont, error) {
+  cont.innerHTML = `<div class="aviso aviso-error">${esc(error?.message ?? error)}</div>`;
+}
+
+// Cerrar diálogos con los botones "Cancelar"/"Cerrar"
+document.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+
+// ---------- Estado de la pantalla ----------
+let cohorte, obligaciones = [], micros = new Map(), inscripciones = [], celdas = new Map(), planesPrograma = [];
+const expandidos = new Set();
+
+const ETQ_VIA = { cursado: 'Cursado', micromaestria: 'Reconocido', cambio_plan: 'Equivalencia', mixta: 'Varias vías' };
+
+// ---------- Carga de datos ----------
+async function cargarTodo() {
+  const { data: c, error: e1 } = await sb.from('v_resumen_cohortes').select('*').eq('cohorte_id', cohorteId).single();
+  if (e1) { mostrarError(grilla, e1); return; }
+  cohorte = c;
+
+  const [r2, r3, r4, r5, r6, r7] = await Promise.all([
+    sb.from('obligaciones_curriculares').select('id, padre_id, codigo, nombre, tipo, orden, es_calificable, grupo_optativo, micromaestria_id, aviso_pendiente').eq('plan_id', c.plan_id).order('orden').order('codigo'),
+    sb.from('micromaestrias').select('id, numero, nombre').eq('programa_id', c.programa_id),
+    sb.from('v_resumen_inscripcion').select('*').eq('cohorte_id', cohorteId),
+    traerTodo((d, h) => sb.from('v_estado_obligaciones').select('inscripcion_id, obligacion_id, estado, via, fecha, calificacion_texto, tipo_intento, nro_recuperatorio, cantidad_intentos, detalle_reconocimiento, fecha_regularidad, hijos_total, hijos_aprobados').eq('cohorte_id', cohorteId).order('inscripcion_id').order('obligacion_id').range(d, h)),
+    sb.from('planes_estudio').select('id, nombre, vigente_hasta, plan_sucesor_id').eq('programa_id', c.programa_id),
+    sb.from('programas').select('tipo, nombre, codigo').eq('id', c.programa_id).single(),
+  ]);
+  const err = [r2, r3, r4, r5, r6, r7].find((r) => r.error)?.error;
+  if (err) { mostrarError(grilla, err); return; }
+
+  obligaciones = r2.data;
+  micros = new Map(r3.data.map((m) => [m.id, m]));
+  inscripciones = r4.data;
+  celdas = new Map(r5.data.map((x) => [`${x.inscripcion_id}:${x.obligacion_id}`, x]));
+  planesPrograma = r6.data;
+  const prog = r7.data;
+  const esCurso = prog.tipo === 'curso';
+
+  document.title = `${c.nombre} · ${prog.codigo}`;
+  $('titulo').textContent = prog.nombre;
+  $('subtitulo').innerHTML = `<span class="chip-cohorte">${esc(c.nombre)}</span> ${esc(c.plan_nombre)} · ${fecha(c.fecha_inicio)} → ${fecha(c.fecha_fin)}`;
+  $('volver').href = `programa.html?id=${encodeURIComponent(c.programa_id)}`;
+  $('contadores').innerHTML = [
+    ['Total', c.total], ['Activos', c.activos], ['Readmitidos', c.readmitidos], ['Abandonó', c.abandonos],
+    ['Bajas', c.bajas], ['Egresados', c.egresados], ['Cumplen req.', c.cumplen_requisitos], ['Históricos', c.historicos],
+  ].map(([etq, val]) => `<div class="contador"><div class="etq">${esc(etq)}</div><div class="val">${numero(val)}</div></div>`).join('');
+  $('ver-historicos').parentElement.title = `Estudiantes que estuvieron en esta ${esCurso ? 'edición' : 'cohorte'} y fueron readmitidos en otra`;
+
+  dibujar();
+}
+
+// ---------- Columnas ----------
+function columnas() {
+  const raiz = obligaciones.filter((o) => !o.padre_id);
+  const cols = [];
+  for (const o of raiz) {
+    const hijos = obligaciones.filter((h) => h.padre_id === o.id);
+    if (hijos.length && expandidos.has(o.id)) {
+      hijos.forEach((h, i) => cols.push({ ...h, esHijo: true, primero: i === 0, padre: o }));
+    } else {
+      cols.push({ ...o, tieneHijos: hijos.length > 0 });
+    }
+  }
+  return cols;
+}
+
+function encabezadoCol(o) {
+  const micro = micros.get(o.micromaestria_id);
+  const microTxt = micro ? `Micro ${micro.numero}` : (o.grupo_optativo ? 'Optativo' : '');
+  if (o.tieneHijos) {
+    return `<th class="col-mod" data-expandir="${o.id}" title="Ver asignaturas">
+      <div class="th-cod">${esc(o.codigo)} <span class="flecha">▸</span></div>
+      <div class="th-sub">${esc(microTxt)}</div></th>`;
+  }
+  if (o.esHijo) {
+    return `<th class="col-asig ${o.primero ? 'inicio-grupo' : ''}" ${o.primero ? `data-expandir="${o.padre.id}" title="Contraer ${esc(o.padre.codigo)}"` : ''}>
+      <div class="th-cod">${o.primero ? '<span class="flecha">▾</span> ' : ''}${esc(o.codigo)}</div>
+      <div class="th-nom">${esc(o.nombre)}</div>
+      <div class="th-sub">${esc(microTxt)}</div></th>`;
+  }
+  return `<th class="col-asig"><div class="th-cod">${esc(o.codigo)}</div>
+    <div class="th-nom">${esc(o.nombre.replace(' (optativo)', ''))}</div><div class="th-sub">${esc(microTxt)}</div></th>`;
+}
+
+function claseCelda(x) {
+  if (!x) return 'c-otroplan';
+  switch (x.estado) {
+    case 'aprobado': return x.via === 'micromaestria' ? 'c-micro' : x.via === 'cambio_plan' ? 'c-equiv' : 'c-aprobado';
+    case 'parcial': return 'c-parcial';
+    case 'desaprobado': case 'ausente': return 'c-desaprobado';
+    case 'no_aplica': return 'c-noaplica';
+    default: return 'c-pendiente';
+  }
+}
+
+function contenidoCelda(o, x, editable) {
+  if (!x) return '<span class="tenue">Otro plan</span>';
+  if (x.estado === 'no_aplica') return '<span class="tenue">No aplica</span>';
+
+  if (o.tieneHijos) {
+    const txt = x.estado === 'aprobado' ? 'Aprobado' : `${numero(x.hijos_aprobados)} de ${numero(x.hijos_total)}`;
+    return `<div class="c-res">${esc(txt)}</div>
+      ${x.estado === 'aprobado' ? `<div class="c-via">${esc(ETQ_VIA[x.via] ?? '')}</div>` : ''}
+      ${x.fecha && x.estado === 'aprobado' ? `<div class="c-fecha">${fecha(x.fecha)}</div>` : ''}`;
+  }
+
+  let res;
+  if (x.estado === 'aprobado' && x.via !== 'cursado') res = x.via === 'micromaestria' ? 'Reconocido' : 'Equivalencia';
+  else if (x.estado === 'pendiente') res = 'Pendiente';
+  else res = ESTADOS_NOTA[x.estado] ?? x.estado;
+
+  const recup = x.tipo_intento === 'recuperatorio' && (x.via === 'cursado' || x.estado !== 'aprobado')
+    ? `<span class="tag-recup">Recup. ${numero(x.nro_recuperatorio)}</span>` : '';
+  const detalle = x.estado === 'aprobado' && x.via !== 'cursado' && x.detalle_reconocimiento
+    ? ` title="${esc(x.detalle_reconocimiento)}"` : '';
+  return `<div class="c-res"${detalle}>${esc(res)} ${recup}</div>
+    ${x.fecha ? `<div class="c-fecha">${fecha(x.fecha)}</div>` : ''}
+    ${x.fecha_regularidad ? `<div class="c-reg">Reg. ${fecha(x.fecha_regularidad)}</div>` : ''}
+    ${editable ? '<div class="c-editar">✎ editar</div>' : ''}`;
+}
+const ESTADOS_NOTA = { aprobado: 'Aprobado', desaprobado: 'Desaprobado', ausente: 'Ausente' };
+
+// ---------- Dibujo ----------
+function filasFiltradas() {
+  const q = $('buscar').value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const est = $('filtro-estado').value;
+  const verHist = $('ver-historicos').checked;
+  return inscripciones
+    .filter((i) => verHist || i.es_vigente)
+    .filter((i) => !est || (est === 'cumple' ? i.cumple_requisitos : i.estado === est && i.es_vigente))
+    .filter((i) => {
+      if (!q) return true;
+      const t = `${i.apellido_nombre} ${i.nro_documento ?? ''}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      return t.includes(q) || (i.nro_documento ?? '').replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§');
+    })
+    .sort((a, b) => a.apellido_nombre.localeCompare(b.apellido_nombre, 'es', { sensitivity: 'base' }) || (b.es_vigente - a.es_vigente));
+}
+
+function dibujar() {
+  const cols = columnas();
+  const filas = filasFiltradas();
+
+  if (inscripciones.length === 0) {
+    grilla.innerHTML = '<div class="vacio">Todavía no hay estudiantes inscriptos. Usá el botón “+ Inscribir estudiante”.</div>';
+    return;
+  }
+
+  const cuerpo = filas.map((i) => {
+    const hist = !i.es_vigente;
+    const editable = !hist;
+    const botones = [];
+    if (i.es_vigente && ['abandono', 'baja'].includes(i.estado)) botones.push(`<button class="mini-btn readmision" data-readmitir="${i.inscripcion_id}">↻ Readmisión</button>`);
+    if (i.cumple_requisitos) botones.push(`<button class="mini-btn egreso" data-egreso="${i.inscripcion_id}">Confirmar egreso</button>`);
+    if (i.es_vigente) botones.push(`<button class="mini-btn" data-estado="${i.inscripcion_id}">Cambiar estado</button>`);
+
+    const otroPlanFila = i.plan_id !== cohorte.plan_id;
+    const celdasFila = otroPlanFila
+      ? `<td class="otro-plan-fila" colspan="${cols.length}">Sigue el ${esc(planesPrograma.find((p) => p.id === i.plan_id)?.nombre ?? 'otro plan')}, distinto del plan de esta cohorte. Sus calificaciones se ven en <a href="estudiante.html?id=${encodeURIComponent(i.estudiante_id)}">su perfil</a>.</td>`
+      : cols.map((o) => {
+      const x = celdas.get(`${i.inscripcion_id}:${o.id}`);
+      const puedeEditar = editable && o.es_calificable && x && x.estado !== 'no_aplica';
+      return `<td class="celda ${claseCelda(x)} ${o.esHijo && o.primero ? 'inicio-grupo' : ''} ${puedeEditar ? 'editable' : ''}"
+        ${puedeEditar ? `data-nota="${i.inscripcion_id}:${o.id}"` : ''}>${contenidoCelda(o, x, puedeEditar)}</td>`;
+    }).join('');
+
+    return `<tr class="${hist ? 'fila-historica' : ''}">
+      <td class="col-fija col-nombre">
+        <a href="estudiante.html?id=${encodeURIComponent(i.estudiante_id)}" class="nombre">${esc(i.apellido_nombre)}</a>
+        <div class="doc">${esc(i.tipo_documento ?? '')} ${esc(i.nro_documento ?? '')}</div>
+        ${hist && i.readmitido_en ? `<div class="nota-hist">Readmitido en ${esc(i.readmitido_en)} →</div>` : ''}
+        ${i.titulo_extranjero ? '<div class="nota-ext">Título extranjero</div>' : ''}
+      </td>
+      <td class="col-fija col-estado">
+        ${chipEstado(i.estado)}
+        ${i.cumple_requisitos ? '<div class="cumple">✓ Cumple requisitos para egresar</div>' : ''}
+        ${i.es_vigente && i.estado !== 'egresado' && i.alcance === 'carrera' ? `<div class="vence ${i.dias_para_vencer < 90 ? 'urgente' : ''}">Vence ${fecha(i.fecha_vencimiento)}</div>` : ''}
+        ${i.alcance === 'micromaestrias' ? '<div class="vence">Solo micromaestrías</div>' : ''}
+        ${i.estado === 'egresado' && i.fecha_egreso ? `<div class="vence">Egresó ${fecha(i.fecha_egreso)}</div>` : ''}
+        <div class="botonera">${botones.join('')}</div>
+      </td>
+      <td class="col-plan">
+        <div class="plan-nom">${esc(planesPrograma.find((p) => p.id === i.plan_id)?.nombre ?? '')}</div>
+        <div class="faltan">${i.faltantes > 0 ? `Faltan ${numero(i.faltantes)}` : 'Cursado completo'}</div>
+        ${i.tiene_trabajo_final ? `<div class="faltan">TF: ${i.tf_aprobado ? 'aprobado' : 'pendiente'}</div>` : ''}
+      </td>
+      ${celdasFila}
+    </tr>`;
+  }).join('');
+
+  grilla.innerHTML = `
+    <table class="grilla">
+      <thead><tr>
+        <th class="col-fija col-nombre">Apellido y nombre</th>
+        <th class="col-fija col-estado">Estado</th>
+        <th class="col-plan">Plan de estudios</th>
+        ${cols.map(encabezadoCol).join('')}
+      </tr></thead>
+      <tbody>${cuerpo || `<tr><td class="vacio" colspan="${cols.length + 3}">Ningún estudiante coincide con el filtro.</td></tr>`}</tbody>
+    </table>`;
+}
+
+['buscar', 'filtro-estado', 'ver-historicos'].forEach((id) => $(id).addEventListener('input', dibujar));
+
+// ---------- Clics en la grilla ----------
+grilla.addEventListener('click', (ev) => {
+  const exp = ev.target.closest('[data-expandir]');
+  if (exp) {
+    const id = Number(exp.dataset.expandir);
+    expandidos.has(id) ? expandidos.delete(id) : expandidos.add(id);
+    dibujar();
+    return;
+  }
+  const nota = ev.target.closest('[data-nota]');
+  if (nota) { const [ins, obl] = nota.dataset.nota.split(':').map(Number); abrirNota(ins, obl); return; }
+  const est = ev.target.closest('[data-estado]');
+  if (est) { abrirEstado(Number(est.dataset.estado)); return; }
+  const rea = ev.target.closest('[data-readmitir]');
+  if (rea) { abrirReadmision(Number(rea.dataset.readmitir)); return; }
+  const egr = ev.target.closest('[data-egreso]');
+  if (egr) { abrirEgreso(Number(egr.dataset.egreso)); }
+});
+
+const insc = (id) => inscripciones.find((i) => i.inscripcion_id === id);
+
+// =====================================================================
+// Inscribir estudiante
+// =====================================================================
+$('btn-inscribir').addEventListener('click', () => {
+  $('form-inscribir').reset();
+  $('ins-error').innerHTML = '';
+  $('i-fecha').value = hoyISO();
+  $('dlg-inscribir').showModal();
+  $('i-apellido').focus();
+});
+
+const soloAlfanum = (s) => (s ?? '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+
+$('form-inscribir').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const err = $('ins-error');
+  const apellido = $('i-apellido').value.trim();
+  const fechaIns = $('i-fecha').value;
+  if (!apellido) return errorEn(err, 'El apellido es obligatorio.');
+  if (!fechaIns) return errorEn(err, 'La fecha de inscripción es obligatoria.');
+
+  const tipoDoc = $('i-tipodoc').value;
+  const nroDoc = $('i-nrodoc').value.trim() || null;
+  const btn = $('i-guardar');
+  btn.disabled = true;
+
+  try {
+    // ¿Ya existe ese documento? Entonces se inscribe al estudiante existente.
+    let estudianteId = null;
+    if (nroDoc) {
+      const { data: candidatos, error } = await sb.from('estudiantes')
+        .select('id, apellido, nombre, tipo_documento, nro_documento')
+        .eq('tipo_documento', tipoDoc).not('nro_documento', 'is', null);
+      if (error) throw error;
+      const existente = candidatos.find((c) => soloAlfanum(c.nro_documento) === soloAlfanum(nroDoc));
+      if (existente) {
+        const ok = confirm(`Ya existe un estudiante con ese documento: ${existente.apellido}, ${existente.nombre ?? ''}.\n¿Inscribir a esa persona en esta cohorte?`);
+        if (!ok) { btn.disabled = false; return; }
+        estudianteId = existente.id;
+      }
+    }
+
+    if (!estudianteId) {
+      const { data, error } = await sb.from('estudiantes').insert({
+        apellido, nombre: $('i-nombre').value.trim() || null,
+        tipo_documento: nroDoc ? tipoDoc : null, nro_documento: nroDoc,
+        email: $('i-email').value.trim() || null,
+      }).select('id').single();
+      if (error) throw error;
+      estudianteId = data.id;
+    }
+
+    const { error: e2 } = await sb.from('inscripciones').insert({
+      estudiante_id: estudianteId, cohorte_id: cohorteId,
+      fecha_inscripcion: fechaIns, alcance: $('i-alcance').value,
+    });
+    if (e2) {
+      if (e2.code === '23505') throw new Error('Esta persona ya tiene una inscripción vigente en este programa. Si abandonó o fue dada de baja, usá el botón “Readmisión”.');
+      throw e2;
+    }
+
+    $('dlg-inscribir').close();
+    avisar(`${apellido} quedó inscripto/a.`);
+    await cargarTodo();
+  } catch (e) {
+    errorEn(err, e);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// =====================================================================
+// Calificaciones (intentos)
+// =====================================================================
+let notaActual = null;
+
+async function abrirNota(inscripcionId, obligacionId) {
+  const i = insc(inscripcionId);
+  const o = obligaciones.find((x) => x.id === obligacionId);
+  const x = celdas.get(`${inscripcionId}:${obligacionId}`);
+  notaActual = { i, o, x };
+
+  $('n-titulo').textContent = `${o.codigo} · ${o.nombre}`;
+  $('n-sub').textContent = i.apellido_nombre;
+  $('n-error').innerHTML = '';
+  $('n-aviso').innerHTML = '';
+  $('form-nota').reset();
+  $('n-otra-box').hidden = true;
+  $('n-reg').value = x?.fecha_regularidad ?? '';
+
+  $('n-estado').innerHTML = o.aviso_pendiente ? `<div class="aviso aviso-alerta">⚠ ${esc(o.aviso_pendiente)}</div>` : '';
+  if (x?.estado === 'aprobado' && x.via !== 'cursado') {
+    $('n-estado').innerHTML += `<div class="aviso aviso-info">${esc(x.detalle_reconocimiento ?? 'Aprobada por reconocimiento')} · ${fecha(x.fecha)}</div>`;
+  }
+
+  const { data: intentos, error } = await sb.from('intentos_examen')
+    .select('id, tipo, nro_recuperatorio, fecha_examen, calificacion_texto, resultado')
+    .eq('estudiante_id', i.estudiante_id).eq('obligacion_id', o.id)
+    .order('fecha_examen', { nullsFirst: true }).order('id');
+  if (error) { errorEn($('n-historial'), error); }
+  else {
+    notaActual.intentos = intentos;
+    $('n-historial').innerHTML = intentos.length === 0
+      ? '<div class="ayuda">Sin intentos cargados.</div>'
+      : `<table class="tabla-mini"><thead><tr><th>Intento</th><th>Fecha</th><th>Calificación</th><th></th></tr></thead><tbody>
+          ${intentos.map((t) => `<tr>
+            <td>${t.tipo === 'regular' ? 'Regular' : `Recup. ${numero(t.nro_recuperatorio)}`}</td>
+            <td>${fecha(t.fecha_examen)}</td>
+            <td>${esc(t.calificacion_texto ?? '')}${t.resultado ? '' : ' <span class="tenue">(sin nota)</span>'}</td>
+            <td><button type="button" class="btn-link peligro" data-borrar-intento="${t.id}">Eliminar</button></td>
+          </tr>`).join('')}</tbody></table>`;
+    // Sugerir el tipo del próximo intento
+    $('n-tipo').value = intentos.some((t) => t.tipo === 'regular') ? 'recuperatorio' : 'regular';
+  }
+  actualizarAvisoNota();
+  $('dlg-nota').showModal();
+}
+
+function actualizarAvisoNota() {
+  const x = notaActual?.x;
+  $('n-aviso').innerHTML = x?.estado === 'aprobado'
+    ? '<div class="aviso aviso-alerta">Esta asignatura ya está aprobada. Si guardás un intento nuevo, quedará solo en el historial: un aprobado no se pierde.</div>'
+    : '';
+}
+
+$('n-cal').addEventListener('change', () => { $('n-otra-box').hidden = $('n-cal').value !== '__otra'; });
+
+$('form-nota').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const { i, o, intentos = [] } = notaActual;
+  const tipo = $('n-tipo').value;
+  const cal = $('n-cal').value === '__otra' ? $('n-otra').value.trim() : $('n-cal').value;
+  if (!cal) return errorEn($('n-error'), 'Elegí una calificación.');
+  if (!$('n-fecha').value) return errorEn($('n-error'), 'Cargá la fecha de examen.');
+
+  const nro = tipo === 'recuperatorio'
+    ? Math.max(0, ...intentos.filter((t) => t.tipo === 'recuperatorio').map((t) => t.nro_recuperatorio)) + 1
+    : null;
+
+  const { error } = await sb.from('intentos_examen').insert({
+    estudiante_id: i.estudiante_id, obligacion_id: o.id, inscripcion_id: i.inscripcion_id,
+    tipo, nro_recuperatorio: nro, fecha_examen: $('n-fecha').value, calificacion_texto: cal,
+  });
+  if (error) return errorEn($('n-error'), error);
+  $('dlg-nota').close();
+  avisar(`Calificación guardada: ${o.codigo} · ${i.apellido_nombre}.`);
+  await cargarTodo();
+});
+
+$('n-historial').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-borrar-intento]');
+  if (!b || !confirm('¿Eliminar este intento? Queda registrado en la auditoría.')) return;
+  const { error } = await sb.from('intentos_examen').delete().eq('id', b.dataset.borrarIntento);
+  if (error) return errorEn($('n-error'), error);
+  $('dlg-nota').close();
+  avisar('Intento eliminado.');
+  await cargarTodo();
+});
+
+$('n-reg-guardar').addEventListener('click', async () => {
+  const { i, o } = notaActual;
+  const valor = $('n-reg').value;
+  const q = valor
+    ? sb.from('regularidades').upsert({ estudiante_id: i.estudiante_id, obligacion_id: o.id, fecha_regularidad: valor })
+    : sb.from('regularidades').delete().eq('estudiante_id', i.estudiante_id).eq('obligacion_id', o.id);
+  const { error } = await q;
+  if (error) return errorEn($('n-error'), error);
+  $('dlg-nota').close();
+  avisar(valor ? 'Fecha de regularidad guardada.' : 'Fecha de regularidad borrada.');
+  await cargarTodo();
+});
+
+// =====================================================================
+// Cambiar estado
+// =====================================================================
+let estadoActual = null;
+function abrirEstado(inscripcionId) {
+  estadoActual = insc(inscripcionId);
+  $('form-estado').reset();
+  $('e-error').innerHTML = '';
+  $('e-sub').textContent = `${estadoActual.apellido_nombre} · estado actual: ${ESTADOS[estadoActual.estado]?.nombre ?? estadoActual.estado}`;
+  $('e-estado').value = estadoActual.estado;
+  $('dlg-estado').showModal();
+}
+$('form-estado').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const nuevo = $('e-estado').value;
+  if (nuevo === estadoActual.estado) { $('dlg-estado').close(); return; }
+  if (nuevo === 'egresado' && !confirm('Para egresar se recomienda usar “Confirmar egreso”, que verifica los requisitos. ¿Cambiar igual a Egresado?')) return;
+  const { error } = await sb.rpc('cambiar_estado', {
+    p_inscripcion_id: estadoActual.inscripcion_id, p_estado: nuevo,
+    p_motivo: $('e-motivo').value.trim() || null, p_resolucion: $('e-res').value.trim() || null,
+  });
+  if (error) return errorEn($('e-error'), error);
+  $('dlg-estado').close();
+  avisar(`Estado actualizado: ${estadoActual.apellido_nombre} → ${ESTADOS[nuevo].nombre}.`);
+  await cargarTodo();
+});
+
+// =====================================================================
+// Readmisión
+// =====================================================================
+let readmActual = null, cohortesPrograma = [];
+
+async function abrirReadmision(inscripcionId) {
+  readmActual = insc(inscripcionId);
+  $('form-readmision').reset();
+  $('r-error').innerHTML = '';
+  $('r-sub').textContent = `${readmActual.apellido_nombre} · ${ESTADOS[readmActual.estado].nombre} en ${readmActual.cohorte_nombre} (${readmActual.plan_nombre})`;
+  $('r-fecha').value = hoyISO();
+
+  const { data, error } = await sb.from('cohortes')
+    .select('id, nombre, plan_id, fecha_inicio, abierta_a_readmision')
+    .eq('programa_id', cohorte.programa_id);
+  if (error) return errorEn($('r-error'), error);
+  cohortesPrograma = data.sort((a, b) =>
+    (b.abierta_a_readmision - a.abierta_a_readmision) || String(b.fecha_inicio ?? '').localeCompare(String(a.fecha_inicio ?? '')));
+
+  $('r-cohorte').innerHTML = cohortesPrograma.map((c) =>
+    `<option value="${c.id}">${esc(c.nombre)}${c.abierta_a_readmision ? ' — abierta a readmisión' : ''}</option>`).join('');
+  $('r-cohorte-ayuda').innerHTML = cohortesPrograma.some((c) => c.abierta_a_readmision)
+    ? 'Se muestran primero las cohortes abiertas a readmisión.'
+    : '<span class="urgente">No hay ninguna cohorte marcada como abierta a readmisión. Primero creala (o marcala) en la pantalla del programa; igual podés elegir otra.</span>';
+
+  $('r-plan').innerHTML = planesPrograma.map((p) => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('');
+  sugerirPlan();
+  $('dlg-readmision').showModal();
+}
+
+function sugerirPlan() {
+  const c = cohortesPrograma.find((x) => x.id === Number($('r-cohorte').value));
+  if (c) $('r-plan').value = c.plan_id;
+  ayudaPlanReadm();
+}
+function ayudaPlanReadm() {
+  const p = planesPrograma.find((x) => x.id === Number($('r-plan').value));
+  const f = $('r-fecha').value;
+  let txt = 'Por defecto, el plan de la cohorte elegida.';
+  if (p && readmActual && p.id !== readmActual.plan_id) txt += ' Como cambia el plan, se aplicarán las equivalencias (Res. 0793/2026) y conserva sus notas.';
+  if (p?.vigente_hasta && f > p.vigente_hasta) txt = `<span class="urgente">El ${esc(p.nombre)} terminó el ${fecha(p.vigente_hasta)}: la readmisión debe hacerse por el plan sucesor.</span>`;
+  $('r-plan-ayuda').innerHTML = txt;
+}
+$('r-cohorte').addEventListener('change', sugerirPlan);
+$('r-plan').addEventListener('change', ayudaPlanReadm);
+$('r-fecha').addEventListener('change', ayudaPlanReadm);
+
+$('form-readmision').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (!$('r-fecha').value) return errorEn($('r-error'), 'La fecha de readmisión es obligatoria.');
+  const btn = $('r-guardar');
+  btn.disabled = true;
+  const { data: nuevaId, error } = await sb.rpc('readmitir', {
+    p_inscripcion_id: readmActual.inscripcion_id, p_cohorte_id: Number($('r-cohorte').value),
+    p_fecha: $('r-fecha').value, p_resolucion: $('r-res').value.trim() || null, p_plan_id: Number($('r-plan').value),
+  });
+  btn.disabled = false;
+  if (error) return errorEn($('r-error'), error);
+  $('dlg-readmision').close();
+  const destino = cohortesPrograma.find((c) => c.id === Number($('r-cohorte').value));
+  avisar(`${readmActual.apellido_nombre} fue readmitido/a en ${destino?.nombre ?? 'la cohorte elegida'}. Su plazo de 36 meses corre desde ${fecha($('r-fecha').value)}.`);
+  await cargarTodo();
+  if (destino && destino.id !== cohorteId && nuevaId) {
+    mensajes.innerHTML += `<div class="aviso aviso-info"><a href="cohorte.html?id=${destino.id}">Ir a ${esc(destino.nombre)} →</a></div>`;
+  }
+});
+
+// =====================================================================
+// Confirmar egreso
+// =====================================================================
+let egresoActual = null;
+function abrirEgreso(inscripcionId) {
+  egresoActual = insc(inscripcionId);
+  $('form-egreso').reset();
+  $('g-error').innerHTML = '';
+  $('g-sub').textContent = egresoActual.apellido_nombre;
+  $('g-info').innerHTML = `Cumple todos los requisitos${egresoActual.tiene_trabajo_final ? ' (incluido el trabajo final)' : ''}.<br>
+    Fecha de egreso: <strong>${fecha(egresoActual.fecha_egreso_calculada)}</strong>
+    ${egresoActual.tiene_trabajo_final ? '(fecha de la defensa aprobada)' : '(última fecha de examen)'}.`;
+  $('dlg-egreso').showModal();
+}
+$('form-egreso').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const { error } = await sb.rpc('confirmar_egreso', {
+    p_inscripcion_id: egresoActual.inscripcion_id, p_resolucion: $('g-res').value.trim() || null,
+  });
+  if (error) return errorEn($('g-error'), error);
+  $('dlg-egreso').close();
+  avisar(`Egreso confirmado: ${egresoActual.apellido_nombre}.`);
+  await cargarTodo();
+});
+
+await cargarTodo();

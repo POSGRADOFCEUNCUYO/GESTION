@@ -10,17 +10,187 @@
 <body>
   <header class="encabezado">
     <div class="encabezado-fila">
-      <div><h1>Gestión de Posgrado</h1><div class="sub"><a href="javascript:history.back()" style="color:#fff">← Volver</a></div></div>
+      <div>
+        <a class="volver" id="volver" href="dashboard.html">← Volver</a>
+        <h1 id="titulo">Cargando…</h1>
+        <div class="sub" id="subtitulo"></div>
+      </div>
       <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
     </div>
+    <div class="contadores" id="contadores"></div>
   </header>
-  <main>
-    <div class="aviso aviso-info">Esta pantalla se construye en el próximo paso de la Fase 3.</div>
-  </main>
-  <script type="module">
-    import { exigirSesion, prepararEncabezado } from './js/comun.js';
-    await exigirSesion();
-    prepararEncabezado();
-  </script>
+
+  <div class="barra-herramientas">
+    <input type="search" id="buscar" placeholder="Buscar por apellido, nombre o DNI…" aria-label="Buscar">
+    <select id="filtro-estado" aria-label="Filtrar por estado">
+      <option value="">Todos los estados</option>
+      <option value="activo">Activo</option>
+      <option value="readmitido">Readmitido</option>
+      <option value="abandono">Abandonó</option>
+      <option value="baja">Baja</option>
+      <option value="egresado">Egresado</option>
+      <option value="cumple">✓ Cumplen requisitos</option>
+    </select>
+    <label class="check-inline"><input type="checkbox" id="ver-historicos" checked> Mostrar históricos</label>
+    <span class="espaciador"></span>
+    <button class="btn btn-primario" id="btn-inscribir" type="button">+ Inscribir estudiante</button>
+  </div>
+
+  <div id="mensajes" class="mensajes-cohorte"></div>
+
+  <div class="grilla-contenedor" id="grilla"><div class="cargando" style="padding:20px">Cargando…</div></div>
+
+  <footer class="leyenda">
+    <strong>Leyenda:</strong>
+    <span><i class="cuadro c-aprobado"></i> Aprobado (cursado)</span>
+    <span><i class="cuadro c-micro"></i> Reconocido por micromaestría</span>
+    <span><i class="cuadro c-equiv"></i> Equivalencia por cambio de plan</span>
+    <span><i class="cuadro c-parcial"></i> Módulo a medias</span>
+    <span><i class="cuadro c-desaprobado"></i> Desaprobado / Ausente</span>
+    <span><i class="cuadro c-pendiente"></i> Pendiente</span>
+    <span><i class="cuadro c-noaplica"></i> No aplica (optativa no elegida)</span>
+    <span class="sep">·</span>
+    <span>Tocá el encabezado de un módulo para ver sus asignaturas.</span>
+  </footer>
+
+  <!-- Inscribir estudiante -->
+  <dialog id="dlg-inscribir">
+    <form id="form-inscribir" method="dialog" novalidate>
+      <h2>Inscribir estudiante</h2>
+      <div id="ins-error"></div>
+      <div class="fila-2">
+        <div><label for="i-apellido">Apellido *</label><input type="text" id="i-apellido" maxlength="120"></div>
+        <div><label for="i-nombre">Nombre</label><input type="text" id="i-nombre" maxlength="120"></div>
+      </div>
+      <div class="fila-2">
+        <div>
+          <label for="i-tipodoc">Tipo de documento</label>
+          <select id="i-tipodoc"><option>DNI</option><option>Pasaporte</option><option>Otro</option></select>
+        </div>
+        <div><label for="i-nrodoc">Número</label><input type="text" id="i-nrodoc" maxlength="40"></div>
+      </div>
+      <label for="i-email">Correo electrónico</label>
+      <input type="email" id="i-email" maxlength="200">
+      <div class="fila-2">
+        <div><label for="i-fecha">Fecha de inscripción *</label><input type="date" id="i-fecha"></div>
+        <div>
+          <label for="i-alcance">Se inscribe a</label>
+          <select id="i-alcance">
+            <option value="carrera">Toda la carrera</option>
+            <option value="micromaestrias">Una o más micromaestrías</option>
+          </select>
+        </div>
+      </div>
+      <div class="ayuda">El plazo de 36 meses corre desde la fecha de inscripción. El resto de los datos se completa desde el perfil.</div>
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn btn-primario" id="i-guardar">Inscribir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Cargar calificación -->
+  <dialog id="dlg-nota">
+    <form id="form-nota" method="dialog" novalidate>
+      <h2 id="n-titulo">Calificación</h2>
+      <div class="sub-dlg" id="n-sub"></div>
+      <div id="n-estado"></div>
+      <div id="n-historial"></div>
+      <h3 class="h3-dlg">Nuevo intento</h3>
+      <div id="n-error"></div>
+      <div class="fila-2">
+        <div>
+          <label for="n-tipo">Tipo</label>
+          <select id="n-tipo"><option value="regular">Regular</option><option value="recuperatorio">Recuperatorio</option></select>
+        </div>
+        <div><label for="n-fecha">Fecha de examen</label><input type="date" id="n-fecha"></div>
+      </div>
+      <div class="fila-2">
+        <div>
+          <label for="n-cal">Calificación</label>
+          <select id="n-cal">
+            <option value="">— Elegir —</option>
+            <option>Aprobado</option><option>Desaprobado</option><option>Ausente</option>
+            <option value="__otra">Otra palabra (no cuenta como nota)</option>
+          </select>
+        </div>
+        <div id="n-otra-box" hidden><label for="n-otra">Texto</label><input type="text" id="n-otra" maxlength="60"></div>
+      </div>
+      <div id="n-aviso"></div>
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cerrar</button>
+        <button type="submit" class="btn btn-primario" id="n-guardar">Guardar intento</button>
+      </div>
+      <h3 class="h3-dlg">Fecha de regularidad</h3>
+      <div class="fila-btn">
+        <input type="date" id="n-reg" aria-label="Fecha de regularidad">
+        <button type="button" class="btn btn-secundario" id="n-reg-guardar">Guardar regularidad</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Cambiar estado -->
+  <dialog id="dlg-estado">
+    <form id="form-estado" method="dialog" novalidate>
+      <h2>Cambiar estado</h2>
+      <div class="sub-dlg" id="e-sub"></div>
+      <div id="e-error"></div>
+      <label for="e-estado">Nuevo estado</label>
+      <select id="e-estado">
+        <option value="activo">Activo</option><option value="readmitido">Readmitido</option>
+        <option value="abandono">Abandonó</option><option value="baja">Baja</option><option value="egresado">Egresado</option>
+      </select>
+      <label for="e-motivo">Motivo</label>
+      <input type="text" id="e-motivo" maxlength="300" placeholder="Ej.: lo comunicó por correo">
+      <label for="e-res">N.º de resolución (opcional)</label>
+      <input type="text" id="e-res" maxlength="60">
+      <div class="ayuda">El cambio queda registrado en el historial con fecha y usuario. Si el plazo ya venció, la baja automática no volverá a tocar a este estudiante en este período.</div>
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn btn-primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Readmisión -->
+  <dialog id="dlg-readmision">
+    <form id="form-readmision" method="dialog" novalidate>
+      <h2>Readmisión</h2>
+      <div class="sub-dlg" id="r-sub"></div>
+      <div id="r-error"></div>
+      <label for="r-cohorte">Cohorte / edición donde se lo readmite *</label>
+      <select id="r-cohorte"></select>
+      <div class="ayuda" id="r-cohorte-ayuda"></div>
+      <div class="fila-2">
+        <div><label for="r-fecha">Fecha de readmisión *</label><input type="date" id="r-fecha"></div>
+        <div><label for="r-res">N.º de resolución</label><input type="text" id="r-res" maxlength="60"></div>
+      </div>
+      <label for="r-plan">Plan de estudios</label>
+      <select id="r-plan"></select>
+      <div class="ayuda" id="r-plan-ayuda"></div>
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn btn-primario" id="r-guardar">Readmitir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirmar egreso -->
+  <dialog id="dlg-egreso">
+    <form id="form-egreso" method="dialog" novalidate>
+      <h2>Confirmar egreso</h2>
+      <div class="sub-dlg" id="g-sub"></div>
+      <div id="g-error"></div>
+      <div class="aviso aviso-ok" id="g-info"></div>
+      <label for="g-res">N.º de resolución (opcional)</label>
+      <input type="text" id="g-res" maxlength="60">
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn btn-primario">Confirmar egreso</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/cohorte.js"></script>
 </body>
 </html>
