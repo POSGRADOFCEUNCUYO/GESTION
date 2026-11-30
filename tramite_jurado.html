@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Designación de jurado · Gestión de Posgrado FCE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202611302254">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div>
+        <a class="volver" href="tramites_jurado.html">← Designación de jurado</a>
+        <h1>Trabajo Final · Designación de jurado</h1>
+        <div class="sub" id="estado-tramite"></div>
+        <div class="sub">Maestrías. Cargá los datos, descargá la nota (Word) y el acta (PDF), subí los documentos y generá el expediente para SUDOCU.</div>
+      </div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="mensajes"></div>
+    <div class="op-grilla">
+      <form id="form-tj" novalidate>
+        <section class="op-paso">
+          <h2>1. Carrera y estudiante</h2>
+          <label for="t-programa">Carrera *</label>
+          <select id="t-programa"><option value="">— Elegí la maestría —</option></select>
+          <label for="t-buscar">Buscar estudiante en el sistema <span class="ayuda">(opcional: completa nombre, DNI y cohorte)</span></label>
+          <input type="search" id="t-buscar" placeholder="Apellido, nombre o DNI" autocomplete="off">
+          <div class="resultados" id="t-resultados" role="list"></div>
+          <div class="fila-2">
+            <div><label for="t-nombre">Apellido y nombre *</label><input type="text" id="t-nombre" maxlength="150" placeholder="GUZMÁN, María Laura"></div>
+            <div><label for="t-dni">DNI *</label><input type="text" id="t-dni" maxlength="15" placeholder="32877877"></div>
+          </div>
+          <div class="fila-2">
+            <div><label for="t-tratamiento">Se nombra como</label>
+              <select id="t-tratamiento"><option value="la maestranda">la maestranda</option><option value="el maestrando">el maestrando</option></select></div>
+            <div><label for="t-cohorte">Cohorte *</label><input type="text" id="t-cohorte" maxlength="20" placeholder="2020/2022"></div>
+          </div>
+        </section>
+
+        <section class="op-paso">
+          <h2>2. Trabajo final</h2>
+          <label for="t-titulo">Título del trabajo final *</label>
+          <textarea id="t-titulo" rows="3" maxlength="600"></textarea>
+          <div class="fila-2">
+            <div><label for="t-dir-cargo">Cargo</label>
+              <select id="t-dir-cargo"><option>Director</option><option>Directora</option></select></div>
+            <div><label for="t-director">Director/a (con título) *</label><input type="text" id="t-director" maxlength="150" placeholder="Mgter. Pott Godoy Juan Eduardo"></div>
+          </div>
+          <div class="fila-2">
+            <div><label for="t-codir-cargo">Cargo</label>
+              <select id="t-codir-cargo"><option>Codirector</option><option>Codirectora</option></select></div>
+            <div><label for="t-codirector">Co-director/a <span class="ayuda">(si corresponde)</span></label><input type="text" id="t-codirector" maxlength="150"></div>
+          </div>
+        </section>
+
+        <section class="op-paso">
+          <h2>3. Jurado propuesto</h2>
+          <div class="ayuda">Título abreviado (Mgter., Dr., Dra., Lic.), apellido y nombre como deben figurar, y DNI.</div>
+          <table class="tabla-jurado">
+            <thead><tr><th>Rol</th><th>Título</th><th>Apellido, nombre</th><th>DNI</th></tr></thead>
+            <tbody id="t-jurado"></tbody>
+          </table>
+        </section>
+
+        <section class="op-paso">
+          <h2>4. Comité Académico (acta)</h2>
+          <div class="fila-3">
+            <div><label for="t-fecha-acta">Fecha del acta *</label><input type="date" id="t-fecha-acta"></div>
+            <div><label for="t-hora-inicio">Hora de inicio *</label><input type="time" id="t-hora-inicio"></div>
+            <div><label for="t-hora-fin">Hora de cierre *</label><input type="time" id="t-hora-fin"></div>
+          </div>
+          <label for="t-comite">Miembros del Comité Académico * <span class="ayuda">(uno por renglón; se toman de la carrera)</span></label>
+          <textarea id="t-comite" rows="3" maxlength="600"></textarea>
+          <label for="t-resolucion">Creado por <span class="ayuda">(ej.: resolución 0140 del año 2018 del Consejo Directivo)</span></label>
+          <input type="text" id="t-resolucion" maxlength="200">
+          <div class="acciones" style="justify-content:flex-start">
+            <button type="button" class="btn btn-secundario" id="btn-acta">Descargar acta (PDF)</button>
+          </div>
+        </section>
+
+        <section class="op-paso">
+          <h2>5. Nota de elevación (Word, para firmar)</h2>
+          <div class="fila-3">
+            <div><label for="t-fecha-nota">Fecha de la nota *</label><input type="date" id="t-fecha-nota"></div>
+            <div><label for="t-coord-cargo">Firma como</label><input type="text" id="t-coord-cargo" maxlength="40" placeholder="Coordinador"></div>
+            <div><label for="t-coordinador">Coordinador/a *</label><input type="text" id="t-coordinador" maxlength="150" placeholder="Mgter. Juan Pott Godoy"></div>
+          </div>
+          <div class="acciones" style="justify-content:flex-start">
+            <button type="button" class="btn btn-secundario" id="btn-nota">Descargar nota (Word)</button>
+          </div>
+          <div class="ayuda">Después de firmarla, subila en el paso 6 como “Nota de elevación firmada”.</div>
+        </section>
+
+        <section class="op-paso">
+          <h2>6. Documentos del expediente</h2>
+          <div class="ayuda">Se unen en este orden. Arrastrá cada archivo a su lugar (PDF o imagen). El certificado y el formulario 4 se leen para completar datos vacíos.</div>
+          <div id="t-documentos"></div>
+        </section>
+
+        <section class="op-paso">
+          <h2>7. Seguimiento <span class="ayuda">(opcional, después de presentar)</span></h2>
+          <div class="fila-3">
+            <div><label for="t-res-cd">Resolución del Consejo Directivo</label><input type="text" id="t-res-cd" maxlength="40" placeholder="0000/2026"></div>
+            <div><label for="t-fecha-res">Fecha de la resolución</label><input type="date" id="t-fecha-res"></div>
+            <div><label for="t-fecha-defensa">Fecha de defensa</label><input type="date" id="t-fecha-defensa"></div>
+          </div>
+          <label for="t-obs">Observaciones</label>
+          <textarea id="t-obs" rows="2" maxlength="1000"></textarea>
+        </section>
+
+        <section class="op-paso">
+          <label for="t-archivo">Nombre del expediente</label>
+          <input type="text" id="t-archivo" maxlength="120" placeholder="TF Jurado APELLIDO">
+          <div id="t-faltan"></div>
+          <div class="acciones">
+            <button type="button" class="btn btn-secundario" id="btn-guardar">Guardar borrador</button>
+            <button type="button" class="btn btn-secundario" id="btn-previa">Vista previa</button>
+            <button type="submit" class="btn btn-primario" id="btn-generar">Generar expediente (PDF)</button>
+          </div>
+        </section>
+      </form>
+
+      <section aria-label="Vista previa">
+        <div class="vista-vacia" id="vista-vacia">La vista previa del expediente aparece acá.</div>
+        <iframe class="vista-previa" id="vista" title="Vista previa del expediente" hidden></iframe>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="js/tramite_jurado.js?v=202611302254"></script>
+</body>
+</html>

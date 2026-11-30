@@ -1,0 +1,270 @@
+// =====================================================================
+// Trámite de Trabajo Final · Designación de jurado (maestrías)
+// - Nota de elevación en Word (.docx) para que la firme el coordinador.
+// - Acta del Comité Académico en PDF.
+// - Expediente completo en un solo PDF, en el orden de SUDOCU.
+// Textos tomados del trámite modelo (nota de elevación y acta del Comité).
+// =====================================================================
+import { cargarScript } from './lector.js?v=202611302254';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202611302254';
+
+const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+const LOGO = 'img/logo_posgrado.jpg';
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+export const SECRETARIO = 'Dr. Carlos Diego Martínez Cinca';
+export const ROLES_JURADO = ['Titular', 'Titular', 'Titular externo', 'Suplente', 'Suplente externo'];
+
+// Orden de los documentos en el expediente (el acta la arma el sistema)
+export const DOCUMENTOS = [
+  { clave: 'nota', titulo: 'Nota de elevación firmada', ayuda: 'La nota que descargaste en Word, firmada por el coordinador (PDF o imagen).', varios: false },
+  { clave: 'certificado', titulo: 'Certificado de calificaciones (Guaraní)', ayuda: 'Certificado analítico descargado de Guaraní.', varios: false },
+  { clave: 'formulario', titulo: 'Formulario 4 · Solicitud de defensa', ayuda: 'Firmado por el/la maestrando/a y el/la director/a.', varios: false },
+  { clave: 'acta', titulo: 'Acta del Comité Académico', ayuda: 'La arma el sistema con los datos cargados.', generado: true },
+  { clave: 'avales', titulo: 'Avales del acta', ayuda: 'Correos de los miembros del Comité con “Doy mi aval”. Podés subir varios.', varios: true },
+  { clave: 'cvs', titulo: 'CV del jurado', ayuda: 'Un archivo por miembro del jurado, en el orden en que figuran. Podés subir varios.', varios: true },
+];
+
+// ---------- Textos ----------
+export function fechaLarga(iso) {
+  if (!iso) return '';
+  const [a, m, d] = iso.split('-').map(Number);
+  return `${d} de ${MESES[m - 1]} de ${a}`;
+}
+export function fechaCorta(iso) {
+  if (!iso) return '';
+  const [a, m, d] = iso.split('-');
+  return `${d}/${m}/${a}`;
+}
+export function dniConPuntos(dni) {
+  const s = String(dni ?? '').replace(/\D/g, '');
+  return s ? s.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+}
+const art = (cargo) => (/a$/i.test(cargo) ? 'la' : 'el');
+
+function frasesDirector(t) {
+  let f = `cuyo ${t.director_cargo || 'Director'} es ${art(t.director_cargo || 'Director')} ${t.director || '…'}`;
+  if (t.codirector) f += ` y su ${t.codirector_cargo || 'Codirector'} es ${art(t.codirector_cargo || 'Codirector')} ${t.codirector}`;
+  return f;
+}
+
+export function lineasJurado(t) {
+  return (t.jurado ?? []).filter((j) => j.nombre).map((j) =>
+    `${j.rol}: ${[j.titulo, j.nombre].filter(Boolean).join(' ')}${j.dni ? ` D.N.I. ${dniConPuntos(j.dni)}` : ''}`);
+}
+const titulares = (t) => lineasJurado(t).filter((l) => l.startsWith('Titular'));
+const suplentes = (t) => lineasJurado(t).filter((l) => l.startsWith('Suplente'));
+
+export function textoNota(t) {
+  return {
+    lugarFecha: `Mendoza, ${fechaLarga(t.fecha_nota) || '……………………'}`,
+    destinatario: ['Sr. Secretario de Postgrado, Investigación e Internacionalización', 'Facultad de Ciencias Económicas', 'Universidad Nacional de Cuyo', SECRETARIO],
+    saludo: 'De mi mayor consideración:',
+    // el título va aparte para escribirlo en cursiva
+    cuerpo: [
+      `Me es grato dirigirme a Ud. con el fin de elevar a su consideración y para ser presentado al Consejo Directivo para su aprobación, el Jurado propuesto por el Comité Académico de la ${t.carrera || '…'}, para la evaluación del trabajo final de ${t.tratamiento || 'la maestranda'} ${t.estudiante_nombre || '…'} D.N.I. ${dniConPuntos(t.estudiante_dni) || '…'}, Cohorte ${t.cohorte || '…'}, titulada `,
+      `“${t.titulo_tf || '…'}”`,
+      ` ${frasesDirector(t)}. La integración de Jurado propuesto responde al siguiente detalle:`,
+    ],
+    subtitulo: 'Miembros del jurado propuesto',
+    titulares: titulares(t),
+    suplentes: suplentes(t),
+    cierre: 'Sin otro particular y a la espera de resolución favorable hago propicia la oportunidad para saludarlo cordialmente.',
+    firma: [`${t.coordinador_cargo || 'Coordinador'} ${t.coordinador || ''}`.trim(), `${t.codigo || ''} - FCE-UNCUYO`],
+  };
+}
+
+export function textoActa(t) {
+  return {
+    titulo: `${fechaCorta(t.fecha_acta) || '…'} - Acta comité académico`,
+    parrafos: [
+      `En la Facultad de Ciencias Económicas de la Universidad Nacional de Cuyo, siendo las ${t.hora_inicio || '…'} horas se reúnen los siguientes miembros del Comité Académico de la ${t.carrera || '…'}${t.resolucion_comite ? ` creado por la ${t.resolucion_comite}` : ''}.`,
+      `A efectos de elevar a consideración del Consejo Directivo para su aprobación el Comité Académico de ${t.codigo || '…'} propone el Jurado para la defensa del trabajo final de maestría presentado por ${t.tratamiento || 'la maestranda'} ${t.estudiante_nombre || '…'} D.N.I. ${dniConPuntos(t.estudiante_dni) || '…'}, Cohorte ${t.cohorte || '…'}, titulado: “${t.titulo_tf || '…'}”, ${frasesDirector(t)}. La integración de Jurado propuesto responde al siguiente detalle:`,
+    ],
+    subtitulo: 'Miembros del jurado propuesto',
+    titulares: titulares(t),
+    suplentes: suplentes(t),
+    decision: `Los miembros del Comité Académico de ${t.codigo || '…'} analizaron los antecedentes de los jurados propuestos tomando la decisión de aceptarlos a efectos de elevarlo al Consejo Directivo para su aprobación.`,
+    fin: `Siendo las ${t.hora_fin || '…'} horas se da por finalizada la reunión.`,
+    comite: String(t.comite_academico ?? '').split('\n').map((s) => s.trim()).filter(Boolean),
+  };
+}
+
+// ---------- Nota de elevación en Word (.docx) ----------
+const xml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const run = (texto, { b = false, i = false } = {}) =>
+  `<w:r><w:rPr>${b ? '<w:b/>' : ''}${i ? '<w:i/>' : ''}</w:rPr><w:t xml:space="preserve">${xml(texto)}</w:t></w:r>`;
+const par = (runs, { alinear = 'left', antes = 0, despues = 160, sangria = 0 } = {}) =>
+  `<w:p><w:pPr><w:spacing w:before="${antes}" w:after="${despues}"/>${sangria ? `<w:ind w:left="${sangria}"/>` : ''}<w:jc w:val="${alinear}"/></w:pPr>${Array.isArray(runs) ? runs.join('') : runs}</w:p>`;
+
+export async function armarNotaDocx(t) {
+  await cargarScript(URL_JSZIP);
+  const n = textoNota(t);
+  const cuerpo = [
+    par(run(n.lugarFecha), { alinear: 'right', despues: 360 }),
+    ...n.destinatario.map((l) => par(run(l), { despues: 40 })),
+    par(run('S__________________/____________D'), { despues: 360 }),
+    par(run(n.saludo), { despues: 240 }),
+    par([run(n.cuerpo[0]), run(n.cuerpo[1], { i: true }), run(n.cuerpo[2])], { alinear: 'both', despues: 240 }),
+    par(run(n.subtitulo, { b: true }), { despues: 200 }),
+    ...n.titulares.map((l) => par(run(l), { sangria: 720, despues: 40 })),
+    par(run(''), { despues: 40 }),
+    ...n.suplentes.map((l) => par(run(l), { sangria: 720, despues: 40 })),
+    par(run(''), { despues: 240 }),
+    par(run(n.cierre), { alinear: 'both', despues: 1000 }),
+    ...n.firma.map((l) => par(run(l), { alinear: 'center', despues: 0 })),
+  ].join('');
+
+  const documento = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<w:body>${cuerpo}<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1800" w:right="1417" w:bottom="1417" w:left="1417" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+
+  // Logo: 11 cm de ancho (proporción del archivo 1109 × 135)
+  const cx = 3960000, cy = Math.round(cx * 135 / 1109);
+  const encabezado = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="Logo"/>
+<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="logo.jpg"/><pic:cNvPicPr/></pic:nvPicPr>
+<pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:hdr>`;
+
+  const estilos = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/><w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="es-AR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+
+  const zip = new window.JSZip();
+  zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/>
+<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`);
+  zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  zip.file('word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  zip.file('word/_rels/header1.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.jpg"/></Relationships>`);
+  zip.file('word/document.xml', documento);
+  zip.file('word/header1.xml', encabezado);
+  zip.file('word/styles.xml', estilos);
+  zip.file('word/media/logo.jpg', await (await fetch(LOGO)).arrayBuffer());
+  return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+
+// ---------- Acta del Comité Académico (PDF) ----------
+// Helvetica solo admite el juego de caracteres occidental: se cambia lo que no entra.
+const seguro = (s) => String(s ?? '').normalize('NFC').replace(/[^\x20-\x7E\xA0-\xFF“”‘’–—…•]/g, '?');
+
+function partir(fuente, texto, tam, ancho) {
+  const lineas = [];
+  for (const parrafo of seguro(texto).split('\n')) {
+    let actual = '';
+    for (const palabra of parrafo.split(/\s+/).filter(Boolean)) {
+      const prueba = actual ? `${actual} ${palabra}` : palabra;
+      if (fuente.widthOfTextAtSize(prueba, tam) > ancho && actual) { lineas.push(actual); actual = palabra; } else actual = prueba;
+    }
+    lineas.push(actual);
+  }
+  return lineas;
+}
+
+// Dibuja líneas justificadas (la última del párrafo queda alineada a la izquierda)
+function justificado(pag, fuente, lineas, x, y, tam, ancho, interlinea) {
+  lineas.forEach((l, i) => {
+    const palabras = l.split(' ');
+    const ultima = i === lineas.length - 1;
+    if (ultima || palabras.length < 2) { pag.drawText(l, { x, y, size: tam, font: fuente }); }
+    else {
+      const libre = ancho - palabras.reduce((a, p) => a + fuente.widthOfTextAtSize(p, tam), 0);
+      const hueco = libre / (palabras.length - 1);
+      let cx = x;
+      for (const p of palabras) { pag.drawText(p, { x: cx, y, size: tam, font: fuente }); cx += fuente.widthOfTextAtSize(p, tam) + hueco; }
+    }
+    y -= interlinea;
+  });
+  return y;
+}
+
+export async function agregarActa(pdf, t) {
+  const { StandardFonts, rgb } = window.PDFLib;
+  const normal = await pdf.embedFont(StandardFonts.Helvetica);
+  const negrita = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const logo = await pdf.embedJpg(await (await fetch(LOGO)).arrayBuffer());
+  const a = textoActa(t);
+  const pag = pdf.addPage([595.28, 841.89]);
+  const X = 70, ANCHO = 455, TAM = 11, IL = 17;
+
+  const lw = 290, lh = lw * logo.height / logo.width;
+  pag.drawImage(logo, { x: (595.28 - lw) / 2, y: 841.89 - 40 - lh, width: lw, height: lh });
+  let y = 841.89 - 40 - lh - 34;
+  const tit = seguro(a.titulo);
+  pag.drawText(tit, { x: (595.28 - normal.widthOfTextAtSize(tit, TAM)) / 2, y, size: TAM, font: normal });
+  y -= 30;
+  for (const p of a.parrafos) { y = justificado(pag, normal, partir(normal, p, TAM, ANCHO), X, y, TAM, ANCHO, IL); y -= 9; }
+  y -= 4;
+  pag.drawText(seguro(a.subtitulo), { x: X, y, size: TAM, font: negrita }); y -= IL + 8;
+  for (const l of a.titulares) { pag.drawText(seguro(l), { x: X + 36, y, size: TAM, font: normal }); y -= IL; }
+  y -= 10;
+  for (const l of a.suplentes) { pag.drawText(seguro(l), { x: X + 36, y, size: TAM, font: normal }); y -= IL; }
+  y -= 14;
+  y = justificado(pag, normal, partir(normal, a.decision, TAM, ANCHO), X, y, TAM, ANCHO, IL);
+  y -= 34;
+  pag.drawText(seguro(a.fin), { x: X, y, size: TAM, font: normal });
+
+  // Miembros del Comité (sin firmas), de a tres por renglón
+  y -= 110;
+  for (let i = 0; i < a.comite.length; i += 3) {
+    const grupo = a.comite.slice(i, i + 3);
+    const col = ANCHO / grupo.length;
+    grupo.forEach((n, k) => {
+      const s = seguro(n); const tam = normal.widthOfTextAtSize(s, TAM) > col - 6 ? 9.5 : TAM;
+      pag.drawText(s, { x: X + col * k + (col - normal.widthOfTextAtSize(s, tam)) / 2, y, size: tam, font: normal });
+    });
+    y -= 30;
+  }
+
+  // Pie institucional
+  const pie = ['Centro Universitario – Parque General San Martín – (5500) Ciudad Mendoza-República Argentina',
+    'Tel. +54 0261 4494006/9 – internos 2407 – 2498 – 2499 – 2406', 'posgrado@fce.uncu.edu.ar – http://fce.uncuyo.edu.ar/'];
+  pag.drawLine({ start: { x: X, y: 70 }, end: { x: X + ANCHO, y: 70 }, thickness: 1, color: rgb(0, 0, 0) });
+  pie.forEach((l, i) => pag.drawText(seguro(l), { x: X, y: 60 - i * 10, size: 8, font: normal, color: i === 2 ? rgb(0.02, 0.27, 0.68) : rgb(0, 0, 0) }));
+}
+
+export async function armarActaPdf(t) {
+  const { PDFDocument } = await pdfLib();
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(`Acta comité académico ${fechaCorta(t.fecha_acta)}`);
+  await agregarActa(pdf, t);
+  return new Blob([await pdf.save()], { type: 'application/pdf' });
+}
+
+/**
+ * Expediente completo para SUDOCU.
+ * archivos: { nota: [File], certificado: [File], formulario: [File], avales: [File…], cvs: [File…] }
+ */
+export async function armarExpediente(t, archivos, alAvanzar = () => {}) {
+  const { PDFDocument } = await pdfLib();
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(t.nombre_archivo || 'Designación de jurado');
+  for (const d of DOCUMENTOS) {
+    alAvanzar(d.titulo);
+    if (d.generado) { await agregarActa(pdf, t); continue; }
+    for (const f of archivos[d.clave] ?? []) await agregarArchivo(pdf, f);
+  }
+  return new Blob([await pdf.save()], { type: 'application/pdf' });
+}
+
+export function faltantesTramite(t, cantidades) {
+  const falta = [];
+  [['carrera', t.programa_id], ['estudiante', t.estudiante_nombre], ['DNI', t.estudiante_dni], ['cohorte', t.cohorte],
+    ['título del trabajo', t.titulo_tf], ['director/a', t.director], ['fecha de la nota', t.fecha_nota],
+    ['fecha del acta', t.fecha_acta], ['horario del acta', t.hora_inicio && t.hora_fin], ['Comité Académico', t.comite_academico],
+    ['coordinador/a', t.coordinador]].forEach(([k, v]) => { if (!v) falta.push(k); });
+  const jur = (t.jurado ?? []).filter((j) => j.nombre);
+  if (jur.length < 3) falta.push('jurado (al menos 3)');
+  if ((t.jurado ?? []).some((j) => j.nombre && !j.dni)) falta.push('DNI de jurado');
+  for (const d of DOCUMENTOS) if (!d.generado && !(cantidades[d.clave] > 0)) falta.push(d.titulo.split(' · ')[0].toLowerCase());
+  return falta;
+}
+
+export function nombreArchivoSugerido(nombre) {
+  const apellido = String(nombre ?? '').split(',')[0].trim().split(/\s+/)[0] ?? '';
+  return `TF Jurado ${apellido.toUpperCase()}`.trim();
+}

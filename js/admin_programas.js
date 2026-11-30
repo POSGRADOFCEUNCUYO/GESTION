@@ -3,7 +3,7 @@
 // módulos / asignaturas (obligaciones curriculares).
 // Los formularios se crean desde acá para usarlos en varias pantallas.
 // =====================================================================
-import { sb, esc, numero, fecha, TIPOS_PROGRAMA } from './comun.js?v=202611301402';
+import { sb, esc, numero, fecha, TIPOS_PROGRAMA } from './comun.js?v=202611302254';
 
 const $ = (id) => document.getElementById(id);
 const errorEn = (cont, e) => { cont.innerHTML = `<div class="aviso aviso-error">${esc(e?.message ?? e)}</div>`; };
@@ -46,6 +46,17 @@ export async function abrirFormPrograma(prog = null, alGuardar = () => {}) {
           <select id="p-escala"><option value="">— Ninguna —</option>${(escalas ?? []).map((e) => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('')}</select></div>
       </div>
       <label class="check"><input type="checkbox" id="p-activo"> Activo (se muestra en el dashboard)</label>
+      <fieldset class="grupo-campos">
+        <legend>Para los trámites de Trabajo Final</legend>
+        <label for="p-comite">Miembros del Comité Académico <span class="ayuda">(uno por renglón, con título: Mgter. …)</span></label>
+        <textarea id="p-comite" rows="3" maxlength="600"></textarea>
+        <div class="fila-2">
+          <div><label for="p-coord-cargo">Cargo de quien firma</label><input type="text" id="p-coord-cargo" maxlength="40" placeholder="Coordinador"></div>
+          <div><label for="p-coord">Coordinador/a <span class="ayuda">(con título)</span></label><input type="text" id="p-coord" maxlength="150" placeholder="Mgter. …"></div>
+        </div>
+        <label for="p-res-comite">El Comité fue creado por <span class="ayuda">(ej.: resolución 0140 del año 2018 del Consejo Directivo)</span></label>
+        <input type="text" id="p-res-comite" maxlength="200">
+      </fieldset>
       <label for="p-obs">Observaciones</label>
       <textarea id="p-obs" rows="2" maxlength="1000"></textarea>
       <div class="ayuda">Si el tipo es “Curso”, se divide en <strong>ediciones</strong>; si no, en <strong>cohortes</strong>. Después de crearlo, cargá su plan de estudios con sus módulos.</div>
@@ -62,6 +73,10 @@ export async function abrirFormPrograma(prog = null, alGuardar = () => {}) {
   $('p-escala').value = prog?.escala_tf_id ?? (escalas?.[0]?.id ?? '');
   $('p-activo').checked = prog?.activo ?? true;
   $('p-obs').value = prog?.observaciones ?? '';
+  $('p-comite').value = prog?.comite_academico ?? '';
+  $('p-coord-cargo').value = prog?.coordinador_cargo ?? 'Coordinador';
+  $('p-coord').value = prog?.coordinador ?? '';
+  $('p-res-comite').value = prog?.resolucion_comite ?? '';
 
   d.querySelector('form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -69,6 +84,7 @@ export async function abrirFormPrograma(prog = null, alGuardar = () => {}) {
       codigo: val('p-codigo')?.toUpperCase(), tipo: $('p-tipo').value, nombre: val('p-nombre'),
       plazo_meses: num('p-plazo'), max_recuperatorios: num('p-recup'), escala_tf_id: num('p-escala'),
       activo: $('p-activo').checked, observaciones: val('p-obs'),
+      comite_academico: val('p-comite'), coordinador_cargo: val('p-coord-cargo'), coordinador: val('p-coord'), resolucion_comite: val('p-res-comite'),
     };
     if (!datos.codigo || !datos.nombre) return errorEn($('p-error'), 'Completá el código y el nombre.');
     if (!(datos.plazo_meses > 0)) return errorEn($('p-error'), 'El plazo debe ser un número de meses mayor que 0.');

@@ -440,3 +440,23 @@ details.texto-leido pre { white-space: pre-wrap; max-height: 220px; overflow: au
 .op-paso:first-child { margin-top: 0; }
 .op-paso h2 { font-size: var(--fs-base); margin-bottom: var(--space-1); }
 @media (max-width: 900px) { .op-grilla { grid-template-columns: 1fr; } .vista-previa, .vista-vacia { height: 60vh; } }
+
+/* ---------- Trámite de Trabajo Final: designación de jurado ---------- */
+button.resultado { width: 100%; background: none; border: 0; border-top: 1px solid var(--border); font: inherit; text-align: left; cursor: pointer; }
+button.resultado:first-child { border-top: 0; }
+.tabla-jurado { width: 100%; border-collapse: collapse; margin-top: var(--space-1); }
+.tabla-jurado th { font-size: var(--fs-xs); color: var(--text-muted); font-weight: 600; text-align: left; padding: 0 6px 4px 0; }
+.tabla-jurado td { padding: 0 6px 6px 0; vertical-align: top; }
+.tabla-jurado td:first-child { width: 170px; }
+.tabla-jurado td:nth-child(2) { width: 90px; }
+.tabla-jurado td:nth-child(4) { width: 120px; }
+.tabla-jurado input, .tabla-jurado select { margin: 0; }
+.doc-exp { padding: var(--space-2) 0; border-top: 1px solid var(--border); }
+.doc-exp:first-child { border-top: 0; }
+.doc-exp-tit { font-weight: 600; font-size: var(--fs-sm); margin-bottom: 6px; }
+.archivo-fila { font-size: var(--fs-sm); margin-bottom: 4px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.archivo-fila .nombre-archivo { font-weight: 500; word-break: break-all; }
+.zona-chica { padding: 12px 14px; }
+.grupo-campos { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-2); margin: var(--space-2) 0 0; }
+.grupo-campos legend { font-size: var(--fs-sm); font-weight: 600; padding: 0 6px; }
+@media (max-width: 600px) { .tabla-jurado td:first-child, .tabla-jurado td:nth-child(2), .tabla-jurado td:nth-child(4) { width: auto; } }

@@ -56,6 +56,8 @@ Los scripts se aplican **en orden numérico** y una sola vez cada uno.
 | 0017_rendimiento | Cálculo de notas por módulo en una sola pasada (de ~1,8 s a ~15 ms) | No |
 | 0018_ordenes_pago | Registro de órdenes de pago (borradores y generadas) | No (permisos: sí) |
 | 0019_supabase_archivos_ordenes_pago | Espacio privado para guardar las facturas (solo administradores) | **Sí** (Storage) |
+| 0020_tramites_jurado | Trámite de Trabajo Final: designación de jurado (maestrías) y datos del Comité Académico por carrera | No |
+| 0021_storage_tramites | Espacio privado para los documentos de los trámites (solo administradores) | **Sí** (Storage) |
 
 ## Reglas clave
 

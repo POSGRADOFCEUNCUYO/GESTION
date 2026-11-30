@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Designación de jurado · Gestión de Posgrado FCE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202611302254">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div>
+        <a class="volver" href="tramites.html">← Trámites</a>
+        <h1>Trabajo Final · Designación de jurado</h1>
+        <div class="sub">Maestrías. Registro de trámites generados y borradores para terminar más tarde.</div>
+      </div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+    <div class="contadores" id="contadores"></div>
+  </header>
+
+  <main>
+    <div id="mensajes"></div>
+    <div class="barra">
+      <div class="fila-btn" style="flex-wrap:wrap">
+        <input type="search" id="buscar" placeholder="Buscar por estudiante, carrera, tema, director o jurado…" aria-label="Buscar" style="width:320px;max-width:100%">
+        <select id="filtro" aria-label="Filtrar por estado" style="width:auto">
+          <option value="">Todos</option>
+          <option value="borrador">Borradores</option>
+          <option value="generado">Generados</option>
+        </select>
+      </div>
+      <a class="btn btn-primario" href="tramite_jurado.html">Nuevo trámite</a>
+    </div>
+    <div class="tabla-contenedor" id="lista"><div class="cargando">Cargando…</div></div>
+  </main>
+
+  <script type="module" src="js/tramites_jurado.js?v=202611302254"></script>
+</body>
+</html>
