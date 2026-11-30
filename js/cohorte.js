@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300108';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia } from './importar.js?v=202611300108';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300109';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia } from './importar.js?v=202611300109';
 
 await exigirSesion();
 prepararEncabezado();
@@ -160,10 +160,21 @@ function contenidoCelda(o, x, editable) {
   if (x.estado === 'no_aplica') return `<span class="tenue">No aplica</span>${editable ? '<div class="c-editar">✎ editar</div>' : ''}`;
 
   if (o.tieneHijos) {
-    const txt = x.estado === 'aprobado' ? 'Aprobado' : `${numero(x.hijos_aprobados)} de ${numero(x.hijos_total)}`;
-    return `<div class="c-res">${esc(txt)}</div>
-      ${x.estado === 'aprobado' ? `<div class="c-via">${esc(ETQ_VIA[x.via] ?? '')}</div>` : ''}
-      ${x.fecha && x.estado === 'aprobado' ? `<div class="c-fecha">${fecha(x.fecha)}</div>` : ''}`;
+    // Notas de cada asignatura del módulo: siempre visibles
+    const notas = obligaciones.filter((h) => h.padre_id === o.id).map((h) => {
+      const c = celdas.get(`${x.inscripcion_id}:${h.id}`);
+      if (!c || c.estado === 'no_aplica') return '';
+      const n = notaNumerica(c.calificacion_texto) ?? (c.via === 'cambio_plan' ? notaNumerica(c.calificacion_equivalencia) : null);
+      let v, cls;
+      if (n != null) { v = String(n); cls = n >= 6 ? 'n-ok' : 'n-mal'; }
+      else if (c.estado === 'aprobado') { v = c.via === 'micromaestria' ? 'Rec.' : 'Ap.'; cls = 'n-ok'; }
+      else if (c.estado === 'desaprobado' || c.estado === 'ausente') { v = c.estado === 'ausente' ? 'Aus.' : 'Desap.'; cls = 'n-mal'; }
+      else { v = '—'; cls = 'n-pend'; }
+      return `<span class="nota-chip ${cls}" title="${esc(h.codigo)} · ${esc(h.nombre)}">${esc(v)}</span>`;
+    }).filter(Boolean).join('');
+    const txt = x.estado === 'aprobado' ? 'Aprobado' : `${numero(x.hijos_aprobados)} de ${numero(x.hijos_total)} aprobadas`;
+    return `<div class="notas-modulo">${notas}</div>
+      <div class="c-via">${esc(txt)}${x.estado === 'aprobado' && x.via && x.via !== 'cursado' ? ` · ${esc(ETQ_VIA[x.via] ?? '')}` : ''}</div>`;
   }
 
   let res;
