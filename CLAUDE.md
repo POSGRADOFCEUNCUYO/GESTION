@@ -13,6 +13,12 @@
 
 4. Una sola pregunta por vez. Trabajar por fases y esperar confirmación antes de avanzar.
 
+## Diseño
+
+- Estilo minimalista (guía "diseño web minimalista"), acento bordó FCE.
+- SIEMPRE en modo claro: no adaptar el sitio al modo oscuro del sistema (se veía mal).
+- Revisar visualmente con capturas antes de publicar cambios de diseño.
+
 ## Reglas de calificación (confirmadas)
 
 - Notas de módulos/asignaturas: 0 a 5 = No aprobado; 6 a 10 = Aprobado. Se guarda el texto original ("8 (ocho)").

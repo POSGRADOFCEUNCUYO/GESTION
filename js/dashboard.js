@@ -1,11 +1,11 @@
-import { abrirFormPrograma } from './admin_programas.js?v=202611300141';
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202611300141';
+import { abrirFormPrograma } from './admin_programas.js?v=202611300218';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202611300218';
 
 await exigirSesion();
 prepararEncabezado();
 
 const ESTADOS_ORDEN = [
-  ['total', 'Total vigentes'], ['activos', 'Activos'], ['readmitidos', 'Readmitidos'],
+  ['total', 'Estudiantes'], ['activos', 'Activos'], ['readmitidos', 'Readmitidos'],
   ['abandonos', 'Abandonó'], ['bajas', 'Bajas'], ['egresados', 'Egresados'],
 ];
 const CLASE = { total: 'total', activos: 'activo', readmitidos: 'readmitido', abandonos: 'abandono', bajas: 'baja', egresados: 'egresado' };
