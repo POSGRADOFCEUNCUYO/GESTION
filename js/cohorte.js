@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300132';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202611300132';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300140';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202611300140';
 
 await exigirSesion();
 prepararEncabezado();
@@ -65,7 +65,7 @@ function celdaTF(i, editable) {
   } else {
     html = '<div class="c-res">Sin cargar</div>';
   }
-  return `<td class="celda celda-tf ${clase} ${editable ? 'editable' : ''}" ${editable ? `data-tf="${i.inscripcion_id}"` : ''}>${html}${editable ? '<div class="c-editar">✎ editar</div>' : ''}</td>`;
+  return `<td class="celda celda-tf ${clase} ${editable ? 'editable' : ''}" ${editable ? `data-tf="${i.inscripcion_id}"` : ''}>${html}${editable ? '<div class="c-editar">editar</div>' : ''}</td>`;
 }
 const expandidos = new Set();
 
@@ -157,7 +157,7 @@ function claseCelda(x) {
 
 function contenidoCelda(o, x, editable) {
   if (!x) return '<span class="tenue">Otro plan</span>';
-  if (x.estado === 'no_aplica') return `<span class="tenue">No aplica</span>${editable ? '<div class="c-editar">✎ editar</div>' : ''}`;
+  if (x.estado === 'no_aplica') return `<span class="tenue">No aplica</span>${editable ? '<div class="c-editar">editar</div>' : ''}`;
 
   if (o.tieneHijos) {
     // Notas de cada asignatura del módulo: siempre visibles
@@ -188,7 +188,7 @@ function contenidoCelda(o, x, editable) {
       <div class="c-via">Equivalencia</div>
       <div class="c-reg">de ${esc(x.origen_equivalencia ?? '')}</div>
       ${x.fecha_regularidad ? `<div class="c-reg">Reg. ${fecha(x.fecha_regularidad)}</div>` : ''}
-      ${editable ? '<div class="c-editar">✎ editar</div>' : ''}`;
+      ${editable ? '<div class="c-editar">editar</div>' : ''}`;
   }
   const conNumero = nota != null && (x.via === 'cursado' || x.estado !== 'aprobado');
 
@@ -202,7 +202,7 @@ function contenidoCelda(o, x, editable) {
   return `${cabeza}
     ${x.fecha ? `<div class="c-fecha">${fecha(x.fecha)}</div>` : ''}
     ${x.fecha_regularidad ? `<div class="c-reg">Reg. ${fecha(x.fecha_regularidad)}</div>` : ''}
-    ${editable ? '<div class="c-editar">✎ editar</div>' : ''}`;
+    ${editable ? '<div class="c-editar">editar</div>' : ''}`;
 }
 const ESTADOS_NOTA = { aprobado: 'Aprobado', desaprobado: 'No aprobado', ausente: 'Ausente' };
 // "8 (ocho)" -> 8 ; "Aprobado" -> null (misma regla que la base)
@@ -241,7 +241,7 @@ function dibujar() {
     const hist = !i.es_vigente;
     const editable = !hist;
     const botones = [];
-    if (i.es_vigente && ['abandono', 'baja'].includes(i.estado)) botones.push(`<button class="mini-btn readmision" data-readmitir="${i.inscripcion_id}">↻ Readmisión</button>`);
+    if (i.es_vigente && ['abandono', 'baja'].includes(i.estado)) botones.push(`<button class="mini-btn readmision" data-readmitir="${i.inscripcion_id}">Readmisión</button>`);
     if (i.cumple_requisitos) botones.push(`<button class="mini-btn egreso" data-egreso="${i.inscripcion_id}">Confirmar egreso</button>`);
     if (i.es_vigente) botones.push(`<button class="mini-btn" data-estado="${i.inscripcion_id}">Cambiar estado</button>`);
 

@@ -46,6 +46,8 @@ Los scripts se aplican **en orden numérico** y una sola vez cada uno.
 | 0012_endurecer_seguridad | `search_path` fijo; las funciones de trigger no se pueden llamar desde el sitio | No |
 | 0013_permisos_usuarios_con_sesion | Permisos de tabla para el rol `authenticated` (RLS sigue filtrando) | **Sí** |
 | 0014_calificaciones_numericas | Notas numéricas: 6 a 10 = Aprobado, 0 a 5 = No aprobado (se guarda el texto original) | No |
+| 0015_nota_de_equivalencia | Las equivalencias muestran la nota del módulo de origen | No |
+| 0016_buscador_estudiantes | Buscador general por apellido, nombre o documento (sin tildes) | No |
 
 ## Reglas clave
 

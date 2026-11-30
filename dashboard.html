@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Dashboard · Gestión de Posgrado FCE</title>
-  <link rel="stylesheet" href="css/estilos.css?v=202611300132">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202611300140">
 </head>
 <body>
   <header class="encabezado">
@@ -20,27 +23,30 @@
   </header>
 
   <main>
-    <div id="alertas"></div>
-
-    <section class="seccion">
-      <h2>Estudiantes por estado</h2>
-      <div class="indicadores" id="indicadores"><div class="cargando">Cargando…</div></div>
+    <section class="seccion" style="margin-top:0" aria-label="Buscar estudiante">
+      <div class="buscador">
+        <svg class="icono-buscar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="buscar-global" placeholder="Buscar estudiante por apellido, nombre o DNI" aria-label="Buscar estudiante por apellido, nombre o DNI" autocomplete="off">
+        <div class="resultados" id="resultados" role="list"></div>
+      </div>
     </section>
 
-    <section class="seccion">
-      <h2>Próximos vencimientos (90 días)</h2>
-      <div class="tabla-contenedor" id="vencimientos"><div class="cargando">Cargando…</div></div>
-    </section>
+    <div id="alertas" class="seccion" style="margin-top:var(--space-3)"></div>
 
     <section class="seccion">
-      <div class="barra" style="margin-top:0">
+      <div class="barra">
         <h2>Programas y cursos</h2>
-        <button class="btn btn-primario" id="btn-nuevo-prog" type="button">+ Nuevo programa o curso</button>
+        <button class="btn btn-primario" id="btn-nuevo-prog" type="button">Nuevo programa o curso</button>
       </div>
       <div class="tarjetas" id="tarjetas"><div class="cargando">Cargando…</div></div>
     </section>
+
+    <section class="seccion">
+      <h2>Plazos que vencen en los próximos 90 días</h2>
+      <div class="tabla-contenedor" id="vencimientos"><div class="cargando">Cargando…</div></div>
+    </section>
   </main>
 
-  <script type="module" src="js/dashboard.js?v=202611300132"></script>
+  <script type="module" src="js/dashboard.js?v=202611300140"></script>
 </body>
 </html>

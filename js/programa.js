@@ -1,5 +1,5 @@
-import { abrirFormPrograma, eliminarPrograma, abrirFormPlan, eliminarPlan, abrirEditorObligaciones } from './admin_programas.js?v=202611300132';
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202611300132';
+import { abrirFormPrograma, eliminarPrograma, abrirFormPlan, eliminarPlan, abrirEditorObligaciones } from './admin_programas.js?v=202611300140';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202611300140';
 
 await exigirSesion();
 prepararEncabezado();
@@ -31,7 +31,7 @@ document.title = `${prog.codigo} · Gestión de Posgrado FCE`;
 document.getElementById('titulo').textContent = prog.nombre;
 document.getElementById('subtitulo').textContent = `${TIPOS_PROGRAMA[prog.tipo] ?? prog.tipo} · ${prog.codigo}`;
 document.getElementById('titulo-lista').textContent = esCurso ? 'Ediciones' : 'Cohortes';
-document.getElementById('btn-nueva').textContent = `+ Nueva ${UNIDAD}`;
+document.getElementById('btn-nueva').textContent = `Nueva ${UNIDAD}`;
 
 document.getElementById('contadores').innerHTML = [
   ['Total vigentes', prog.total], ['Activos', prog.activos], ['Readmitidos', prog.readmitidos],
@@ -58,7 +58,7 @@ async function cargarCohortes() {
   if (error) return mostrarError(lista, error);
 
   if (data.length === 0) {
-    lista.innerHTML = `<div class="vacio">Todavía no hay ${esCurso ? 'ediciones' : 'cohortes'}. Creá la primera con el botón “+ Nueva ${UNIDAD}”.</div>`;
+    lista.innerHTML = `<div class="vacio">Todavía no hay ${esCurso ? 'ediciones' : 'cohortes'}. Creá la primera con el botón “Nueva ${UNIDAD}”.</div>`;
     return;
   }
 
@@ -234,7 +234,7 @@ async function cargarPlanes() {
   ]);
   if (error || e2 || e3) return mostrarError(cont, error ?? e2 ?? e3);
   if (!pls.length) {
-    cont.innerHTML = '<div class="vacio">Todavía no hay planes. Creá uno con “+ Nuevo plan” y cargale sus módulos y asignaturas: sin plan no se pueden crear cohortes.</div>';
+    cont.innerHTML = '<div class="vacio">Todavía no hay planes. Creá uno con “Nuevo plan” y cargale sus módulos y asignaturas: sin plan no se pueden crear cohortes.</div>';
     return;
   }
   cont.innerHTML = pls.map((p) => {

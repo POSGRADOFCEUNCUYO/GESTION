@@ -5,9 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Cohorte · Gestión de Posgrado FCE</title>
-  <link rel="stylesheet" href="css/estilos.css?v=202611300132">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202611300140">
 </head>
-<body>
+<body class="pagina-ancha">
   <header class="encabezado">
     <div class="encabezado-fila">
       <div>
@@ -34,15 +37,15 @@
     <label class="check-inline"><input type="checkbox" id="ver-historicos" checked> Mostrar históricos</label>
     <span class="espaciador"></span>
     <div class="menu-excel">
-      <button class="btn btn-secundario" id="btn-modelo" type="button">⬇ Modelo Excel ▾</button>
+      <button class="btn btn-secundario" id="btn-modelo" type="button">Modelo Excel ▾</button>
       <div class="menu-opciones" id="menu-modelo" hidden>
         <button type="button" data-modelo="0">Solo estudiantes</button>
         <button type="button" data-modelo="1">Estudiantes con notas</button>
       </div>
     </div>
-    <button class="btn btn-secundario" id="btn-exportar" type="button">📊 Exportar Excel</button>
-    <button class="btn btn-secundario" id="btn-importar" type="button">⬆ Importar Excel</button>
-    <button class="btn btn-primario" id="btn-inscribir" type="button">+ Inscribir estudiante</button>
+    <button class="btn btn-secundario" id="btn-exportar" type="button">Exportar Excel</button>
+    <button class="btn btn-secundario" id="btn-importar" type="button">Importar Excel</button>
+    <button class="btn btn-primario" id="btn-inscribir" type="button">Inscribir estudiante</button>
   </div>
 
   <div id="mensajes" class="mensajes-cohorte"></div>
@@ -102,7 +105,7 @@
   <dialog id="dlg-importar" class="dlg-ancho">
     <form id="form-importar" method="dialog" novalidate>
       <h2>Importar estudiantes desde Excel</h2>
-      <div class="sub-dlg">Usá el modelo descargable (“⬇ Modelo Excel”). El archivo se lee en tu computadora y solo se guardan los datos en la base.</div>
+      <div class="sub-dlg">Usá el modelo descargable (“Modelo Excel”). El archivo se lee en tu computadora y solo se guardan los datos en la base.</div>
       <div id="imp-error"></div>
       <label for="imp-archivo">Archivo Excel (.xlsx)</label>
       <input type="file" id="imp-archivo" accept=".xlsx,.xls">
@@ -267,6 +270,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/cohorte.js?v=202611300132"></script>
+  <script type="module" src="js/cohorte.js?v=202611300140"></script>
 </body>
 </html>

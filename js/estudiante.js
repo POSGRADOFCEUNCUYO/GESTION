@@ -1,4 +1,4 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300132';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300140';
 
 await exigirSesion();
 prepararEncabezado();
@@ -96,7 +96,7 @@ function dibujarEncabezado() {
 
   $('perfil-estado').innerHTML = vigentes.map((i) => {
     const botones = [`<button class="mini-btn claro" data-estado="${i.inscripcion_id}">Cambiar estado</button>`];
-    if (['abandono', 'baja'].includes(i.estado)) botones.push(`<a class="mini-btn claro" href="cohorte.html?id=${i.cohorte_id}&readmitir=${i.inscripcion_id}">↻ Readmisión</a>`);
+    if (['abandono', 'baja'].includes(i.estado)) botones.push(`<a class="mini-btn claro" href="cohorte.html?id=${i.cohorte_id}&readmitir=${i.inscripcion_id}">Readmisión</a>`);
     if (i.cumple_requisitos) botones.push(`<button class="mini-btn egreso" data-egreso="${i.inscripcion_id}">Confirmar egreso</button>`);
     return `<div class="perfil-insc">
       ${chipEstado(i.estado)}
