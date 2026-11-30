@@ -3,7 +3,7 @@
 // módulos / asignaturas (obligaciones curriculares).
 // Los formularios se crean desde acá para usarlos en varias pantallas.
 // =====================================================================
-import { sb, esc, numero, fecha, TIPOS_PROGRAMA } from './comun.js?v=202611302351';
+import { sb, esc, numero, fecha, TIPOS_PROGRAMA } from './comun.js?v=202611302358';
 
 const $ = (id) => document.getElementById(id);
 const errorEn = (cont, e) => { cont.innerHTML = `<div class="aviso aviso-error">${esc(e?.message ?? e)}</div>`; };
@@ -33,7 +33,7 @@ export async function abrirFormPrograma(prog = null, alGuardar = () => {}) {
       <h2>${prog ? 'Editar programa o curso' : 'Nuevo programa o curso'}</h2>
       <div id="p-error"></div>
       <div class="fila-2">
-        <div><label for="p-codigo">Código * <span class="ayuda">(sigla corta, ej. MRS)</span></label><input type="text" id="p-codigo" maxlength="20"></div>
+        <div><label for="p-codigo">Nombre corto * <span class="ayuda">(ej. MRS, MAGNAGRO, Esp. en Costos)</span></label><input type="text" id="p-codigo" maxlength="20"></div>
         <div><label for="p-tipo">Tipo *</label>
           <select id="p-tipo">${Object.entries(TIPOS_PROGRAMA).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></div>
       </div>
@@ -81,7 +81,7 @@ export async function abrirFormPrograma(prog = null, alGuardar = () => {}) {
   d.querySelector('form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const datos = {
-      codigo: val('p-codigo')?.toUpperCase(), tipo: $('p-tipo').value, nombre: val('p-nombre'),
+      codigo: val('p-codigo'), tipo: $('p-tipo').value, nombre: val('p-nombre'),
       plazo_meses: num('p-plazo'), max_recuperatorios: num('p-recup'), escala_tf_id: num('p-escala'),
       activo: $('p-activo').checked, observaciones: val('p-obs'),
       comite_academico: val('p-comite'), coordinador_cargo: val('p-coord-cargo'), coordinador: val('p-coord'), resolucion_comite: val('p-res-comite'),

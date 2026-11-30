@@ -5,8 +5,8 @@
 // - Expediente completo en un solo PDF, en el orden de SUDOCU.
 // Textos tomados del trámite modelo (nota de elevación y acta del Comité).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202611302351';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202611302351';
+import { cargarScript } from './lector.js?v=202611302358';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202611302358';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 const LOGO = 'img/logo_posgrado.jpg';
