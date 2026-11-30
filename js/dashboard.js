@@ -1,5 +1,5 @@
-import { abrirFormPrograma } from './admin_programas.js?v=202611300251';
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202611300251';
+import { abrirFormPrograma } from './admin_programas.js?v=202611300259';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202611300259';
 
 await exigirSesion();
 prepararEncabezado();

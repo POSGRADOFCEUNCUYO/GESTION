@@ -1,6 +1,6 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202611300251';
-import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo } from './lector.js?v=202611300251';
-import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202611300251';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202611300259';
+import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo } from './lector.js?v=202611300259';
+import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202611300259';
 
 await exigirSesion();
 prepararEncabezado();
@@ -121,10 +121,11 @@ prepararZona('zona-factura', 'arch-factura', async ([archivo]) => {
     proponer('f-numero', f.puntoVenta && f.numero ? `${f.puntoVenta}-${f.numero}` : null);
     proponer('f-importe', f.importe != null ? formatoImporte(f.importe) : null);
     if (b.cbu) proponer('f-cbu', b.cbu);
-    $('detalle-factura').textContent = f.detalleFactura ? `En la factura dice: “${f.detalleFactura}”` : '';
+    proponer('f-detalle', f.detalleFactura);
+    $('detalle-factura').textContent = f.detalleFactura ? 'Tomado de la factura: podés modificarlo.' : '';
     $('estado-factura').innerHTML = resumenLeido(archivo.name, [
       ['Beneficiario', f.nombre], ['CUIT', f.cuit], ['Comprobante', f.tipo], ['Número', f.puntoVenta && f.numero ? `${f.puntoVenta}-${f.numero}` : null],
-      ['Importe', f.importe != null ? `$${formatoImporte(f.importe)}` : null], ['Fecha de emisión', f.fechaEmision],
+      ['Importe', f.importe != null ? `$${formatoImporte(f.importe)}` : null], ['Detalle', f.detalleFactura], ['Fecha de emisión', f.fechaEmision],
     ], texto, metodo);
   } catch (e) {
     $('estado-factura').innerHTML = `<div><span class="nombre-archivo">${esc(archivo.name)}</span></div><div class="alerta-campo">${esc(e.message)}</div><div class="ayuda">La factura igual se adjunta a la orden; completá los datos a mano.</div>`;

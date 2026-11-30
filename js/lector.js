@@ -152,13 +152,18 @@ export function datosFactura(texto) {
   if (total) r.importe = aNumero(total[1]);
   const fe = t.match(/Fecha de Emisi[oó]n:?\s*(\d{2}\/\d{2}\/\d{4})/i);
   if (fe) r.fechaEmision = fe[1];
-  // Primer renglón del detalle (debajo de "Producto / Servicio")
+  // Renglones del detalle (debajo de "Producto / Servicio", hasta los totales)
   const lineas = t.split('\n');
   const iEnc = lineas.findIndex((l) => /Producto\s*\/\s*Servicio/i.test(l));
   if (iEnc >= 0) {
-    const l = lineas.slice(iEnc + 1).find((x) => x.trim());
-    const m = l?.match(/^(.*?)\s+\d+[.,]\d{2}\b/);
-    if (m) r.detalleFactura = limpiar(m[1]);
+    const items = [];
+    for (const l of lineas.slice(iEnc + 1)) {
+      if (/Subtotal:|Importe (Otros Tributos|Total|Neto)|CAE|Pág\./i.test(l)) break;
+      // descripción antes de la cantidad (se descarta un código inicial numérico)
+      const m = l.replace(/^\d{1,6}\s+/, '').match(/^(.*?)\s+\d+[.,]\d{2}\b/);
+      if (m && m[1].trim() && /[A-Za-zÁÉÍÓÚáéíóúñÑ]/.test(m[1])) items.push(limpiar(m[1]));
+    }
+    if (items.length) r.detalleFactura = items.join('; ');
   }
   return r;
 }
