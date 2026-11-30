@@ -460,3 +460,4 @@ button.resultado:first-child { border-top: 0; }
 .grupo-campos { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-2); margin: var(--space-2) 0 0; }
 .grupo-campos legend { font-size: var(--fs-sm); font-weight: 600; padding: 0 6px; }
 @media (max-width: 600px) { .tabla-jurado td:first-child, .tabla-jurado td:nth-child(2), .tabla-jurado td:nth-child(4) { width: auto; } }
+.sel-chico { width: auto; min-width: 160px; padding: 4px 8px; font-size: var(--fs-xs); margin: 0; }

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202611302317">
+  <link rel="stylesheet" href="css/estilos.css?v=202611302328">
 </head>
 <body>
   <header class="encabezado">
@@ -37,12 +37,17 @@
           <h3>Designación de jurado</h3>
           <div class="meta">Nota de elevación (Word), acta del Comité Académico y expediente completo en PDF para SUDOCU. Registro con borradores.</div>
         </a>
+        <a class="tarjeta" href="cvs_jurado.html">
+          <div class="tipo">Trabajo Final</div>
+          <h3>Banco de CV del jurado</h3>
+          <div class="meta">CV guardados de los trámites de jurado. Descargarlos o eliminar los viejos.</div>
+        </a>
       </div>
     </section>
   </main>
 
   <script type="module">
-    import { exigirSesion, prepararEncabezado } from './js/comun.js?v=202611302317';
+    import { exigirSesion, prepararEncabezado } from './js/comun.js?v=202611302328';
     await exigirSesion();
     prepararEncabezado();
   </script>

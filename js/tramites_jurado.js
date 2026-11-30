@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202611302317';
-import { armarExpediente, faltantesTramite, lineasJurado, dniConPuntos } from './tf_docs.js?v=202611302317';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202611302328';
+import { armarExpediente, faltantesTramite, lineasJurado, dniConPuntos } from './tf_docs.js?v=202611302328';
 
 await exigirSesion();
 prepararEncabezado();
@@ -45,7 +45,7 @@ function dibujar() {
     <tbody>${filas.map((t) => {
       const falta = t.estado === 'borrador' ? faltantesTramite(t, cantidades(t)) : [];
       return `<tr>
-        <td>${t.estado === 'generado' ? `<span class="chip est-activo">Generado</span><div class="doc">${t.generado_en ? fecha(t.generado_en.slice(0, 10)) : ''} · documentos borrados</div>` : '<span class="chip est-abandono">Borrador</span>'}
+        <td>${t.estado === 'generado' ? `<span class="chip est-activo">Generado</span><div class="doc">${t.generado_en ? fecha(t.generado_en.slice(0, 10)) : ''} · CV en el banco; resto borrado</div>` : '<span class="chip est-abandono">Borrador</span>'}
           ${falta.length ? `<div class="alerta-campo">Falta: ${esc(falta.join(', '))}</div>` : ''}</td>
         <td><strong>${esc(t.estudiante_nombre ?? '—')}</strong>${t.estudiante_dni ? `<div class="doc">DNI ${esc(dniConPuntos(t.estudiante_dni))}</div>` : ''}${t.cohorte ? `<div class="doc">Cohorte ${esc(t.cohorte)}</div>` : ''}</td>
         <td>${esc(t.codigo || '—')}</td>
@@ -66,7 +66,8 @@ function dibujar() {
 $('buscar').addEventListener('input', dibujar);
 $('filtro').addEventListener('input', dibujar);
 
-const rutas = (t) => Object.values(t.archivos ?? {}).flat().map((a) => a.ruta).filter(Boolean);
+// Archivos propios del trámite (los que vienen del banco de CV no se tocan)
+const rutas = (t) => Object.values(t.archivos ?? {}).flat().filter((a) => !a.banco).map((a) => a.ruta).filter(Boolean);
 
 $('lista').addEventListener('click', async (ev) => {
   const bPdf = ev.target.closest('[data-pdf]');

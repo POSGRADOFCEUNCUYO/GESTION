@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Banco de CV del jurado · Gestión de Posgrado FCE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202611302328">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div>
+        <a class="volver" href="tramites.html">← Trámites</a>
+        <h1>Banco de CV del jurado</h1>
+        <div class="sub">CV guardados de los trámites de designación de jurado. Podés descargarlos o eliminar los que ya están viejos.</div>
+      </div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+    <div class="contadores" id="contadores"></div>
+  </header>
+
+  <main>
+    <div id="mensajes"></div>
+    <div class="barra">
+      <div class="fila-btn" style="flex-wrap:wrap">
+        <input type="search" id="buscar" placeholder="Buscar por nombre o DNI…" aria-label="Buscar" style="width:320px;max-width:100%">
+        <select id="filtro" aria-label="Filtrar por antigüedad" style="width:auto">
+          <option value="">Cualquier antigüedad</option><option value="1">Más de 1 año</option><option value="2">Más de 2 años</option><option value="3">Más de 3 años</option><option value="5">Más de 5 años</option>
+        </select>
+      </div>
+      <div class="fila-btn"><button type="button" class="btn btn-secundario peligro" id="btn-borrar-sel" disabled>Eliminar seleccionados</button><button type="button" class="btn btn-primario" id="btn-subir">Agregar CV</button></div>
+    </div>
+    <div class="tabla-contenedor" id="lista"><div class="cargando">Cargando…</div></div>
+  </main>
+
+  <script type="module" src="js/cvs_jurado.js?v=202611302328"></script>
+</body>
+</html>

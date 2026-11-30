@@ -58,6 +58,7 @@ Los scripts se aplican **en orden numérico** y una sola vez cada uno.
 | 0019_supabase_archivos_ordenes_pago | Espacio privado para guardar las facturas (solo administradores) | **Sí** (Storage) |
 | 0020_tramites_jurado | Trámite de Trabajo Final: designación de jurado (maestrías) y datos del Comité Académico por carrera | No |
 | 0021_storage_tramites | Espacio privado para los documentos de los trámites (solo administradores) | **Sí** (Storage) |
+| 0022_cvs_jurado | Banco de CV del jurado (se conservan al finalizar el trámite; se pueden eliminar) | No |
 
 ## Reglas clave
 

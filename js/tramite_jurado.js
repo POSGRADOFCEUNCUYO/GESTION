@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202611302317';
-import { leerTexto, soloDigitos } from './lector.js?v=202611302317';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202611302328';
+import { leerTexto, soloDigitos } from './lector.js?v=202611302328';
 import {
   ROLES_JURADO, DOCUMENTOS, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta,
-} from './tf_docs.js?v=202611302317';
+} from './tf_docs.js?v=202611302328';
 
 await exigirSesion();
 prepararEncabezado();
@@ -262,29 +262,76 @@ async function leerYProponer(clave, archivo, estado) {
 // ---------- Documentos del expediente ----------
 function dibujarDocumentos() {
   const finalizado = tramite?.estado === 'generado' && !Object.values(archivos).some((l) => l.length);
-  $('t-documentos').innerHTML = (finalizado ? `<div class="aviso aviso-ok">Trámite finalizado el ${esc(fechaHora(tramite.generado_en))}: los documentos se borraron del sistema. Si necesitás volver a generar el expediente, subilos de nuevo.</div>` : '')
+  $('t-documentos').innerHTML = (finalizado ? `<div class="aviso aviso-ok">Trámite finalizado el ${esc(fechaHora(tramite.generado_en))}: los CV del jurado quedaron en el banco de CV y el resto de los documentos se borró. Si necesitás volver a generar el expediente, subilos de nuevo.</div>` : '')
     + DOCUMENTOS.map((d, n) => {
     if (d.generado) return `<div class="doc-exp"><div class="doc-exp-tit">${n + 1}. ${esc(d.titulo)}</div><div class="ayuda">${esc(d.ayuda)}</div></div>`;
     const lista = archivos[d.clave];
     return `<div class="doc-exp">
       <div class="doc-exp-tit">${n + 1}. ${esc(d.titulo)} ${lista.length ? `<span class="leido">${lista.length} archivo(s)</span>` : '<span class="alerta-campo" style="display:inline">falta</span>'}</div>
-      ${lista.map((a, i) => `<div class="archivo-fila"><span class="nombre-archivo">${esc(a.nombre)}</span>${a.ruta ? '<span class="tenue"> · guardado</span>' : '<span class="tenue"> · sin guardar</span>'}
+      ${lista.map((a, i) => `<div class="archivo-fila"><span class="nombre-archivo">${esc(a.nombre)}</span>${a.banco ? '<span class="leido">del banco de CV</span>' : a.ruta ? '<span class="tenue"> · guardado</span>' : '<span class="tenue"> · sin guardar</span>'}
+        ${d.clave === 'cvs' ? selectorJurado(a, i) : ''}
         ${d.varios && i > 0 ? `<button type="button" class="btn-link" data-subir="${d.clave}:${i}" title="Subir en el orden">↑</button>` : ''}
         <button type="button" class="btn-link peligro" data-quitar="${d.clave}:${i}">Quitar</button></div>`).join('')}
       ${!lista.length || d.varios ? `<label class="zona-archivo zona-chica" data-zona="${d.clave}">
         <input type="file" accept=".pdf,image/*" ${d.varios ? 'multiple' : ''} data-input="${d.clave}">
         <strong>${lista.length ? 'Agregar otro' : 'Arrastrá el archivo acá o hacé clic'}</strong><span class="ayuda">${esc(d.ayuda)}</span></label>` : ''}
       <div class="ayuda" data-estado="${d.clave}"></div>
+      ${d.clave === 'cvs' ? '<div class="ayuda">Los CV se conservan en el <a href="cvs_jurado.html" target="_blank">banco de CV del jurado</a> (el resto de los documentos se borra al finalizar).</div><div id="cv-sugeridos"></div>' : ''}
     </div>`;
   }).join('');
   mostrarFaltan();
+  sugerirCvs();
 }
+
+// ---------- CV del jurado: de quién es cada uno y CV ya guardados ----------
+function juradoActual() {
+  return ROLES_JURADO.map((_, i) => ({ i, rol: $(`j-rol-${i}`).value, titulo: $(`j-tit-${i}`).value.trim(), nombre: $(`j-nom-${i}`).value.trim(), dni: soloDigitos($(`j-dni-${i}`).value) }));
+}
+function selectorJurado(a, i) {
+  const jur = juradoActual().filter((j) => j.nombre);
+  return `<select class="sel-chico" data-cvjur="${i}" aria-label="¿De quién es este CV?">
+    <option value="">— ¿De quién es? —</option>
+    ${jur.map((j) => `<option value="${j.i}" ${a.jurado === j.i ? 'selected' : ''}>${esc(j.nombre)}</option>`).join('')}</select>`;
+}
+// Asigna el CV al miembro del jurado cuyo apellido aparece en el nombre del archivo, o al primero sin CV
+function asignarJurado(a) {
+  const jur = juradoActual().filter((j) => j.nombre);
+  const usados = new Set(archivos.cvs.filter((x) => x !== a).map((x) => x.jurado));
+  const n = normal(a.nombre);
+  const porNombre = jur.find((j) => { const ap = normal(j.nombre.split(/[ ,]/)[0]); return ap.length > 2 && n.includes(ap); });
+  a.jurado = porNombre?.i ?? jur.find((j) => !usados.has(j.i))?.i ?? null;
+}
+let esperaCv = null;
+async function sugerirCvs() {
+  const caja = $('cv-sugeridos'); if (!caja) return;
+  const conCv = new Set(archivos.cvs.map((x) => x.jurado));
+  const sin = juradoActual().filter((j) => j.dni && !conCv.has(j.i));
+  if (!sin.length) { caja.innerHTML = ''; return; }
+  const { data } = await sb.from('cvs_jurado').select('id, persona, titulo, dni, archivo_ruta, archivo_nombre, archivo_tipo, creado_en')
+    .in('dni', sin.map((j) => j.dni)).order('creado_en', { ascending: false });
+  if (!data?.length) { caja.innerHTML = ''; return; }
+  caja.innerHTML = `<div class="aviso aviso-alerta" style="margin-top:8px"><strong>Hay CV guardados de miembros de este jurado:</strong>
+    ${data.map((c) => { const j = sin.find((x) => x.dni === c.dni); return `<div class="archivo-fila">${esc(c.persona)} · DNI ${esc(c.dni)} · guardado el ${esc(fechaHora(c.creado_en).slice(0, 10))}
+      <button type="button" class="btn-link" data-usarcv="${c.id}:${j.i}">Usar este CV</button></div>`; }).join('')}</div>`;
+  caja.onclick = (ev) => {
+    const b = ev.target.closest('[data-usarcv]'); if (!b) return;
+    const [id, i] = b.dataset.usarcv.split(':').map(Number);
+    const c = data.find((x) => x.id === id);
+    archivos.cvs.push({ nombre: c.archivo_nombre || 'CV', tipo: c.archivo_tipo, ruta: c.archivo_ruta, banco: c.id, jurado: i });
+    cambiosSinGuardar = true;
+    dibujarDocumentos();
+  };
+}
+ROLES_JURADO.forEach((_, i) => ['j-nom-', 'j-dni-'].forEach((pre) => $(`${pre}${i}`).addEventListener('input', () => {
+  clearTimeout(esperaCv); esperaCv = setTimeout(dibujarDocumentos, 600);
+})));
 
 async function recibir(clave, lista) {
   const d = DOCUMENTOS.find((x) => x.clave === clave);
   const nuevos = lista.map((f) => ({ nombre: f.name, tipo: f.type, file: f }));
-  if (!d.varios) { for (const a of archivos[clave]) if (a.ruta) rutasABorrar.push(a.ruta); archivos[clave] = nuevos.slice(0, 1); }
+  if (!d.varios) { for (const a of archivos[clave]) if (a.ruta && !a.banco) rutasABorrar.push(a.ruta); archivos[clave] = nuevos.slice(0, 1); }
   else archivos[clave].push(...nuevos);
+  if (clave === 'cvs') nuevos.forEach(asignarJurado);
   cambiosSinGuardar = true;
   dibujarDocumentos();
   const estado = document.querySelector(`[data-estado="${clave}"]`);
@@ -292,6 +339,8 @@ async function recibir(clave, lista) {
 }
 
 $('t-documentos').addEventListener('change', (ev) => {
+  const sel = ev.target.closest('[data-cvjur]');
+  if (sel) { archivos.cvs[Number(sel.dataset.cvjur)].jurado = sel.value === '' ? null : Number(sel.value); cambiosSinGuardar = true; dibujarDocumentos(); return; }
   const inp = ev.target.closest('[data-input]');
   if (inp?.files.length) recibir(inp.dataset.input, [...inp.files]);
 });
@@ -307,7 +356,7 @@ $('t-documentos').addEventListener('click', (ev) => {
   if (q) {
     const [clave, i] = q.dataset.quitar.split(':');
     const [a] = archivos[clave].splice(Number(i), 1);
-    if (a.ruta) rutasABorrar.push(a.ruta);
+    if (a.ruta && !a.banco) rutasABorrar.push(a.ruta);
   } else if (s) {
     const [clave, i] = s.dataset.subir.split(':'); const l = archivos[clave]; const k = Number(i);
     [l[k - 1], l[k]] = [l[k], l[k - 1]];
@@ -334,6 +383,26 @@ function nombreSeguro(nombre) {
   return String(nombre).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80);
 }
 
+async function guardarCvsEnBanco(d) {
+  for (const a of archivos.cvs) {
+    if (a.banco) continue;                      // ya estaba en el banco
+    if (!a.ruta) {
+      const j = d.jurado[a.jurado] ?? {};
+      const ruta = `cvs/${j.dni || 'sin-dni'}/${Date.now()}-${nombreSeguro(a.nombre || 'cv')}`;
+      const { error } = await sb.storage.from(CARPETA).upload(ruta, a.file, { contentType: a.tipo || 'application/octet-stream' });
+      if (error) throw new Error(`No se pudo guardar el CV “${a.nombre}”: ${error.message}`);
+      a.ruta = ruta;
+    }
+    const j = d.jurado[a.jurado] ?? {};
+    const { data, error } = await sb.from('cvs_jurado').insert({
+      persona: j.nombre || a.nombre.replace(/\.[^.]+$/, ''), titulo: j.titulo || null, dni: j.dni || null,
+      archivo_ruta: a.ruta, archivo_nombre: a.nombre, archivo_tipo: a.tipo || null, tramite_id: tramiteId, programa_id: d.programa_id,
+    }).select('id').single();
+    if (error) throw new Error(`No se pudo guardar el CV “${a.nombre}” en el banco: ${error.message}`);
+    a.banco = data.id;
+  }
+}
+
 // finalizar = true: el trámite queda "generado" y se BORRAN todos sus documentos guardados
 // (el expediente ya se descargó). Mientras es borrador, los documentos se guardan para terminarlo después.
 async function guardar(estado, { finalizar = false } = {}) {
@@ -349,8 +418,9 @@ async function guardar(estado, { finalizar = false } = {}) {
   }
   let avisoBorrado = '';
   if (finalizar || estado === 'generado') {
-    // No se sube nada; se borra todo lo guardado
-    for (const lista of Object.values(archivos)) for (const a of lista) if (a.ruta) rutasABorrar.push(a.ruta);
+    // Los CV del jurado se conservan en el banco de CV; el resto de lo guardado se borra
+    await guardarCvsEnBanco(d);
+    for (const [k, lista] of Object.entries(archivos)) if (k !== 'cvs') for (const a of lista) if (a.ruta) rutasABorrar.push(a.ruta);
     for (const k of Object.keys(archivos)) archivos[k] = [];
     fila.archivos = {};
   } else {
@@ -363,7 +433,7 @@ async function guardar(estado, { finalizar = false } = {}) {
         a.ruta = ruta;
       }
     }
-    fila.archivos = Object.fromEntries(Object.entries(archivos).map(([k, l]) => [k, l.map(({ nombre, tipo, ruta }) => ({ nombre, tipo, ruta }))]));
+    fila.archivos = Object.fromEntries(Object.entries(archivos).map(([k, l]) => [k, l.map(({ nombre, tipo, ruta, jurado, banco }) => ({ nombre, tipo, ruta, jurado: jurado ?? null, banco: banco ?? null }))]));
   }
   const { data, error } = await sb.from('tramites_jurado').update(fila).eq('id', tramiteId).select('*').single();
   if (error) throw error;
@@ -428,7 +498,7 @@ $('form-tj').addEventListener('submit', (ev) => {
     const blob = await mostrarVista();
     const nombre = descargar(blob, datos().nombre_archivo, 'pdf');
     const aviso = await guardar('generado', { finalizar: true });
-    avisar(`Expediente generado y descargado: ${nombre}. Trámite finalizado: los documentos subidos se borraron del sistema (quedan los datos del trámite).${aviso}`, aviso ? 'alerta' : 'ok');
+    avisar(`Expediente generado y descargado: ${nombre}. Trámite finalizado: los CV del jurado quedaron en el banco de CV y el resto de los documentos se borró del sistema.${aviso}`, aviso ? 'alerta' : 'ok');
   });
 });
 
