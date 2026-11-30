@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Orden de pago · Gestión de Posgrado FCE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202611300245">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div>
+        <a class="volver" href="tramites.html">← Trámites</a>
+        <h1>Orden de pago</h1>
+        <div class="sub">Nota de pago + factura en un solo PDF. Los archivos se leen en tu computadora: no se suben a ningún servidor.</div>
+      </div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="mensajes"></div>
+    <div class="op-grilla">
+      <form id="form-op" novalidate>
+        <section class="op-paso">
+          <h2>1. Factura</h2>
+          <label class="zona-archivo" id="zona-factura">
+            <input type="file" id="arch-factura" accept=".pdf,image/*">
+            <strong>Arrastrá la factura acá o hacé clic para elegirla</strong>
+            <span class="ayuda">PDF o imagen (JPG, PNG). El sistema lee beneficiario, CUIT, número e importe.</span>
+          </label>
+          <div class="archivo-cargado" id="estado-factura"></div>
+        </section>
+
+        <section class="op-paso">
+          <h2>2. Otros archivos con datos <span class="ayuda">(opcional)</span></h2>
+          <label class="zona-archivo" id="zona-datos">
+            <input type="file" id="arch-datos" accept=".pdf,image/*" multiple>
+            <strong>Arrastrá constancia de CBU, captura del banco u otro archivo</strong>
+            <span class="ayuda">PDF o imagen. El sistema busca CBU, alias, cuenta y CUIL.</span>
+          </label>
+          <div class="archivo-cargado" id="estado-datos"></div>
+        </section>
+
+        <section class="op-paso">
+          <h2>3. Revisá y completá los datos de la nota</h2>
+          <div class="fila-2">
+            <div><label for="f-fecha">Fecha de la nota</label><input type="date" id="f-fecha"></div>
+            <div><label for="f-archivo">Nombre del archivo</label><input type="text" id="f-archivo" placeholder="OP APELLIDO FAC000"></div>
+          </div>
+          <label for="f-nombre">A la orden de (beneficiario)</label>
+          <input type="text" id="f-nombre" maxlength="150">
+          <div class="fila-2">
+            <div><label for="f-cuit">CUIT</label><input type="text" id="f-cuit" maxlength="15"><div id="v-cuit"></div></div>
+            <div><label for="f-posgrado">Posgrado / servicio</label><input type="text" id="f-posgrado" maxlength="80" placeholder="Ej.: MAGNAGRO"></div>
+          </div>
+          <label for="f-detalle">Detalle</label>
+          <textarea id="f-detalle" rows="2" maxlength="300" placeholder="Ej.: Honorarios por Coordinación del módulo…"></textarea>
+          <div class="ayuda" id="detalle-factura"></div>
+          <div class="fila-3">
+            <div><label for="f-tipo">Comprobante</label><input type="text" id="f-tipo" maxlength="30" value="FACTURA"></div>
+            <div><label for="f-numero">Número</label><input type="text" id="f-numero" maxlength="20" placeholder="00002-00000310"></div>
+            <div><label for="f-importe">Importe ($)</label><input type="text" id="f-importe" maxlength="20" placeholder="425000"></div>
+          </div>
+          <label for="f-cbu">CBU / banco</label>
+          <input type="text" id="f-cbu" maxlength="60"><div id="v-cbu"></div>
+          <label for="f-obs">Observaciones</label>
+          <textarea id="f-obs" rows="5" maxlength="1000"></textarea>
+          <div class="acciones">
+            <button type="button" class="btn btn-secundario" id="btn-limpiar">Empezar otra</button>
+            <button type="button" class="btn btn-secundario" id="btn-previa">Vista previa</button>
+            <button type="submit" class="btn btn-primario" id="btn-generar">Generar orden de pago (PDF)</button>
+          </div>
+        </section>
+      </form>
+
+      <section aria-label="Vista previa">
+        <div class="vista-vacia" id="vista-vacia">La vista previa aparece acá: la nota de pago y, detrás, la factura.</div>
+        <iframe class="vista-previa" id="vista" title="Vista previa de la orden de pago" hidden></iframe>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="js/orden_pago.js?v=202611300245"></script>
+</body>
+</html>

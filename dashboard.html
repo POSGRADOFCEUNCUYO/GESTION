@@ -8,13 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202611300224">
+  <link rel="stylesheet" href="css/estilos.css?v=202611300245">
 </head>
 <body>
   <header class="encabezado">
     <div class="encabezado-fila">
       <div>
-        <h1>Gestión de Posgrado</h1>
+        <nav class="secciones" aria-label="Secciones del sistema">
+          <h1><a href="dashboard.html" aria-current="page">Gestión de Posgrado</a></h1>
+          <a class="seccion-tab" href="tramites.html">Trámites</a>
+        </nav>
         <div class="sub">Facultad de Ciencias Económicas · UNCUYO</div>
       </div>
       <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
@@ -47,6 +50,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/dashboard.js?v=202611300224"></script>
+  <script type="module" src="js/dashboard.js?v=202611300245"></script>
 </body>
 </html>

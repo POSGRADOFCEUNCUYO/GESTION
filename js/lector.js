@@ -1,0 +1,200 @@
+// =====================================================================
+// Lector de archivos para trámites: extrae texto de PDF (con texto o
+// escaneados) e imágenes (OCR) y busca datos (factura, CBU, CUIT…).
+// Todo corre en el navegador: los archivos NO se suben a ningún servidor.
+// Las bibliotecas se cargan solo cuando hacen falta.
+// =====================================================================
+
+const CDN = {
+  pdfjs: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+  pdfjsWorker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+  tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js',
+  tesseractWorker: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/worker.min.js',
+  tesseractCore: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0',
+  tesseractIdioma: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/spa@1.0.0/4.0.0_best_int',
+};
+
+const cargados = {};
+export function cargarScript(url) {
+  cargados[url] ??= new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = url;
+    s.onload = ok;
+    s.onerror = () => mal(new Error('No se pudo cargar una biblioteca necesaria. Revisá tu conexión a internet.'));
+    document.head.appendChild(s);
+  });
+  return cargados[url];
+}
+
+async function pdfjs() {
+  await cargarScript(CDN.pdfjs);
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfjsWorker;
+  return window.pdfjsLib;
+}
+
+let workerOcr = null;
+async function ocr(imagen, alProgresar) {
+  await cargarScript(CDN.tesseract);
+  workerOcr ??= await window.Tesseract.createWorker('spa', 1, {
+    workerPath: CDN.tesseractWorker, corePath: CDN.tesseractCore, langPath: CDN.tesseractIdioma,
+    logger: (m) => { if (m.status === 'recognizing text') alProgresar?.(`Leyendo la imagen… ${Math.round(m.progress * 100)}%`); },
+  });
+  const { data } = await workerOcr.recognize(imagen);
+  return data.text;
+}
+
+// Arma renglones a partir de los fragmentos de texto de una página PDF
+function renglonesPdf(items) {
+  const filas = [];
+  for (const it of items) {
+    if (!it.str?.trim()) continue;
+    const y = Math.round(it.transform[5]);
+    let fila = filas.find((f) => Math.abs(f.y - y) <= 3);
+    if (!fila) { fila = { y, partes: [] }; filas.push(fila); }
+    fila.partes.push({ x: it.transform[4], s: it.str });
+  }
+  return filas.sort((a, b) => b.y - a.y)
+    .map((f) => f.partes.sort((a, b) => a.x - b.x).map((p) => p.s).join(' ').replace(/\s+/g, ' ').trim());
+}
+
+/**
+ * Devuelve el texto de un archivo (PDF o imagen).
+ * { texto, metodo: 'pdf' | 'ocr', paginas }
+ */
+export async function leerTexto(archivo, alProgresar = () => {}) {
+  const esPdf = archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name);
+  if (esPdf) {
+    alProgresar('Leyendo el PDF…');
+    const lib = await pdfjs();
+    const doc = await lib.getDocument({ data: new Uint8Array(await archivo.arrayBuffer()) }).promise;
+    const paginas = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const pag = await doc.getPage(n);
+      const contenido = await pag.getTextContent();
+      paginas.push(renglonesPdf(contenido.items).join('\n'));
+    }
+    const texto = paginas.join('\n\n');
+    if (texto.replace(/\s/g, '').length >= 40) return { texto, metodo: 'pdf', paginas: doc.numPages };
+
+    // PDF escaneado (sin texto): se dibuja cada página y se lee con OCR
+    const partes = [];
+    for (let n = 1; n <= Math.min(doc.numPages, 3); n++) {
+      alProgresar(`El PDF es un escaneo: leyendo la página ${n}…`);
+      const pag = await doc.getPage(n);
+      const vista = pag.getViewport({ scale: 2 });
+      const lienzo = document.createElement('canvas');
+      lienzo.width = vista.width; lienzo.height = vista.height;
+      await pag.render({ canvasContext: lienzo.getContext('2d'), viewport: vista }).promise;
+      partes.push(await ocr(lienzo, alProgresar));
+    }
+    return { texto: partes.join('\n\n'), metodo: 'ocr', paginas: doc.numPages };
+  }
+  if (/^image\//.test(archivo.type) || /\.(jpe?g|png|webp|bmp|gif)$/i.test(archivo.name)) {
+    alProgresar('Leyendo la imagen…');
+    return { texto: await ocr(archivo, alProgresar), metodo: 'ocr', paginas: 1 };
+  }
+  throw new Error('Formato no reconocido. Usá un PDF o una imagen (JPG o PNG).');
+}
+
+// =====================================================================
+// Validaciones (dígitos verificadores)
+// =====================================================================
+export function soloDigitos(s) { return String(s ?? '').replace(/\D/g, ''); }
+
+export function cuitValido(cuit) {
+  const d = soloDigitos(cuit);
+  if (d.length !== 11) return false;
+  const pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+  const suma = pesos.reduce((acc, p, i) => acc + p * Number(d[i]), 0);
+  let dv = 11 - (suma % 11);
+  if (dv === 11) dv = 0;
+  if (dv === 10) dv = 9;
+  return dv === Number(d[10]);
+}
+
+export function formatoCuit(cuit) {
+  const d = soloDigitos(cuit);
+  return d.length === 11 ? `${d.slice(0, 2)}-${d.slice(2, 10)}-${d.slice(10)}` : String(cuit ?? '').trim();
+}
+
+export function cbuValido(cbu) {
+  const d = soloDigitos(cbu);
+  if (d.length !== 22) return false;
+  const b1 = [7, 1, 3, 9, 7, 1, 3].reduce((a, p, i) => a + p * Number(d[i]), 0);
+  const b2 = [3, 9, 7, 1, 3, 9, 7, 1, 3, 9, 7, 1, 3].reduce((a, p, i) => a + p * Number(d[8 + i]), 0);
+  return (10 - (b1 % 10)) % 10 === Number(d[7]) && (10 - (b2 % 10)) % 10 === Number(d[21]);
+}
+
+// =====================================================================
+// Búsqueda de datos
+// =====================================================================
+const limpiar = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+
+/** Datos de una factura electrónica (formato ARCA/AFIP). Lo que no encuentra queda vacío. */
+export function datosFactura(texto) {
+  const t = texto.replace(/\r/g, '');
+  const r = {};
+  // El emisor está en la parte de arriba (antes de los datos del receptor)
+  const corte = t.search(/Apellido y Nombre\s*\/\s*Raz[oó]n Social/i);
+  const arriba = corte > 0 ? t.slice(0, corte) : t;
+
+  const rs = arriba.match(/Raz[oó]n Social:\s*([^\n]+?)(?:\s+Fecha de Emisi[oó]n.*)?$/im);
+  if (rs) r.nombre = limpiar(rs[1]);
+  const cuit = arriba.match(/CUIT:?\s*(\d[\d\s.-]{9,16}\d)/i);
+  if (cuit && soloDigitos(cuit[1]).length === 11) r.cuit = formatoCuit(cuit[1]);
+  const pv = t.match(/Punto de Venta:?\s*(\d{1,5})/i);
+  const nro = t.match(/Comp\.?\s*Nro:?\s*(\d{1,8})/i);
+  if (pv) r.puntoVenta = pv[1].padStart(5, '0');
+  if (nro) r.numero = nro[1].padStart(8, '0');
+  const tipo = t.match(/\b(FACTURA|RECIBO|NOTA DE CR[EÉ]DITO|NOTA DE D[EÉ]BITO)\b/i);
+  if (tipo) r.tipo = tipo[1].toUpperCase();
+  const total = t.match(/Importe Total:?\s*\$?\s*([\d.,]+)/i);
+  if (total) r.importe = aNumero(total[1]);
+  const fe = t.match(/Fecha de Emisi[oó]n:?\s*(\d{2}\/\d{2}\/\d{4})/i);
+  if (fe) r.fechaEmision = fe[1];
+  // Primer renglón del detalle (debajo de "Producto / Servicio")
+  const lineas = t.split('\n');
+  const iEnc = lineas.findIndex((l) => /Producto\s*\/\s*Servicio/i.test(l));
+  if (iEnc >= 0) {
+    const l = lineas.slice(iEnc + 1).find((x) => x.trim());
+    const m = l?.match(/^(.*?)\s+\d+[.,]\d{2}\b/);
+    if (m) r.detalleFactura = limpiar(m[1]);
+  }
+  return r;
+}
+
+/** Datos bancarios y de identificación en cualquier texto (constancia, captura, etc.). */
+export function datosBancarios(texto) {
+  const t = texto.replace(/\r/g, '');
+  const r = {};
+  // CBU: 22 dígitos (pueden venir separados por espacios o guiones)
+  const candidatos = [...t.matchAll(/(?:\d[\s-]?){22}/g)].map((m) => soloDigitos(m[0])).filter((d) => d.length === 22);
+  const cbu = candidatos.find(cbuValido) ?? candidatos[0];
+  if (cbu) { r.cbu = cbu; r.cbuValido = cbuValido(cbu); }
+  const alias = t.match(/alias(?:\s+CBU)?\s*[:\-]?\s*([A-Za-z0-9][A-Za-z0-9.\-]{4,19})/i);
+  if (alias) r.alias = alias[1];
+  const cuits = [...t.matchAll(/(?<!\d)(\d{2})\s*[-.]?\s*(\d{8})\s*[-.]?\s*(\d)(?!\d)/g)].map((m) => m[1] + m[2] + m[3]).filter(cuitValido);
+  if (cuits.length) r.cuil = formatoCuit(cuits[0]);
+  const cuenta = t.match(/(?:N[°º]?\s*de\s*)?cuenta\s*[:\-]?\s*((?:CA|CC|Caja|Cta)[^\n]{3,40})/i);
+  if (cuenta) r.cuenta = limpiar(cuenta[1]);
+  const titular = t.match(/titular(?:es)?\s*[:\-]\s*([^\n]{3,60})/i);
+  if (titular) r.titular = limpiar(titular[1]);
+  const banco = t.match(/\b(Banco [A-ZÁÉÍÓÚa-záéíóúñÑ. ]{3,40})/);
+  if (banco) r.banco = limpiar(banco[1]);
+  return r;
+}
+
+export function aNumero(s) {
+  let v = String(s ?? '').trim();
+  if (!v) return null;
+  // "425.000,50" o "425000,00" -> 425000.5 ; "425,000.50" -> 425000.5
+  if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, '').replace(',', '.');
+  else v = v.replace(/,/g, '');
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** "SICOLI FEDERICO RAMON" -> "Sicoli Federico Ramon" */
+export function tipoTitulo(s) {
+  return limpiar(s).toLowerCase().replace(/(^|[\s\-'])([a-záéíóúñü])/g, (m, a, b) => a + b.toUpperCase());
+}

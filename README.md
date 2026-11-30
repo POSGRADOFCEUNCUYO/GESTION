@@ -23,6 +23,9 @@ estudiante.html       Perfil del estudiante (en construcción)
 css/estilos.css       Estilos
 js/config.js          URL y clave pública de Supabase
 js/comun.js           Sesión, formato de fechas (dd/mm/aaaa) y utilidades
+tramites.html         Trámites (acceso a Órdenes de pago)
+orden_pago.html       Orden de pago: nota de pago + factura en un PDF (se arma en el navegador)
+js/lector.js          Lectura de PDF/imágenes (texto y OCR) y validación de CUIT/CBU
 supabase/migrations/  Scripts SQL numerados, en el orden en que se aplican
 ```
 

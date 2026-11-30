@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Trámites · Gestión de Posgrado FCE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202611300245">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div>
+        <nav class="secciones" aria-label="Secciones del sistema">
+          <a href="dashboard.html">Gestión de Posgrado</a>
+          <h1><a href="tramites.html" aria-current="page">Trámites</a></h1>
+        </nav>
+        <div class="sub">Facultad de Ciencias Económicas · UNCUYO</div>
+      </div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="seccion" style="margin-top:0">
+      <div class="tarjetas">
+        <a class="tarjeta" href="orden_pago.html">
+          <div class="tipo">Trámite</div>
+          <h3>Órdenes de pago</h3>
+          <div class="meta">Arma la nota de pago a partir de la factura y genera un solo PDF: nota + factura.</div>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { exigirSesion, prepararEncabezado } from './js/comun.js?v=202611300245';
+    await exigirSesion();
+    prepararEncabezado();
+  </script>
+</body>
+</html>

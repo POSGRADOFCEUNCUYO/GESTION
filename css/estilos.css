@@ -409,3 +409,34 @@ dl.datos dd { margin: 0; word-break: break-word; }
 .tabla-notas td:nth-child(3) { white-space: nowrap; }
 #mensajes:empty + .seccion, #mensajes:empty + .barra { margin-top: 0; }
 .pagina-ancha .encabezado > * { max-width: none; }
+
+/* ---------- Secciones principales (Gestión de Posgrado · Trámites) ---------- */
+.secciones { display: flex; align-items: baseline; gap: var(--space-4); flex-wrap: wrap; }
+.secciones h1 { font-size: var(--fs-xl); }
+.secciones a { text-decoration: none; color: var(--text-muted); font-size: var(--fs-xl); font-weight: 650; letter-spacing: -0.02em; transition: color .15s ease-out; }
+.secciones a:hover { color: var(--accent); }
+.secciones a[aria-current="page"] { color: var(--text); }
+
+/* ---------- Órdenes de pago ---------- */
+.op-grilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.zona-archivo {
+  border: 1.5px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface);
+  padding: var(--space-3); text-align: center; cursor: pointer; transition: border-color .15s ease-out, background-color .15s ease-out;
+}
+.zona-archivo:hover, .zona-archivo.arrastrando { border-color: var(--accent); background: var(--accent-soft); }
+.zona-archivo strong { display: block; font-size: var(--fs-sm); }
+.zona-archivo .ayuda { margin-top: 4px; }
+.zona-archivo input { display: none; }
+.archivo-cargado { margin-top: var(--space-1); font-size: var(--fs-sm); display: flex; flex-direction: column; gap: 4px; }
+.archivo-cargado .nombre-archivo { font-weight: 600; }
+.leido { font-size: var(--fs-xs); color: var(--ok); font-weight: 600; margin-left: 6px; }
+.alerta-campo { font-size: var(--fs-xs); color: var(--mal); margin-top: 4px; }
+.ok-campo { font-size: var(--fs-xs); color: var(--ok); margin-top: 4px; }
+details.texto-leido { margin-top: 6px; font-size: var(--fs-xs); color: var(--text-muted); }
+details.texto-leido pre { white-space: pre-wrap; max-height: 220px; overflow: auto; background: var(--surface-2); padding: var(--space-1); border-radius: var(--radius-sm); }
+.vista-previa { width: 100%; height: 78vh; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.vista-vacia { height: 78vh; display: grid; place-items: center; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--text-muted); font-size: var(--fs-sm); text-align: center; padding: var(--space-3); }
+.op-paso { margin-top: var(--space-4); }
+.op-paso:first-child { margin-top: 0; }
+.op-paso h2 { font-size: var(--fs-base); margin-bottom: var(--space-1); }
+@media (max-width: 900px) { .op-grilla { grid-template-columns: 1fr; } .vista-previa, .vista-vacia { height: 60vh; } }
