@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300125';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia } from './importar.js?v=202611300125';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300128';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202611300128';
 
 await exigirSesion();
 prepararEncabezado();
@@ -794,6 +794,88 @@ async function mostrarOptativa(i, o) {
     await cargarTodo();
   };
 }
+
+// =====================================================================
+// Exportar la grilla a Excel (respeta búsqueda y filtros)
+// =====================================================================
+$('btn-exportar').addEventListener('click', async () => {
+  const btn = $('btn-exportar');
+  btn.disabled = true;
+  try {
+    const X = await xlsx();
+    const hojas = obligaciones.filter((o) => o.es_calificable).sort((a, b) => a.orden - b.orden || a.codigo.localeCompare(b.codigo)); // asignaturas / obligaciones con nota, en orden del plan
+    const madre = (o) => obligaciones.find((m) => m.id === o.padre_id);
+    const titulo = (o) => `${o.codigo} · ${o.nombre.replace(' (optativo)', '')}`;
+    const filas = filasFiltradas();
+    const ENC = ['Apellido y nombre', 'Documento', 'Correo electrónico', 'Estado', 'Vigente', 'Plan', 'Fecha de inscripción', 'Vence',
+      'Obligaciones faltantes'];
+
+    const valorNota = (x) => {
+      if (!x) return '';
+      if (x.estado === 'no_aplica') return 'No aplica';
+      if (x.via === 'cambio_plan') { const n = notaNumerica(x.calificacion_equivalencia); return n ?? (x.calificacion_equivalencia ?? 'Equivalencia'); }
+      if (x.via === 'micromaestria') return 'Reconocido';
+      const n = notaNumerica(x.calificacion_texto);
+      if (n != null) return n;
+      return x.calificacion_texto ?? '';
+    };
+    const valorVia = (x) => {
+      if (!x) return '';
+      if (x.estado === 'no_aplica') return 'No aplica (optativa no elegida)';
+      if (x.estado === 'pendiente') return x.calificacion_texto ? `Sin nota (${x.calificacion_texto})` : 'Pendiente';
+      if (x.via === 'cambio_plan') return `Equivalencia de ${x.origen_equivalencia ?? '—'}${x.calificacion_equivalencia ? ` · nota ${x.calificacion_equivalencia}` : ''}`;
+      if (x.via === 'micromaestria') return x.detalle_reconocimiento ?? 'Reconocido por micromaestría';
+      const base = x.estado === 'aprobado' ? 'Cursado' : (x.estado === 'ausente' ? 'Ausente' : 'No aprobado');
+      return `${base}${x.tipo_intento === 'recuperatorio' ? ` (Recup. ${x.nro_recuperatorio})` : ''}${x.fecha ? ` · ${fecha(x.fecha)}` : ''}`;
+    };
+    const tfValor = (i) => {
+      const tf = tfPorEstudiante.get(i.estudiante_id);
+      const notas = (tf?.instancias ?? []).filter((x) => x.nota != null);
+      const ap = notas.find((x) => apruebaTF(x.nota)) ?? notas.at(-1);
+      return ap ? [ap.nota, conceptoDe(ap.nota), ap.fecha_defensa ? fecha(ap.fecha_defensa) : ''] : ['', tf ? (AVANCE_TF[tf.estado_avance] ?? '') : '', ''];
+    };
+
+    const base = (i) => [i.apellido_nombre, i.nro_documento ? `${i.tipo_documento ?? ''} ${i.nro_documento}`.trim() : '', i.email ?? '',
+      ESTADOS[i.estado]?.nombre ?? i.estado, i.es_vigente ? 'Sí' : `No${i.readmitido_en ? ` (readmitido en ${i.readmitido_en})` : ''}`,
+      planesPrograma.find((p) => p.id === i.plan_id)?.nombre ?? '', fecha(i.fecha_inscripcion),
+      i.alcance === 'carrera' ? fecha(i.fecha_vencimiento) : 'Solo micromaestrías', i.faltantes];
+
+    const encNotas = [...ENC, ...hojas.map((o) => (madre(o) ? `${titulo(o)} [${madre(o).codigo}]` : titulo(o))),
+      ...(conTF ? ['Trabajo final · Nota', 'Trabajo final · Concepto', 'Trabajo final · Fecha de defensa'] : [])];
+    const otroPlan = (i) => i.plan_id !== cohorte.plan_id;
+    const notas = [encNotas, ...filas.map((i) => [...base(i),
+      ...hojas.map((o) => (otroPlan(i) ? 'Otro plan' : valorNota(celdas.get(`${i.inscripcion_id}:${o.id}`)))),
+      ...(conTF ? tfValor(i) : [])])];
+    const vias = [[...ENC, ...hojas.map(titulo)], ...filas.map((i) => [...base(i),
+      ...hojas.map((o) => (otroPlan(i) ? 'Otro plan' : valorVia(celdas.get(`${i.inscripcion_id}:${o.id}`))))])];
+
+    const hNotas = X.utils.aoa_to_sheet(notas);
+    hNotas['!cols'] = encNotas.map((e, k) => ({ wch: k === 0 ? 34 : k < ENC.length ? 16 : 12 }));
+    const hVias = X.utils.aoa_to_sheet(vias);
+    hVias['!cols'] = vias[0].map((e, k) => ({ wch: k === 0 ? 34 : k < ENC.length ? 16 : 30 }));
+    const datos = X.utils.aoa_to_sheet([
+      ['Programa', $('titulo').textContent], ['Cohorte', cohorte.nombre], ['Plan de la cohorte', cohorte.plan_nombre],
+      ['Exportado el', fecha(new Date().toISOString())], ['Estudiantes exportados', filas.length],
+      ['Filtros aplicados', [$('buscar').value && `búsqueda "${$('buscar').value}"`, $('filtro-estado').value && `estado ${$('filtro-estado').selectedOptions[0].text}`,
+        !$('ver-historicos').checked && 'sin históricos'].filter(Boolean).join(', ') || 'ninguno'],
+      [], ['Escala de notas de módulos', '0 a 5 = No aprobado · 6 a 10 = Aprobado'],
+      ['Celda vacía', 'Sin nota'], ['Hoja "Cómo se aprobó"', 'Indica si cada nota es de cursado, equivalencia (con su módulo de origen) o reconocimiento'],
+      [], ['Datos personales protegidos (Ley 25.326). No compartir por medios inseguros.'],
+    ]);
+    datos['!cols'] = [{ wch: 28 }, { wch: 90 }];
+
+    const libro = X.utils.book_new();
+    X.utils.book_append_sheet(libro, hNotas, 'Notas');
+    X.utils.book_append_sheet(libro, hVias, 'Cómo se aprobó');
+    X.utils.book_append_sheet(libro, datos, 'Datos');
+    const hoy = new Date().toISOString().slice(0, 10).split('-').reverse().join('-');
+    X.writeFile(libro, `Notas_${cohorte.nombre.replace(/\W+/g, '_')}_${hoy}.xlsx`);
+  } catch (e) {
+    avisar(e.message ?? String(e), 'error');
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 await cargarTodo();
 // Atajo desde el perfil: cohorte.html?id=X&readmitir=<inscripción>
