@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202611302254">
+  <link rel="stylesheet" href="css/estilos.css?v=202611302317">
 </head>
 <body>
   <header class="encabezado">
@@ -29,6 +29,12 @@
       <form id="form-tj" novalidate>
         <section class="op-paso">
           <h2>1. Carrera y estudiante</h2>
+          <label class="zona-archivo" id="zona-datos">
+            <input type="file" id="arch-datos" accept=".pdf,image/*" multiple>
+            <strong>Arrastrá archivos con datos del estudiante (opcional)</strong>
+            <span class="ayuda">Ficha, certificado, formulario, nota o acta anteriores (PDF o imagen). Se leen para completar los datos y <strong>no se guardan</strong>.</span>
+          </label>
+          <div class="archivo-cargado" id="estado-datos"></div>
           <label for="t-programa">Carrera *</label>
           <select id="t-programa"><option value="">— Elegí la maestría —</option></select>
           <label for="t-buscar">Buscar estudiante en el sistema <span class="ayuda">(opcional: completa nombre, DNI y cohorte)</span></label>
@@ -101,7 +107,7 @@
 
         <section class="op-paso">
           <h2>6. Documentos del expediente</h2>
-          <div class="ayuda">Se unen en este orden. Arrastrá cada archivo a su lugar (PDF o imagen). El certificado y el formulario 4 se leen para completar datos vacíos.</div>
+          <div class="ayuda">Se unen en este orden. Arrastrá cada archivo a su lugar (PDF o imagen). El certificado y el formulario 4 se leen para completar datos vacíos. Se guardan mientras el trámite es borrador y <strong>se borran al generar el expediente</strong>.</div>
           <div id="t-documentos"></div>
         </section>
 
@@ -135,6 +141,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/tramite_jurado.js?v=202611302254"></script>
+  <script type="module" src="js/tramite_jurado.js?v=202611302317"></script>
 </body>
 </html>

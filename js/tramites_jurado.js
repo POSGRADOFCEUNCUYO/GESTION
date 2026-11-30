@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202611302254';
-import { armarExpediente, faltantesTramite, lineasJurado, dniConPuntos } from './tf_docs.js?v=202611302254';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202611302317';
+import { armarExpediente, faltantesTramite, lineasJurado, dniConPuntos } from './tf_docs.js?v=202611302317';
 
 await exigirSesion();
 prepararEncabezado();
@@ -45,7 +45,7 @@ function dibujar() {
     <tbody>${filas.map((t) => {
       const falta = t.estado === 'borrador' ? faltantesTramite(t, cantidades(t)) : [];
       return `<tr>
-        <td>${t.estado === 'generado' ? '<span class="chip est-activo">Generado</span>' : '<span class="chip est-abandono">Borrador</span>'}
+        <td>${t.estado === 'generado' ? `<span class="chip est-activo">Generado</span><div class="doc">${t.generado_en ? fecha(t.generado_en.slice(0, 10)) : ''} · documentos borrados</div>` : '<span class="chip est-abandono">Borrador</span>'}
           ${falta.length ? `<div class="alerta-campo">Falta: ${esc(falta.join(', '))}</div>` : ''}</td>
         <td><strong>${esc(t.estudiante_nombre ?? '—')}</strong>${t.estudiante_dni ? `<div class="doc">DNI ${esc(dniConPuntos(t.estudiante_dni))}</div>` : ''}${t.cohorte ? `<div class="doc">Cohorte ${esc(t.cohorte)}</div>` : ''}</td>
         <td>${esc(t.codigo || '—')}</td>
@@ -57,7 +57,7 @@ function dibujar() {
           ${t.fecha_defensa ? `<div class="doc">Defensa ${fecha(t.fecha_defensa)}</div>` : ''}</td>
         <td style="white-space:nowrap">
           <a class="btn-link" href="tramite_jurado.html?id=${t.id}">${t.estado === 'borrador' ? 'Continuar' : 'Abrir'}</a>
-          ${t.estado === 'generado' ? `<button type="button" class="btn-link" data-pdf="${t.id}" style="margin-left:10px">Descargar expediente</button>` : ''}
+          ${t.estado === 'borrador' && rutas(t).length ? `<button type="button" class="btn-link" data-pdf="${t.id}" style="margin-left:10px">Descargar expediente (borrador)</button>` : ''}
           <button type="button" class="btn-link peligro" data-borrar="${t.id}" style="margin-left:10px">Eliminar</button>
         </td></tr>`;
     }).join('')}</tbody></table>`;

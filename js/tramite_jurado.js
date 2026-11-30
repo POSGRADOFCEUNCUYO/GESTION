@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202611302254';
-import { leerTexto, soloDigitos } from './lector.js?v=202611302254';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202611302317';
+import { leerTexto, soloDigitos } from './lector.js?v=202611302317';
 import {
   ROLES_JURADO, DOCUMENTOS, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta,
-} from './tf_docs.js?v=202611302254';
+} from './tf_docs.js?v=202611302317';
 
 await exigirSesion();
 prepararEncabezado();
@@ -147,12 +147,12 @@ function buscarCarrera(texto) {
   const p = programas.filter((x) => t.includes(normal(x.nombre)) || new RegExp(`\\b${normal(x.codigo)}\\b`).test(t));
   return p.length === 1 ? p[0] : null;
 }
-function leerCertificado(texto) {
-  const nombre = texto.match(/Apellido y Nombre:\s*([^\n]+)/i)?.[1]?.trim();
-  const dni = texto.match(/Documento:\s*(?:DNI)?\s*([\d.]{7,11})/i)?.[1];
-  return { nombre: nombre ? nombreFormal(nombre) : null, dni: dni ? soloDigitos(dni) : null, carrera: buscarCarrera(texto) };
-}
-function leerFormulario4(texto) {
+const TITULOS = '(?:Mgter\\.|Mg\\.|Magíster|Dr\\.|Dra\\.|Lic\\.|Esp\\.|Ing\\.|Cr\\.|Cra\\.|Cdor\\.|Cdora\\.|Prof\\.)';
+// Busca datos del estudiante y del trámite en cualquier texto: certificado de Guaraní,
+// formulario 4, ficha de trabajo final, nota de elevación o acta anteriores.
+function extraer(texto) {
+  const d = {};
+  const plano = texto.replace(/\s+/g, ' ');
   const lineas = texto.split('\n').map((l) => l.trim()).filter(Boolean);
   const idx = (re, desde = 0) => lineas.findIndex((l, i) => i >= desde && re.test(normal(l)));
   const valorTras = (i, etiqueta) => {
@@ -163,42 +163,107 @@ function leerFormulario4(texto) {
     }
     return null;
   };
+  // Certificado de Guaraní / ficha
+  const nom = texto.match(/Apellido y Nombre:\s*([^\n]+)/i)?.[1]?.trim();
+  if (nom && /\p{L}{3}/u.test(nom)) d.nombre = nombreFormal(nom);
+  const doc = texto.match(/Documento:?\s*(?:\(tipo y N[ºo°]\))?\s*(?:DNI)?\s*([\d.]{7,11})/i)?.[1];
+  if (doc) d.dni = soloDigitos(doc);
+  // Formulario 4 (solicitud de defensa) o formulario de inscripción del proyecto
+  const iAl = idx(/DATOS DEL (MAESTRANDO|AUTOR)/);
+  const nomF = iAl >= 0 ? valorTras(iAl + 1, 'Apellido y Nombres') : null;
+  if (nomF && !d.nombre) d.nombre = nombreFormal(nomF);
   const iDir = idx(/^\*?DIRECTOR DE (TRABAJO FINAL|TFM)/);
-  const director = iDir >= 0 ? valorTras(iDir + 1, 'Apellido y Nombres') : null;
+  if (iDir >= 0) d.director = valorTras(iDir + 1, 'Apellido y Nombres');
   const iCo = idx(/^CODIRECTOR/);
-  let codirector = iCo >= 0 ? valorTras(iCo + 1, 'Apellido y Nombres') : null;
-  if (codirector && !/\p{L}{3}/u.test(codirector)) codirector = null;    // "-" = no tiene
+  const co = iCo >= 0 ? valorTras(iCo + 1, 'Apellido y Nombres') : null;
+  if (co && /\p{L}{3}/u.test(co)) d.codirector = co;
   const iTit = idx(/TITULO TENTATIVO/);
-  const iFin = idx(/^SOLICITO/, iTit + 1);
-  let titulo = iTit >= 0 && iFin > iTit ? lineas.slice(iTit + 1, iFin).join(' ').replace(/\s+/g, ' ').trim() : null;
-  if (titulo && titulo === titulo.toUpperCase()) titulo = titulo.charAt(0) + titulo.slice(1).toLowerCase();
-  const iAl = idx(/DATOS DEL MAESTRANDO/);
-  const nombre = iAl >= 0 ? valorTras(iAl + 1, 'Apellido y Nombres') : null;
-  const dni = texto.match(/Documento[^\d\n]*\n?[^\d\n]*([\d.]{7,11})/i)?.[1];
-  return { director, codirector, titulo, nombre: nombre ? nombreFormal(nombre) : null, dni: dni ? soloDigitos(dni) : null, carrera: buscarCarrera(texto) };
+  const iFin = idx(/^(SOLICITO|PROYECTO DE)/, iTit + 1);
+  if (iTit >= 0 && iFin > iTit) d.titulo = lineas.slice(iTit + 1, iFin).join(' ').replace(/\s+/g, ' ').trim();
+  // Ficha de trabajo final
+  const tema = texto.match(/Denominaci[oó]n del tema de investigaci[oó]n:\s*([^\n]+)/i)?.[1]?.trim();
+  if (tema && !d.titulo) d.titulo = tema;
+  const dirF = texto.match(/Director de TFM propuesto[^:]*:\s*([^\n]+)/i)?.[1]?.trim();
+  if (dirF && !d.director && /\p{L}{3}/u.test(dirF)) d.director = dirF;
+  // Nota de elevación o acta del Comité anteriores
+  const al = plano.match(/\b(la maestranda|el maestrando)\s+(.+?)\s+D\.?\s?N\.?\s?I\.?\s*([\d.]{7,11}),?\s*(?:Cohorte\s*(\d{4}\s*[-/]\s*\d{4}))?/i);
+  if (al) { d.tratamiento = al[1].toLowerCase(); d.nombre ??= al[2].trim(); d.dni ??= soloDigitos(al[3]); if (al[4]) d.cohorte = al[4].replace(/\s/g, ''); }
+  const tit = plano.match(/titulad[ao]:?\s*[“"«](.+?)[”"»]/i)?.[1];
+  if (tit && !d.titulo) d.titulo = tit.trim();
+  const dir = plano.match(new RegExp(`cuyo (Director|Directora) es (?:el|la)\\s+((?:${TITULOS}\\s*)?.+?)(?:\\s+y su (Codirector|Codirectora) es (?:el|la)\\s+((?:${TITULOS}\\s*)?.+?))?\\.(?:\\s|$)`, 'i'));
+  if (dir) { d.director_cargo = dir[1]; d.director = dir[2].trim(); if (dir[4]) { d.codirector_cargo = dir[3]; d.codirector = dir[4].trim(); } }
+  const re = new RegExp(`(Titular externo|Titular|Suplente externo|Suplente)\\s*:\\s*(${TITULOS})?\\s*(.+?)\\s*D\\.?\\s?N\\.?\\s?I\\.?\\s*([\\d.]{7,11})`, 'gi');
+  const jurado = [...plano.matchAll(re)].map((m) => ({ rol: m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase(), titulo: m[2] ?? '', nombre: m[3].trim(), dni: soloDigitos(m[4]) }));
+  if (jurado.length) d.jurado = jurado;
+  if (d.titulo && d.titulo === d.titulo.toUpperCase()) d.titulo = d.titulo.charAt(0) + d.titulo.slice(1).toLowerCase();
+  d.carrera = buscarCarrera(texto);
+  return d;
+}
+
+// Completa solo los campos vacíos (o los que completó el sistema). Devuelve qué usó.
+function aplicar(d) {
+  const usados = [];
+  if (d.carrera && !$('t-programa').value) { $('t-programa').value = d.carrera.id; completarDesdeCarrera(true); usados.push(['Carrera', d.carrera.codigo]); }
+  const pares = [['t-nombre', 'Estudiante', d.nombre], ['t-dni', 'DNI', d.dni], ['t-cohorte', 'Cohorte', d.cohorte], ['t-titulo', 'Título', d.titulo],
+    ['t-director', 'Director/a', d.director], ['t-codirector', 'Co-director/a', d.codirector]];
+  for (const [id, etq, v] of pares) if (proponer(id, v)) usados.push([etq, v]);
+  if (d.tratamiento && leidos.has('t-nombre')) $('t-tratamiento').value = d.tratamiento;
+  if (d.director_cargo && leidos.has('t-director')) $('t-dir-cargo').value = d.director_cargo;
+  if (d.codirector_cargo && leidos.has('t-codirector')) $('t-codir-cargo').value = d.codirector_cargo;
+  // Jurado: solo si la tabla está vacía
+  const vacio = ROLES_JURADO.every((_, i) => !$(`j-nom-${i}`).value.trim());
+  if (d.jurado?.length && vacio) {
+    d.jurado.slice(0, ROLES_JURADO.length).forEach((j, i) => {
+      $(`j-rol-${i}`).value = j.rol; $(`j-tit-${i}`).value = j.titulo; $(`j-nom-${i}`).value = j.nombre; $(`j-dni-${i}`).value = j.dni;
+    });
+    usados.push(['Jurado', `${d.jurado.length} miembro(s)`]);
+  }
+  if (usados.length) { cambiosSinGuardar = true; mostrarFaltan(); }
+  return usados;
 }
 
 async function leerYProponer(clave, archivo, estado) {
   if (!['certificado', 'formulario'].includes(clave)) return;
   try {
     const { texto } = await leerTexto(archivo, (m) => { estado.textContent = m; });
-    const d = clave === 'certificado' ? leerCertificado(texto) : leerFormulario4(texto);
-    const usados = [];
-    if (d.carrera && !$('t-programa').value) { $('t-programa').value = d.carrera.id; completarDesdeCarrera(true); usados.push(`carrera ${d.carrera.codigo}`); }
-    if (proponer('t-nombre', d.nombre)) usados.push('estudiante');
-    if (proponer('t-dni', d.dni)) usados.push('DNI');
-    if (proponer('t-titulo', d.titulo)) usados.push('título');
-    if (proponer('t-director', d.director)) usados.push('director/a (agregale el título: Mgter., Dr.…)');
-    if (proponer('t-codirector', d.codirector)) usados.push('co-director/a');
-    estado.textContent = usados.length ? `Leído: se completó ${usados.join(', ')}. Revisalo.` : 'Leído: no había datos vacíos para completar.';
+    const usados = aplicar(extraer(texto));
+    estado.textContent = usados.length ? `Leído: se completó ${usados.map(([k]) => k.toLowerCase()).join(', ')}. Revisalo.` : 'Leído: no había datos vacíos para completar.';
   } catch (e) {
     estado.textContent = `No se pudo leer (${e.message}). El archivo igual se adjunta.`;
   }
 }
 
+// ---------- Archivos solo para tomar datos (NO se guardan) ----------
+{
+  const zona = $('zona-datos');
+  const alRecibir = async (lista) => {
+    const bloques = [];
+    for (const archivo of lista) {
+      $('estado-datos').innerHTML = `<div class="cargando" style="padding:4px 0">Leyendo ${esc(archivo.name)}…</div>`;
+      try {
+        const { texto, metodo } = await leerTexto(archivo, (m) => { $('estado-datos').innerHTML = `<div class="cargando" style="padding:4px 0">${esc(m)}</div>`; });
+        const usados = aplicar(extraer(texto));
+        bloques.push(`<div><span class="nombre-archivo">${esc(archivo.name)}</span> <span class="leido">${metodo === 'ocr' ? 'leído con OCR (revisá con atención)' : 'leído'}</span></div>
+          ${usados.length ? `<ul class="ayuda" style="margin:4px 0 0 18px;padding:0">${usados.map(([k, v]) => `<li>${esc(k)}: <strong>${esc(v)}</strong></li>`).join('')}</ul>`
+            : '<div class="ayuda">No se completó nada: no encontró datos o los campos ya tenían valor.</div>'}`);
+      } catch (e) {
+        bloques.push(`<div><span class="nombre-archivo">${esc(archivo.name)}</span></div><div class="alerta-campo">${esc(e.message)}</div>`);
+      }
+    }
+    $('estado-datos').innerHTML = bloques.join('<hr style="border:0;border-top:1px solid var(--border);margin:8px 0">')
+      + '<div class="ayuda" style="margin-top:6px">Estos archivos no se guardan: solo se usaron para completar los datos.</div>';
+  };
+  ['dragenter', 'dragover'].forEach((t) => zona.addEventListener(t, (ev) => { ev.preventDefault(); zona.classList.add('arrastrando'); }));
+  ['dragleave', 'drop'].forEach((t) => zona.addEventListener(t, (ev) => { ev.preventDefault(); zona.classList.remove('arrastrando'); }));
+  zona.addEventListener('drop', (ev) => { if (ev.dataTransfer.files.length) alRecibir([...ev.dataTransfer.files]); });
+  $('arch-datos').addEventListener('change', () => { const f = [...$('arch-datos').files]; $('arch-datos').value = ''; if (f.length) alRecibir(f); });
+}
+
 // ---------- Documentos del expediente ----------
 function dibujarDocumentos() {
-  $('t-documentos').innerHTML = DOCUMENTOS.map((d, n) => {
+  const finalizado = tramite?.estado === 'generado' && !Object.values(archivos).some((l) => l.length);
+  $('t-documentos').innerHTML = (finalizado ? `<div class="aviso aviso-ok">Trámite finalizado el ${esc(fechaHora(tramite.generado_en))}: los documentos se borraron del sistema. Si necesitás volver a generar el expediente, subilos de nuevo.</div>` : '')
+    + DOCUMENTOS.map((d, n) => {
     if (d.generado) return `<div class="doc-exp"><div class="doc-exp-tit">${n + 1}. ${esc(d.titulo)}</div><div class="ayuda">${esc(d.ayuda)}</div></div>`;
     const lista = archivos[d.clave];
     return `<div class="doc-exp">
@@ -269,36 +334,48 @@ function nombreSeguro(nombre) {
   return String(nombre).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80);
 }
 
-async function guardar(estado) {
+// finalizar = true: el trámite queda "generado" y se BORRAN todos sus documentos guardados
+// (el expediente ya se descargó). Mientras es borrador, los documentos se guardan para terminarlo después.
+async function guardar(estado, { finalizar = false } = {}) {
   const d = datos();
   const fila = { ...d, estado };
   delete fila.carrera; delete fila.codigo;
-  if (estado === 'generado') fila.generado_en = new Date().toISOString();
+  if (finalizar) fila.generado_en = new Date().toISOString();
   if (!tramiteId) {
-    const { data, error } = await sb.from('tramites_jurado').insert(fila).select('*').single();
+    const { data, error } = await sb.from('tramites_jurado').insert({ ...fila, archivos: {} }).select('*').single();
     if (error) throw error;
     tramite = data; tramiteId = data.id;
     history.replaceState(null, '', `tramite_jurado.html?id=${tramiteId}`);
   }
-  // Subir archivos nuevos
-  for (const [clave, lista] of Object.entries(archivos)) {
-    for (const a of lista) {
-      if (a.ruta) continue;
-      const ruta = `tramite-${tramiteId}/${clave}/${Date.now()}-${nombreSeguro(a.nombre || 'archivo')}`;
-      const { error } = await sb.storage.from(CARPETA).upload(ruta, a.file, { contentType: a.tipo || 'application/octet-stream' });
-      if (error) throw new Error(`No se pudo guardar “${a.nombre}”: ${error.message}`);
-      a.ruta = ruta;
+  let avisoBorrado = '';
+  if (finalizar || estado === 'generado') {
+    // No se sube nada; se borra todo lo guardado
+    for (const lista of Object.values(archivos)) for (const a of lista) if (a.ruta) rutasABorrar.push(a.ruta);
+    for (const k of Object.keys(archivos)) archivos[k] = [];
+    fila.archivos = {};
+  } else {
+    for (const [clave, lista] of Object.entries(archivos)) {
+      for (const a of lista) {
+        if (a.ruta) continue;
+        const ruta = `tramite-${tramiteId}/${clave}/${Date.now()}-${nombreSeguro(a.nombre || 'archivo')}`;
+        const { error } = await sb.storage.from(CARPETA).upload(ruta, a.file, { contentType: a.tipo || 'application/octet-stream' });
+        if (error) throw new Error(`No se pudo guardar “${a.nombre}”: ${error.message}`);
+        a.ruta = ruta;
+      }
     }
+    fila.archivos = Object.fromEntries(Object.entries(archivos).map(([k, l]) => [k, l.map(({ nombre, tipo, ruta }) => ({ nombre, tipo, ruta }))]));
   }
-  fila.archivos = Object.fromEntries(Object.entries(archivos).map(([k, l]) => [k, l.map(({ nombre, tipo, ruta }) => ({ nombre, tipo, ruta }))]));
   const { data, error } = await sb.from('tramites_jurado').update(fila).eq('id', tramiteId).select('*').single();
   if (error) throw error;
   tramite = data;
-  if (rutasABorrar.length) { await sb.storage.from(CARPETA).remove(rutasABorrar.splice(0)); }
+  if (rutasABorrar.length) {
+    const { error: e2 } = await sb.storage.from(CARPETA).remove(rutasABorrar.splice(0));
+    if (e2) avisoBorrado = ` Atención: no se pudieron borrar algunos documentos guardados (${e2.message}).`;
+  }
   cambiosSinGuardar = false;
   mostrarEstado();
   dibujarDocumentos();
-  return tramite;
+  return avisoBorrado;
 }
 
 function descargar(blob, nombre, ext) {
@@ -316,7 +393,8 @@ async function conBoton(btn, tarea) {
 }
 
 $('btn-guardar').addEventListener('click', () => conBoton($('btn-guardar'), async () => {
-  await guardar(tramite?.estado === 'generado' ? 'generado' : 'borrador');
+  const aviso = await guardar(tramite?.estado === 'generado' ? 'generado' : 'borrador');
+  if (aviso) avisar(aviso, 'alerta');
   const falta = faltantesTramite(datos(), cantidades());
   avisar(tramite.estado === 'generado' ? 'Cambios guardados.'
     : falta.length ? `Borrador guardado. Falta: ${falta.join(', ')}. Podés terminarlo más tarde desde el listado.` : 'Borrador guardado. Ya está completo: podés generar el expediente.', 'ok');
@@ -348,9 +426,9 @@ $('form-tj').addEventListener('submit', (ev) => {
   if (falta.length && !confirm(`Falta completar: ${falta.join(', ')}.\n\nSi te falta algo, usá “Guardar borrador” y terminalo más tarde.\n¿Generar el expediente igual?`)) return;
   conBoton($('btn-generar'), async () => {
     const blob = await mostrarVista();
-    await guardar('generado');
     const nombre = descargar(blob, datos().nombre_archivo, 'pdf');
-    avisar(`Expediente generado y registrado: ${nombre}`, 'ok');
+    const aviso = await guardar('generado', { finalizar: true });
+    avisar(`Expediente generado y descargado: ${nombre}. Trámite finalizado: los documentos subidos se borraron del sistema (quedan los datos del trámite).${aviso}`, aviso ? 'alerta' : 'ok');
   });
 });
 
