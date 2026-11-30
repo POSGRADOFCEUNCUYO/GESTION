@@ -134,9 +134,11 @@
           <label for="n-cal">Calificación</label>
           <select id="n-cal">
             <option value="">— Elegir —</option>
-            <option>Aprobado</option><option>Desaprobado</option><option>Ausente</option>
-            <option value="__otra">Otra palabra (no cuenta como nota)</option>
+            <optgroup label="Nota numérica"><option value="10 (diez)">10 (diez) — Aprobado</option><option value="9 (nueve)">9 (nueve) — Aprobado</option><option value="8 (ocho)">8 (ocho) — Aprobado</option><option value="7 (siete)">7 (siete) — Aprobado</option><option value="6 (seis)">6 (seis) — Aprobado</option><option value="5 (cinco)">5 (cinco) — No aprobado</option><option value="4 (cuatro)">4 (cuatro) — No aprobado</option><option value="3 (tres)">3 (tres) — No aprobado</option><option value="2 (dos)">2 (dos) — No aprobado</option><option value="1 (uno)">1 (uno) — No aprobado</option><option value="0 (cero)">0 (cero) — No aprobado</option></optgroup>
+            <optgroup label="Sin número"><option>Aprobado</option><option>Desaprobado</option><option>Ausente</option></optgroup>
+            <optgroup label="Otro"><option value="__otra">Otra palabra (no cuenta como nota)</option></optgroup>
           </select>
+          <div class="ayuda" id="n-cal-ayuda"></div>
         </div>
         <div id="n-otra-box" hidden><label for="n-otra">Texto</label><input type="text" id="n-otra" maxlength="60"></div>
       </div>

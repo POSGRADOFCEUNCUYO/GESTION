@@ -387,6 +387,7 @@ async function abrirNota(inscripcionId, obligacionId) {
   $('n-aviso').innerHTML = '';
   $('form-nota').reset();
   $('n-otra-box').hidden = true;
+  $('n-cal-ayuda').textContent = '';
   $('n-reg').value = x?.fecha_regularidad ?? '';
 
   $('n-estado').innerHTML = o.aviso_pendiente ? `<div class="aviso aviso-alerta">⚠ ${esc(o.aviso_pendiente)}</div>` : '';
@@ -424,7 +425,13 @@ function actualizarAvisoNota() {
     : '';
 }
 
-$('n-cal').addEventListener('change', () => { $('n-otra-box').hidden = $('n-cal').value !== '__otra'; });
+$('n-cal').addEventListener('change', () => {
+  const v = $('n-cal').value;
+  $('n-otra-box').hidden = v !== '__otra';
+  const n = notaNumerica(v);
+  $('n-cal-ayuda').textContent = n != null ? (n >= 6 ? '✓ Cuenta como Aprobado' : '✗ Cuenta como No aprobado')
+    : v === '__otra' ? 'Se guarda en el historial pero no cuenta como nota.' : '';
+});
 
 $('form-nota').addEventListener('submit', async (ev) => {
   ev.preventDefault();
