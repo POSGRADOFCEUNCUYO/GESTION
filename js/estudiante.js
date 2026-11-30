@@ -1,4 +1,4 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300140';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300141';
 
 await exigirSesion();
 prepararEncabezado();

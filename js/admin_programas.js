@@ -3,7 +3,7 @@
 // módulos / asignaturas (obligaciones curriculares).
 // Los formularios se crean desde acá para usarlos en varias pantallas.
 // =====================================================================
-import { sb, esc, numero, fecha, TIPOS_PROGRAMA } from './comun.js?v=202611300140';
+import { sb, esc, numero, fecha, TIPOS_PROGRAMA } from './comun.js?v=202611300141';
 
 const $ = (id) => document.getElementById(id);
 const errorEn = (cont, e) => { cont.innerHTML = `<div class="aviso aviso-error">${esc(e?.message ?? e)}</div>`; };
@@ -165,12 +165,12 @@ export function abrirFormPlan(programaId, plan = null, alGuardar = () => {}) {
       vigente_desde: val('pl-desde'), vigente_hasta: val('pl-hasta'), observaciones: val('pl-obs'),
     };
     if (!datos.nombre) return errorEn($('pl-error'), 'El nombre del plan es obligatorio.');
-    const { error } = plan
-      ? await sb.from('planes_estudio').update(datos).eq('id', plan.id)
-      : await sb.from('planes_estudio').insert({ ...datos, programa_id: programaId });
+    const { data: guardado, error } = plan
+      ? await sb.from('planes_estudio').update(datos).eq('id', plan.id).select('*').single()
+      : await sb.from('planes_estudio').insert({ ...datos, programa_id: programaId }).select('*').single();
     if (error) return errorEn($('pl-error'), error.code === '23505' ? 'Ya existe un plan con ese nombre en este programa.' : error);
     d.close();
-    alGuardar();
+    alGuardar(guardado, !plan);
   });
   d.showModal();
 }

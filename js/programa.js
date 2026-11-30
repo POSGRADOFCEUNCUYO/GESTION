@@ -1,5 +1,5 @@
-import { abrirFormPrograma, eliminarPrograma, abrirFormPlan, eliminarPlan, abrirEditorObligaciones } from './admin_programas.js?v=202611300140';
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202611300140';
+import { abrirFormPrograma, eliminarPrograma, abrirFormPlan, eliminarPlan, abrirEditorObligaciones } from './admin_programas.js?v=202611300141';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202611300141';
 
 await exigirSesion();
 prepararEncabezado();
@@ -266,7 +266,12 @@ async function cargarPlanes() {
     }
   };
 }
-document.getElementById('btn-nuevo-plan').addEventListener('click', () => abrirFormPlan(programaId, null, () => location.reload()));
+document.getElementById('btn-nuevo-plan').addEventListener('click', () => abrirFormPlan(programaId, null, async (planNuevo) => {
+  // Plan recién creado: se abre directamente la carga de módulos y materias
+  await cargarPlanes();
+  await abrirEditorObligaciones(planNuevo, programaId, () => cargarPlanes());
+  document.getElementById('dlg-obl').addEventListener('close', () => location.reload(), { once: true });
+}));
 if (!planes.length) {
   document.getElementById('btn-nueva').disabled = true;
   document.getElementById('btn-nueva').title = 'Primero creá un plan de estudios';
