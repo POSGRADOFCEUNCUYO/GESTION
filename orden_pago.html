@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202611300259">
+  <link rel="stylesheet" href="css/estilos.css?v=202611300315">
 </head>
 <body>
   <header class="encabezado">
@@ -57,7 +57,7 @@
           <input type="text" id="f-nombre" maxlength="150">
           <div class="fila-2">
             <div><label for="f-cuit">CUIT</label><input type="text" id="f-cuit" maxlength="15"><div id="v-cuit"></div></div>
-            <div><label for="f-posgrado">Posgrado / servicio</label><input type="text" id="f-posgrado" maxlength="80" placeholder="Ej.: MAGNAGRO"></div>
+            <div><label for="f-posgrado">Posgrado / servicio</label><input type="text" id="f-posgrado" maxlength="80" placeholder="Ej.: MAGNAGRO" list="lista-posgrados" autocomplete="off"><datalist id="lista-posgrados"></datalist><div class="ayuda" id="posgrado-origen"></div></div>
           </div>
           <label for="f-detalle">Detalle</label>
           <textarea id="f-detalle" rows="2" maxlength="300" placeholder="Ej.: Honorarios por Coordinación del módulo…"></textarea>
@@ -87,6 +87,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/orden_pago.js?v=202611300259"></script>
+  <script type="module" src="js/orden_pago.js?v=202611300315"></script>
 </body>
 </html>

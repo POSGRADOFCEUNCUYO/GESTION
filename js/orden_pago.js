@@ -1,6 +1,6 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202611300259';
-import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo } from './lector.js?v=202611300259';
-import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202611300259';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202611300315';
+import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo } from './lector.js?v=202611300315';
+import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202611300315';
 
 await exigirSesion();
 prepararEncabezado();
@@ -122,6 +122,8 @@ prepararZona('zona-factura', 'arch-factura', async ([archivo]) => {
     proponer('f-importe', f.importe != null ? formatoImporte(f.importe) : null);
     if (b.cbu) proponer('f-cbu', b.cbu);
     proponer('f-detalle', f.detalleFactura);
+    const pos = buscarPosgrado(texto);
+    if (pos && proponer('f-posgrado', pos.valor)) $('posgrado-origen').textContent = `Encontrado en la factura (${pos.origen}): podés modificarlo.`;
     $('detalle-factura').textContent = f.detalleFactura ? 'Tomado de la factura: podés modificarlo.' : '';
     $('estado-factura').innerHTML = resumenLeido(archivo.name, [
       ['Beneficiario', f.nombre], ['CUIT', f.cuit], ['Comprobante', f.tipo], ['Número', f.puntoVenta && f.numero ? `${f.puntoVenta}-${f.numero}` : null],
@@ -303,6 +305,36 @@ async function abrirOrden(id) {
   validar();
   mostrarEstado();
 }
+
+// ---------- Posgrados conocidos: programas del sistema y los usados en órdenes anteriores ----------
+let posgradosConocidos = [];
+const normal = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+async function cargarPosgrados() {
+  const [{ data: progs }, { data: previos }] = await Promise.all([
+    sb.from('programas').select('codigo, nombre'),
+    sb.from('ordenes_pago').select('posgrado').not('posgrado', 'is', null),
+  ]);
+  const lista = [];
+  for (const p of progs ?? []) {
+    lista.push({ buscar: p.codigo, valor: p.codigo, origen: `programa ${p.codigo}` });
+    lista.push({ buscar: p.nombre, valor: p.codigo, origen: `programa ${p.codigo}` });
+  }
+  for (const v of new Set((previos ?? []).map((o) => o.posgrado.trim()).filter(Boolean))) {
+    lista.push({ buscar: v, valor: v, origen: 'usado en órdenes anteriores' });
+  }
+  posgradosConocidos = lista.filter((x) => normal(x.buscar).length >= 3);
+  $('lista-posgrados').innerHTML = [...new Set(posgradosConocidos.map((x) => x.valor))].sort()
+    .map((v) => `<option value="${esc(v)}"></option>`).join('');
+}
+// Devuelve el posgrado conocido que aparece en el texto (palabra completa); si hay varios distintos, ninguno
+function buscarPosgrado(texto) {
+  const t = ` ${normal(texto).replace(/[^A-Z0-9]+/g, ' ')} `;
+  const hallados = posgradosConocidos.filter((x) => t.includes(` ${normal(x.buscar).replace(/[^A-Z0-9]+/g, ' ').trim()} `));
+  const distintos = [...new Set(hallados.map((x) => x.valor))];
+  return distintos.length === 1 ? hallados.find((x) => x.valor === distintos[0]) : null;
+}
+$('f-posgrado').addEventListener('input', (ev) => { if (ev.isTrusted) $('posgrado-origen').textContent = ''; });
+await cargarPosgrados();
 
 $('f-fecha').value = hoyISO();
 if (ordenId) await abrirOrden(ordenId);
