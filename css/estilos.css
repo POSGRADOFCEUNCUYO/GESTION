@@ -297,3 +297,35 @@ input[type=number] { width: 100%; padding: 10px 12px; border: 1px solid #cfc8bd;
 .nota-chip.n-ok { color: #145c33; }
 .nota-chip.n-mal { color: #b91c1c; border-color: #f1b1b1; }
 .nota-chip.n-pend { color: #9aa1a9; font-weight: 600; }
+
+/* ---------- Perfil del estudiante ---------- */
+.perfil-estado { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.perfil-insc { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: .85rem; background: rgba(255,255,255,.1); border-radius: 8px; padding: 8px 12px; }
+.perfil-coh { color: #fff; font-weight: 700; }
+.cumple-claro { background: var(--activo-bg); color: var(--activo); border-radius: 999px; padding: 1px 10px; font-weight: 700; }
+.mini-btn.claro { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.5); text-decoration: none; }
+.mini-btn.claro:hover { background: rgba(255,255,255,.28); color: #fff; }
+.tabla-notas { width: 100%; border-collapse: collapse; }
+.tabla-notas th { position: sticky; top: 0; }
+.tabla-notas td { vertical-align: top; }
+.tabla-notas .col-nota { font-weight: 800; font-size: 1.1rem; text-align: center; white-space: nowrap; }
+.tabla-notas .n-ok, .n-ok { color: #145c33; }
+.tabla-notas .n-mal, .n-mal { color: #b91c1c; }
+.tabla-notas .n-pend { color: #9aa1a9; font-weight: 600; }
+.tabla-notas .fila-modulo td { background: #f3ede4 !important; font-weight: 700; }
+.tabla-notas .fila-hija td:nth-child(2) { padding-left: 24px; }
+.tabla-notas .via { font-size: .8rem; color: var(--texto-suave); }
+.tabla-notas .intentos { font-size: .8rem; }
+.sub-tabla { font-weight: 700; padding: 10px 12px; color: var(--bordo); }
+.dos-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+.dos-columnas .tarjeta { border-top-width: 1px; }
+dl.datos { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 10px; font-size: .9rem; }
+dl.datos dt { color: var(--texto-suave); font-weight: 600; }
+dl.datos dd { margin: 0; word-break: break-word; }
+.doc-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--borde); }
+.doc-fila label.check { margin: 0; }
+.doc-fila input[type=date] { width: auto; }
+.lista-falta { margin: 0; padding-left: 20px; line-height: 1.8; }
+.fila-historica-perfil td { color: var(--texto-suave); }
+.fila-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+@media (max-width: 800px) { .dos-columnas, .fila-3 { grid-template-columns: 1fr; } }

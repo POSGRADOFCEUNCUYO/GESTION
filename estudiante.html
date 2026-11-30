@@ -4,23 +4,177 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>En construcción · Gestión de Posgrado FCE</title>
-  <link rel="stylesheet" href="css/estilos.css?v=202611300109">
+  <title>Estudiante · Gestión de Posgrado FCE</title>
+  <link rel="stylesheet" href="css/estilos.css?v=202611300125">
 </head>
 <body>
   <header class="encabezado">
     <div class="encabezado-fila">
-      <div><h1>Gestión de Posgrado</h1><div class="sub"><a href="dashboard.html" style="color:#fff">← Volver al dashboard</a></div></div>
+      <div>
+        <a class="volver" id="volver" href="javascript:history.back()">← Volver</a>
+        <h1 id="titulo">Cargando…</h1>
+        <div class="sub" id="subtitulo"></div>
+      </div>
       <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
     </div>
+    <div class="perfil-estado" id="perfil-estado"></div>
   </header>
+
   <main>
-    <div class="aviso aviso-info">Esta pantalla se construye en el próximo paso de la Fase 3.</div>
+    <div id="mensajes"></div>
+
+    <section class="seccion">
+      <div class="barra"><h2>Calificaciones</h2><span class="ayuda" id="calif-ayuda"></span></div>
+      <div class="tabla-contenedor" id="calificaciones"><div class="cargando">Cargando…</div></div>
+    </section>
+
+    <section class="seccion" id="sec-falta">
+      <h2>Qué le falta</h2>
+      <div id="falta"></div>
+    </section>
+
+    <section class="seccion" id="sec-otros" hidden>
+      <h2>Notas en otros planes (historial)</h2>
+      <div class="ayuda" style="margin-bottom:8px">Notas originales cargadas en otro plan de estudios (por ejemplo, del plan 2015 antes del cambio de plan).</div>
+      <div class="tabla-contenedor" id="otros-planes"></div>
+    </section>
+
+    <div class="dos-columnas">
+      <section class="seccion">
+        <div class="barra"><h2>Datos personales</h2><button class="btn btn-secundario" id="btn-editar" type="button">✎ Editar</button></div>
+        <div class="tarjeta" id="datos"></div>
+      </section>
+      <section class="seccion">
+        <h2>Documentación entregada</h2>
+        <div class="tarjeta" id="documentacion"></div>
+      </section>
+    </div>
+
+    <div class="dos-columnas">
+      <section class="seccion">
+        <h2>Trabajo final</h2>
+        <div class="tarjeta" id="tf"></div>
+      </section>
+      <section class="seccion">
+        <div class="barra"><h2>Certificados de micromaestría</h2><button class="btn btn-secundario" id="btn-cert" type="button">+ Agregar</button></div>
+        <div class="tarjeta" id="certificados"></div>
+      </section>
+    </div>
+
+    <section class="seccion">
+      <h2>Cohortes / ediciones por las que pasó</h2>
+      <div class="tabla-contenedor" id="inscripciones"></div>
+    </section>
+
+    <section class="seccion">
+      <h2>Historial de estados</h2>
+      <div class="tabla-contenedor" id="historial"></div>
+    </section>
   </main>
-  <script type="module">
-    import { exigirSesion, prepararEncabezado } from './js/comun.js?v=202611300109';
-    await exigirSesion();
-    prepararEncabezado();
-  </script>
+
+  <!-- Editar datos personales -->
+  <dialog id="dlg-datos" class="dlg-ancho">
+    <form id="form-datos" method="dialog" novalidate>
+      <h2>Editar datos personales</h2>
+      <div id="d-error"></div>
+      <div class="fila-2">
+        <div><label for="d-apellido">Apellido *</label><input type="text" id="d-apellido" maxlength="120"></div>
+        <div><label for="d-nombre">Nombre</label><input type="text" id="d-nombre" maxlength="120"></div>
+      </div>
+      <div class="fila-3">
+        <div><label for="d-tipodoc">Tipo de documento</label>
+          <select id="d-tipodoc"><option value="">—</option><option>DNI</option><option>Pasaporte</option><option>Otro</option></select></div>
+        <div><label for="d-nrodoc">Número</label><input type="text" id="d-nrodoc" maxlength="40"></div>
+        <div><label for="d-nac">Fecha de nacimiento</label><input type="date" id="d-nac"></div>
+      </div>
+      <div class="fila-3">
+        <div><label for="d-nacionalidad">Nacionalidad</label><input type="text" id="d-nacionalidad" maxlength="80"></div>
+        <div><label for="d-email">Correo electrónico</label><input type="text" id="d-email" maxlength="200"></div>
+        <div><label for="d-tel">Teléfono</label><input type="text" id="d-tel" maxlength="60"></div>
+      </div>
+      <label for="d-domicilio">Domicilio</label>
+      <input type="text" id="d-domicilio" maxlength="300">
+      <div class="fila-2">
+        <div><label for="d-titulo">Título de grado</label><input type="text" id="d-titulo" maxlength="200"></div>
+        <div><label for="d-univ">Universidad de egreso</label><input type="text" id="d-univ" maxlength="200"></div>
+      </div>
+      <div class="fila-3">
+        <div><label for="d-anio">Año de egreso</label><input type="number" id="d-anio" min="1900" max="2100"></div>
+        <div><label for="d-pais">País del título</label><input type="text" id="d-pais" maxlength="80"></div>
+        <div><label for="d-legajo">Legajo</label><input type="text" id="d-legajo" maxlength="40"></div>
+      </div>
+      <div class="fila-2">
+        <div><label for="d-resadm">Resolución de admisión</label><input type="text" id="d-resadm" maxlength="80"></div>
+        <div><label for="d-expadm">Expediente de admisión</label><input type="text" id="d-expadm" maxlength="80"></div>
+      </div>
+      <label for="d-obs">Observaciones</label>
+      <textarea id="d-obs" rows="3" maxlength="2000"></textarea>
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn btn-primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Cambiar estado -->
+  <dialog id="dlg-estado">
+    <form id="form-estado" method="dialog" novalidate>
+      <h2>Cambiar estado</h2>
+      <div class="sub-dlg" id="e-sub"></div>
+      <div id="e-error"></div>
+      <label for="e-estado">Nuevo estado</label>
+      <select id="e-estado">
+        <option value="activo">Activo</option><option value="readmitido">Readmitido</option>
+        <option value="abandono">Abandonó</option><option value="baja">Baja</option><option value="egresado">Egresado</option>
+      </select>
+      <label for="e-motivo">Motivo</label>
+      <input type="text" id="e-motivo" maxlength="300">
+      <label for="e-res">N.º de resolución (opcional)</label>
+      <input type="text" id="e-res" maxlength="60">
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn btn-primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirmar egreso -->
+  <dialog id="dlg-egreso">
+    <form id="form-egreso" method="dialog" novalidate>
+      <h2>Confirmar egreso</h2>
+      <div id="g-error"></div>
+      <div class="aviso aviso-ok" id="g-info"></div>
+      <label for="g-res">N.º de resolución (opcional)</label>
+      <input type="text" id="g-res" maxlength="60">
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn btn-primario">Confirmar egreso</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Certificado de micromaestría -->
+  <dialog id="dlg-cert">
+    <form id="form-cert" method="dialog" novalidate>
+      <h2>Certificado de micromaestría</h2>
+      <div id="c-error"></div>
+      <label for="c-micro">Micromaestría *</label>
+      <select id="c-micro"></select>
+      <div class="fila-2">
+        <div><label for="c-fapr">Fecha de aprobación</label><input type="date" id="c-fapr"></div>
+        <div><label for="c-asist">Asistencia (%)</label><input type="number" id="c-asist" min="0" max="100" step="0.01"></div>
+      </div>
+      <div class="fila-2">
+        <div><label for="c-nro">N.º de certificado</label><input type="text" id="c-nro" maxlength="60"></div>
+        <div><label for="c-femi">Fecha de emisión</label><input type="date" id="c-femi"></div>
+      </div>
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn btn-primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/estudiante.js?v=202611300125"></script>
 </body>
 </html>

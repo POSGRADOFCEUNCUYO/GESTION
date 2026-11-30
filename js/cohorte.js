@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300109';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia } from './importar.js?v=202611300109';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300125';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia } from './importar.js?v=202611300125';
 
 await exigirSesion();
 prepararEncabezado();
@@ -796,3 +796,6 @@ async function mostrarOptativa(i, o) {
 }
 
 await cargarTodo();
+// Atajo desde el perfil: cohorte.html?id=X&readmitir=<inscripción>
+const pedirReadm = Number(new URLSearchParams(location.search).get('readmitir'));
+if (pedirReadm && insc(pedirReadm)) abrirReadmision(pedirReadm);
