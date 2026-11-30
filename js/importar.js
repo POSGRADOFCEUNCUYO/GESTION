@@ -3,7 +3,7 @@
 // Usa SheetJS (se carga solo cuando hace falta). El archivo se lee en el
 // navegador: no se sube a ningún servidor, solo se guardan los datos en la base.
 // =====================================================================
-import { sb, esc, numero } from './comun.js?v=202611301354';
+import { sb, esc, numero } from './comun.js?v=202611301402';
 
 const URL_XLSX = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
 let cargaXlsx = null;

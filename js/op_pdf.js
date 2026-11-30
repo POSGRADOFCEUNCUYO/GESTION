@@ -2,7 +2,7 @@
 // Armado del PDF de la orden de pago: nota de pago (formato del modelo)
 // + páginas de la factura. Se usa desde la orden y desde el listado.
 // =====================================================================
-import { cargarScript, formatoCuit, soloDigitos, pdfjs } from './lector.js?v=202611301354';
+import { cargarScript, formatoCuit, soloDigitos, pdfjs } from './lector.js?v=202611301402';
 
 const URL_PDFLIB = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -104,6 +104,13 @@ async function armarNota(pdf, d) {
   for (const l of partirTexto(normal, d.obs, 12, 520).slice(0, 18)) { T(l, 36, y); y += 14.5; }
 }
 
+// true si el lienzo no tiene nada dibujado (todo blanco)
+function enBlanco(ctx, lienzo) {
+  const { data } = ctx.getImageData(0, 0, lienzo.width, lienzo.height);
+  for (let k = 0; k < data.length; k += 16) if (data[k] < 235 || data[k + 1] < 235 || data[k + 2] < 235) return false;
+  return true;
+}
+
 async function agregarPdfComoImagen(pdf, bytes) {
   const lib = await pdfjs();
   const doc = await lib.getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise;
@@ -116,6 +123,9 @@ async function agregarPdfComoImagen(pdf, bytes) {
     const ctx = lienzo.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
     await pagina.render({ canvasContext: ctx, viewport: vista }).promise;
+    if (enBlanco(ctx, lienzo)) {
+      throw new Error(`La página ${i} de la factura salió en blanco. No se generó la orden para que no quede incompleta: probá subir la factura como imagen (captura de pantalla).`);
+    }
     const jpg = await (await new Promise((ok) => lienzo.toBlob(ok, 'image/jpeg', 0.92))).arrayBuffer();
     const img = await pdf.embedJpg(jpg);
     const hoja = pdf.addPage([tam.width, tam.height]);
@@ -128,18 +138,10 @@ async function agregarFactura(pdf, archivo) {
   const bytes = await archivo.arrayBuffer();
   const esPdf = archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name);
   if (esPdf) {
-    // Factura común: se copian las páginas tal cual (texto nítido).
-    try {
-      const origen = await window.PDFLib.PDFDocument.load(bytes.slice(0));
-      const paginas = await pdf.copyPages(origen, origen.getPageIndices());
-      paginas.forEach((p) => pdf.addPage(p));
-      return;
-    } catch (e) {
-      // Factura protegida (por ejemplo las de ARCA): no se puede copiar,
-      // se dibuja cada página como imagen en alta resolución.
-      await agregarPdfComoImagen(pdf, bytes);
-      return;
-    }
+    // Se dibuja cada página tal como se ve en pantalla. Así funciona con
+    // cualquier factura, incluso las protegidas (por ejemplo las de ARCA).
+    await agregarPdfComoImagen(pdf, bytes);
+    return;
   }
   // Imagen: se convierte a PNG con un lienzo y se pone en una hoja A4
   const bmp = await createImageBitmap(archivo);
