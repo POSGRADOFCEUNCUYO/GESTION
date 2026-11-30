@@ -33,6 +33,14 @@
     </select>
     <label class="check-inline"><input type="checkbox" id="ver-historicos" checked> Mostrar históricos</label>
     <span class="espaciador"></span>
+    <div class="menu-excel">
+      <button class="btn btn-secundario" id="btn-modelo" type="button">⬇ Modelo Excel ▾</button>
+      <div class="menu-opciones" id="menu-modelo" hidden>
+        <button type="button" data-modelo="0">Solo estudiantes</button>
+        <button type="button" data-modelo="1">Estudiantes con notas</button>
+      </div>
+    </div>
+    <button class="btn btn-secundario" id="btn-importar" type="button">⬆ Importar Excel</button>
     <button class="btn btn-primario" id="btn-inscribir" type="button">+ Inscribir estudiante</button>
   </div>
 
@@ -85,6 +93,22 @@
       <div class="acciones">
         <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
         <button type="submit" class="btn btn-primario" id="i-guardar">Inscribir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Importar desde Excel -->
+  <dialog id="dlg-importar" class="dlg-ancho">
+    <form id="form-importar" method="dialog" novalidate>
+      <h2>Importar estudiantes desde Excel</h2>
+      <div class="sub-dlg">Usá el modelo descargable (“⬇ Modelo Excel”). El archivo se lee en tu computadora y solo se guardan los datos en la base.</div>
+      <div id="imp-error"></div>
+      <label for="imp-archivo">Archivo Excel (.xlsx)</label>
+      <input type="file" id="imp-archivo" accept=".xlsx,.xls">
+      <div id="imp-previa"></div>
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cerrar</button>
+        <button type="submit" class="btn btn-primario" id="imp-guardar" disabled>Importar</button>
       </div>
     </form>
   </dialog>

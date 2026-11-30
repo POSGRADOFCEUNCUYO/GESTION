@@ -1,4 +1,5 @@
 import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia } from './importar.js';
 
 await exigirSesion();
 prepararEncabezado();
@@ -527,6 +528,62 @@ $('form-egreso').addEventListener('submit', async (ev) => {
   if (error) return errorEn($('g-error'), error);
   $('dlg-egreso').close();
   avisar(`Egreso confirmado: ${egresoActual.apellido_nombre}.`);
+  await cargarTodo();
+});
+
+// =====================================================================
+// Excel: modelos e importación
+// =====================================================================
+$('btn-modelo').addEventListener('click', (ev) => { ev.stopPropagation(); $('menu-modelo').hidden = !$('menu-modelo').hidden; });
+document.addEventListener('click', () => { $('menu-modelo').hidden = true; });
+$('menu-modelo').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-modelo]');
+  if (!b) return;
+  $('menu-modelo').hidden = true;
+  try { await descargarModelo({ conNotas: b.dataset.modelo === '1', cohorte, obligaciones }); }
+  catch (e) { avisar(e.message, 'error'); }
+});
+
+let registrosImp = [];
+$('btn-importar').addEventListener('click', () => {
+  $('form-importar').reset();
+  $('imp-error').innerHTML = '';
+  $('imp-previa').innerHTML = '';
+  $('imp-guardar').disabled = true;
+  $('imp-guardar').textContent = 'Importar';
+  registrosImp = [];
+  $('dlg-importar').showModal();
+});
+
+$('imp-archivo').addEventListener('change', async () => {
+  const archivo = $('imp-archivo').files[0];
+  $('imp-error').innerHTML = '';
+  $('imp-previa').innerHTML = '<div class="cargando">Leyendo el archivo…</div>';
+  $('imp-guardar').disabled = true;
+  if (!archivo) { $('imp-previa').innerHTML = ''; return; }
+  try {
+    registrosImp = await leerArchivo(archivo, { obligaciones });
+    await cruzarConBase(registrosImp, { programaId: cohorte.programa_id });
+    const { html, validos } = tablaPrevia(registrosImp);
+    $('imp-previa').innerHTML = html;
+    $('imp-guardar').disabled = validos === 0;
+    $('imp-guardar').textContent = `Importar ${numero(validos)} estudiante(s)`;
+  } catch (e) {
+    $('imp-previa').innerHTML = '';
+    errorEn($('imp-error'), e);
+  }
+});
+
+$('form-importar').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const btn = $('imp-guardar');
+  btn.disabled = true;
+  const res = await importar(registrosImp, { cohorteId }, (n, total) => { btn.textContent = `Importando ${n} de ${total}…`; });
+  $('imp-previa').innerHTML = `<div class="aviso aviso-${res.fallos.length ? 'alerta' : 'ok'}">
+      Se importaron <strong>${numero(res.ok)}</strong> estudiante(s) y <strong>${numero(res.notas)}</strong> calificación(es).
+      ${res.fallos.length ? `<br>No se pudieron importar ${numero(res.fallos.length)}:<br>${res.fallos.map((f) => `Fila ${f.fila} (${esc(f.apellido)}): ${esc(f.error)}`).join('<br>')}` : ''}
+    </div>`;
+  btn.textContent = 'Listo';
   await cargarTodo();
 });
 

@@ -45,9 +45,11 @@ Los scripts se aplican **en orden numérico** y una sola vez cada uno.
 | 0011_datos_mrs | Datos de la MRS (sin datos personales) | No |
 | 0012_endurecer_seguridad | `search_path` fijo; las funciones de trigger no se pueden llamar desde el sitio | No |
 | 0013_permisos_usuarios_con_sesion | Permisos de tabla para el rol `authenticated` (RLS sigue filtrando) | **Sí** |
+| 0014_calificaciones_numericas | Notas numéricas: 6 a 10 = Aprobado, 0 a 5 = No aprobado (se guarda el texto original) | No |
 
 ## Reglas clave
 
+- **Calificaciones:** Aprobado / Desaprobado / Ausente o un número de 0 a 10 (6 a 10 aprueba). Una celda vacía es "sin nota"; cualquier otra palabra se guarda pero no cuenta como nota.
 - **Resultado vigente de una asignatura:** si tiene algún intento Aprobado, queda aprobada y no se pierde. Si no tiene ninguno, vale el último intento válido (Desaprobado o Ausente). Cualquier otra palabra se toma como "sin nota".
 - **Plazo:** 36 meses desde la fecha de inscripción o readmisión. La baja automática se aplica una sola vez por período, y solo a inscripciones vigentes de carrera completa en estado Activo o Readmitido.
 - **Egreso:** el sistema avisa "Cumple requisitos para egresar" y el egreso lo confirma una persona.

@@ -274,3 +274,13 @@ dialog { max-height: calc(100vh - 32px); }
 }
 
 .grilla td.otro-plan-fila { text-align: left; background: #fafafa; color: var(--texto-suave); font-size: .82rem; font-style: italic; }
+
+/* ---------- Importar Excel ---------- */
+.menu-excel { position: relative; }
+.menu-opciones { position: absolute; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid var(--borde); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 20; min-width: 200px; overflow: hidden; }
+.menu-opciones button { display: block; width: 100%; text-align: left; border: 0; background: #fff; padding: 10px 14px; font: inherit; cursor: pointer; }
+.menu-opciones button:hover { background: #f6f1ea; color: var(--bordo); }
+dialog.dlg-ancho { width: min(860px, calc(100vw - 32px)); }
+.tabla-previa { max-height: 50vh; overflow: auto; border: 1px solid var(--borde); border-radius: 8px; }
+.fila-error td { background: #fdf0f0; }
+input[type=file] { width: 100%; padding: 8px; border: 1px dashed #cfc8bd; border-radius: 8px; background: #fbf9f6; }
