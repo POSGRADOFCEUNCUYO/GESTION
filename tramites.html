@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202611302328">
+  <link rel="stylesheet" href="css/estilos.css?v=202611302351">
 </head>
 <body>
   <header class="encabezado">
@@ -42,12 +42,17 @@
           <h3>Banco de CV del jurado</h3>
           <div class="meta">CV guardados de los trámites de jurado. Descargarlos o eliminar los viejos.</div>
         </a>
+        <a class="tarjeta" href="comites.html">
+          <div class="tipo">Trabajo Final</div>
+          <h3>Comités académicos</h3>
+          <div class="meta">Miembros del Comité Académico de cada carrera: agregar, editar, ordenar o eliminar.</div>
+        </a>
       </div>
     </section>
   </main>
 
   <script type="module">
-    import { exigirSesion, prepararEncabezado } from './js/comun.js?v=202611302328';
+    import { exigirSesion, prepararEncabezado } from './js/comun.js?v=202611302351';
     await exigirSesion();
     prepararEncabezado();
   </script>

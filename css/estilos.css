@@ -461,3 +461,12 @@ button.resultado:first-child { border-top: 0; }
 .grupo-campos legend { font-size: var(--fs-sm); font-weight: 600; padding: 0 6px; }
 @media (max-width: 600px) { .tabla-jurado td:first-child, .tabla-jurado td:nth-child(2), .tabla-jurado td:nth-child(4) { width: auto; } }
 .sel-chico { width: auto; min-width: 160px; padding: 4px 8px; font-size: var(--fs-xs); margin: 0; }
+/* Comités académicos */
+.comite .seccion-titulo { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
+.lista-comite { margin: var(--space-1) 0 var(--space-2); padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); counter-reset: m; }
+.lista-comite li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: 10px 16px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.lista-comite li:first-child { border-top: 0; }
+.lista-comite li .miembro::before { counter-increment: m; content: counter(m) ". "; color: var(--text-muted); }
+.acciones-miembro { display: flex; gap: 12px; }
+.agregar-miembro { display: flex; gap: var(--space-1); align-items: center; flex: 1; }
+.agregar-miembro input { margin: 0; flex: 1; }
