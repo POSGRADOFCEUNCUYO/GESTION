@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Órdenes de pago · Gestión de Posgrado FCE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202611300251">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div>
+        <a class="volver" href="tramites.html">← Trámites</a>
+        <h1>Órdenes de pago</h1>
+        <div class="sub">Registro de órdenes generadas y borradores para terminar más tarde.</div>
+      </div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+    <div class="contadores" id="contadores"></div>
+  </header>
+
+  <main>
+    <div id="mensajes"></div>
+    <div class="barra">
+      <div class="fila-btn" style="flex-wrap:wrap">
+        <input type="search" id="buscar" placeholder="Buscar por beneficiario, posgrado o factura…" aria-label="Buscar" style="width:320px;max-width:100%">
+        <select id="filtro" aria-label="Filtrar por estado" style="width:auto">
+          <option value="">Todas</option>
+          <option value="borrador">Borradores</option>
+          <option value="generada">Generadas</option>
+        </select>
+      </div>
+      <a class="btn btn-primario" href="orden_pago.html">Nueva orden de pago</a>
+    </div>
+    <div class="tabla-contenedor" id="lista"><div class="cargando">Cargando…</div></div>
+  </main>
+
+  <script type="module" src="js/ordenes_pago.js?v=202611300251"></script>
+</body>
+</html>

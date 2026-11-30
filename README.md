@@ -24,7 +24,9 @@ css/estilos.css       Estilos
 js/config.js          URL y clave pública de Supabase
 js/comun.js           Sesión, formato de fechas (dd/mm/aaaa) y utilidades
 tramites.html         Trámites (acceso a Órdenes de pago)
+ordenes_pago.html     Registro de órdenes de pago (borradores y generadas)
 orden_pago.html       Orden de pago: nota de pago + factura en un PDF (se arma en el navegador)
+js/op_pdf.js          Armado del PDF de la orden (nota + factura)
 js/lector.js          Lectura de PDF/imágenes (texto y OCR) y validación de CUIT/CBU
 supabase/migrations/  Scripts SQL numerados, en el orden en que se aplican
 ```
@@ -52,6 +54,8 @@ Los scripts se aplican **en orden numérico** y una sola vez cada uno.
 | 0015_nota_de_equivalencia | Las equivalencias muestran la nota del módulo de origen | No |
 | 0016_buscador_estudiantes | Buscador general por apellido, nombre o documento (sin tildes) | No |
 | 0017_rendimiento | Cálculo de notas por módulo en una sola pasada (de ~1,8 s a ~15 ms) | No |
+| 0018_ordenes_pago | Registro de órdenes de pago (borradores y generadas) | No (permisos: sí) |
+| 0019_supabase_archivos_ordenes_pago | Espacio privado para guardar las facturas (solo administradores) | **Sí** (Storage) |
 
 ## Reglas clave
 

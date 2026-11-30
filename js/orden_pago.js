@@ -1,37 +1,45 @@
-import { exigirSesion, prepararEncabezado, esc } from './comun.js?v=202611300245';
-import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo, cargarScript } from './lector.js?v=202611300245';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202611300251';
+import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo } from './lector.js?v=202611300251';
+import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202611300251';
 
 await exigirSesion();
 prepararEncabezado();
 
 const $ = (id) => document.getElementById(id);
-const URL_PDFLIB = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const CARPETA = 'ordenes-pago';          // espacio privado de archivos (solo administradores)
 
-let archivoFactura = null;
+let ordenId = Number(new URLSearchParams(location.search).get('id')) || null;
+let orden = null;                        // registro guardado (si existe)
+let archivoFactura = null;               // File/Blob de la factura
+let facturaNueva = false;                // true si hay que subirla al guardar
 let urlVista = null;
-const leidos = new Set();   // campos completados automáticamente (se pueden pisar al leer otro archivo)
+let cambiosSinGuardar = false;
+const leidos = new Set();                // campos completados automáticamente
+
+const CAMPOS = ['f-fecha', 'f-archivo', 'f-nombre', 'f-cuit', 'f-posgrado', 'f-detalle', 'f-tipo', 'f-numero', 'f-importe', 'f-cbu', 'f-obs'];
 
 function avisar(texto, tipo = 'error') {
   $('mensajes').innerHTML = `<div class="aviso aviso-${tipo}">${esc(texto)}</div>`;
 }
 const hoyISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-$('f-fecha').value = hoyISO();
+const fechaHora = (ts) => ts ? new Date(ts).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 
-// Completa un campo con un dato leído, sin pisar lo que la persona escribió
+// ---------- Campos ----------
 function proponer(id, valor) {
   if (valor == null || valor === '') return false;
   const campo = $(id);
-  if (campo.value.trim() && !leidos.has(id)) return false;
+  if (campo.value.trim() && !leidos.has(id)) return false;   // no pisa lo que escribió la persona
   campo.value = valor;
   leidos.add(id);
   campo.dispatchEvent(new Event('input'));
   return true;
 }
-['f-nombre', 'f-cuit', 'f-posgrado', 'f-detalle', 'f-tipo', 'f-numero', 'f-importe', 'f-cbu', 'f-obs', 'f-archivo'].forEach((id) =>
-  $(id).addEventListener('input', (ev) => { if (ev.isTrusted) leidos.delete(id); }));
+CAMPOS.forEach((id) => $(id).addEventListener('input', (ev) => {
+  if (ev.isTrusted) leidos.delete(id);
+  cambiosSinGuardar = true;
+}));
+window.addEventListener('beforeunload', (ev) => { if (cambiosSinGuardar) { ev.preventDefault(); ev.returnValue = ''; } });
 
-// ---------- Validaciones visibles ----------
 function validar() {
   const cuit = $('f-cuit').value;
   $('v-cuit').innerHTML = !cuit.trim() ? '' : cuitValido(cuit)
@@ -44,14 +52,42 @@ function validar() {
 $('f-cuit').addEventListener('input', validar);
 $('f-cbu').addEventListener('input', validar);
 
-function nombreArchivoSugerido() {
-  const apellido = ($('f-nombre').value.trim().split(/\s+/)[0] ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
-  const nro = soloDigitos(($('f-numero').value.split('-').pop() ?? ''));
-  return apellido ? `OP ${apellido}${nro ? ` FAC${Number(nro)}` : ''}` : '';
-}
 ['f-nombre', 'f-numero'].forEach((id) => $(id).addEventListener('input', () => {
-  if (!$('f-archivo').value.trim() || leidos.has('f-archivo')) { $('f-archivo').value = nombreArchivoSugerido(); leidos.add('f-archivo'); }
+  if (!$('f-archivo').value.trim() || leidos.has('f-archivo')) {
+    $('f-archivo').value = nombreArchivoSugerido($('f-nombre').value, $('f-numero').value);
+    leidos.add('f-archivo');
+  }
 }));
+
+function datosFormulario() {
+  return {
+    fecha: $('f-fecha').value || hoyISO(),
+    nombre: $('f-nombre').value.trim(),
+    cuit: $('f-cuit').value.trim(),
+    posgrado: $('f-posgrado').value.trim(),
+    detalle: $('f-detalle').value.trim(),
+    tipo: $('f-tipo').value.trim() || 'FACTURA',
+    numero: $('f-numero').value.trim(),
+    importe: aNumero($('f-importe').value),
+    cbu: $('f-cbu').value.trim(),
+    obs: $('f-obs').value.trim(),
+    titulo: $('f-archivo').value.trim(),
+  };
+}
+
+function mostrarEstado() {
+  const st = $('estado-orden');
+  const falta = faltantesOrden(datosFormulario(), Boolean(archivoFactura));
+  if (!orden) {
+    st.innerHTML = '<span class="chip est-readmitido">Nueva</span> <span class="tenue">Todavía no se guardó</span>';
+    $('btn-guardar').textContent = 'Guardar borrador';
+    return;
+  }
+  st.innerHTML = orden.estado === 'generada'
+    ? `<span class="chip est-activo">Generada</span> <span class="tenue">el ${esc(fechaHora(orden.generada_en))}</span>`
+    : `<span class="chip est-abandono">Borrador</span> <span class="tenue">guardado el ${esc(fechaHora(orden.actualizado_en))}${falta.length ? ` · Falta: ${esc(falta.join(', '))}` : ' · Completo'}</span>`;
+  $('btn-guardar').textContent = orden.estado === 'generada' ? 'Guardar cambios' : 'Guardar borrador';
+}
 
 // ---------- Zonas para arrastrar archivos ----------
 function prepararZona(zonaId, inputId, alRecibir) {
@@ -72,6 +108,8 @@ function resumenLeido(nombreArchivo, lista, texto, metodo) {
 
 prepararZona('zona-factura', 'arch-factura', async ([archivo]) => {
   archivoFactura = archivo;
+  facturaNueva = true;
+  cambiosSinGuardar = true;
   $('estado-factura').innerHTML = '<div class="cargando" style="padding:4px 0">Leyendo…</div>';
   try {
     const { texto, metodo } = await leerTexto(archivo, (m) => { $('estado-factura').innerHTML = `<div class="cargando" style="padding:4px 0">${esc(m)}</div>`; });
@@ -88,10 +126,11 @@ prepararZona('zona-factura', 'arch-factura', async ([archivo]) => {
       ['Beneficiario', f.nombre], ['CUIT', f.cuit], ['Comprobante', f.tipo], ['Número', f.puntoVenta && f.numero ? `${f.puntoVenta}-${f.numero}` : null],
       ['Importe', f.importe != null ? `$${formatoImporte(f.importe)}` : null], ['Fecha de emisión', f.fechaEmision],
     ], texto, metodo);
-    validar();
   } catch (e) {
-    $('estado-factura').innerHTML = `<div class="alerta-campo">${esc(e.message)}</div><div class="ayuda">La factura igual se adjunta a la orden; completá los datos a mano.</div>`;
+    $('estado-factura').innerHTML = `<div><span class="nombre-archivo">${esc(archivo.name)}</span></div><div class="alerta-campo">${esc(e.message)}</div><div class="ayuda">La factura igual se adjunta a la orden; completá los datos a mano.</div>`;
   }
+  validar();
+  mostrarEstado();
 });
 
 prepararZona('zona-datos', 'arch-datos', async (archivos) => {
@@ -111,7 +150,6 @@ prepararZona('zona-datos', 'arch-datos', async (archivos) => {
       if (b.cuil && cuitNota && soloDigitos(b.cuil) !== cuitNota) {
         alertasDatos.push(`${archivo.name}: el CUIL/CUIT del archivo (${b.cuil}) no coincide con el CUIT de la nota (${formatoCuit(cuitNota)}). Revisá que el CBU sea del beneficiario.`);
       }
-      // Observaciones con el mismo formato que la nota modelo
       const lineas = [];
       if (b.cuenta) lineas.push(`Cuenta: ${b.cuenta}`);
       if (b.alias) lineas.push(`Alias: ${b.alias}`);
@@ -128,163 +166,72 @@ prepararZona('zona-datos', 'arch-datos', async (archivos) => {
     }
   }
   $('estado-datos').innerHTML = alertasDatos.map((t) => `<div class="aviso aviso-alerta">${esc(t)}</div>`).join('')
-    + bloques.join('<hr style="border:0;border-top:1px solid var(--border);margin:8px 0">');
+    + bloques.join('<hr style="border:0;border-top:1px solid var(--border);margin:8px 0">')
+    + '<div class="ayuda" style="margin-top:6px">Estos archivos no se guardan: solo los datos que pasaron a la nota.</div>';
   validar();
+  mostrarEstado();
 });
 
-// ---------- Armado del PDF ----------
-function formatoImporte(n) {
-  // Igual que la nota modelo: "$425000" (sin separador de miles); con centavos: "425000,50"
-  return Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ',');
-}
-function fechaLarga(iso) {
-  const [a, m, d] = iso.split('-').map(Number);
-  return `Mendoza ${d} de ${MESES[m - 1]} ${a}`;
-}
-// Helvetica estándar no tiene todos los caracteres: reemplaza los que no puede dibujar
-function seguro(fuente, texto) {
-  return [...String(texto ?? '')].map((c) => { try { fuente.encodeText(c); return c; } catch { return c === '\t' ? ' ' : '?'; } }).join('');
-}
-function partirTexto(fuente, texto, tam, ancho) {
-  const salida = [];
-  for (const parrafo of String(texto ?? '').split('\n').map((p) => seguro(fuente, p))) {
-    let linea = '';
-    for (const palabra of parrafo.split(/\s+/).filter(Boolean)) {
-      const prueba = linea ? `${linea} ${palabra}` : palabra;
-      if (fuente.widthOfTextAtSize(prueba, tam) <= ancho) { linea = prueba; continue; }
-      if (linea) salida.push(linea);
-      // palabra más ancha que la columna (ej.: un CBU): se corta
-      let resto = palabra;
-      while (fuente.widthOfTextAtSize(resto, tam) > ancho) {
-        let i = resto.length;
-        while (i > 1 && fuente.widthOfTextAtSize(resto.slice(0, i), tam) > ancho) i--;
-        salida.push(resto.slice(0, i)); resto = resto.slice(i);
-      }
-      linea = resto;
-    }
-    salida.push(linea);
-  }
-  return salida;
+// ---------- Guardar (borrador o generada) ----------
+function nombreSeguro(nombre) {
+  return String(nombre).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80);
 }
 
-function datosNota() {
-  const importe = aNumero($('f-importe').value);
-  return {
-    fecha: $('f-fecha').value || hoyISO(),
-    nombre: $('f-nombre').value.trim(),
-    cuit: formatoCuit($('f-cuit').value),
-    posgrado: $('f-posgrado').value.trim(),
-    detalle: $('f-detalle').value.trim(),
-    tipo: $('f-tipo').value.trim() || 'FACTURA',
-    numero: $('f-numero').value.trim(),
-    importe: importe != null ? `$${formatoImporte(importe)}` : $('f-importe').value.trim(),
-    cbu: $('f-cbu').value.trim(),
-    obs: $('f-obs').value.trim(),
+async function guardar(estado) {
+  const d = datosFormulario();
+  const fila = {
+    estado, fecha_nota: d.fecha, beneficiario: d.nombre || null, cuit: d.cuit ? formatoCuit(d.cuit) : null,
+    posgrado: d.posgrado || null, detalle: d.detalle || null, comprobante_tipo: d.tipo, comprobante_numero: d.numero || null,
+    importe: d.importe, cbu: d.cbu || null, observaciones: d.obs || null, nombre_archivo: d.titulo || null,
   };
-}
+  if (estado === 'generada') fila.generada_en = new Date().toISOString();
 
-async function armarNota(pdf, d) {
-  const { StandardFonts, rgb } = window.PDFLib;
-  const normal = await pdf.embedFont(StandardFonts.Helvetica);
-  const negrita = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const pag = pdf.addPage([595.28, 841.89]);   // A4
-  const alto = pag.getHeight();
-  const negro = rgb(0, 0, 0);
-  const T = (texto, x, yTop, { f = normal, tam = 12, alinear = 'izq', ancho = 0 } = {}) => {
-    const t = seguro(f, texto);
-    const w = f.widthOfTextAtSize(t, tam);
-    const xx = alinear === 'der' ? x - w : alinear === 'centro' ? x + (ancho - w) / 2 : x;
-    pag.drawText(t, { x: xx, y: alto - yTop - tam, size: tam, font: f, color: negro });
-  };
-
-  // Encabezado (igual que la nota modelo)
-  T(fechaLarga(d.fecha), 559, 58, { alinear: 'der' });
-  const dest = [['Sr.', normal], ['Presidente', normal], ['Asociación Cooperadora', normal], ['Facultad de Ciencias Económicas', normal],
-    ['Universidad Nacional de Cuyo', normal], ['Dr. Germán Dueñas', negrita], ['CC. Cont. Myriam Castro', negrita]];
-  dest.forEach(([t, f], i) => T(t, 36, 82 + i * 23, { f }));
-  T('REF.: HONORARIO', 386, 242, { f: negrita });
-
-  // Párrafo
-  const parrafo = `Me es grato dirigirme a Ud. A fin de solicitarle arbitre los medios para realizar el pago a la orden de ${d.nombre || '________'}, CUIT ${d.cuit || '________'} por los conceptos que se detallan a continuación:`;
-  let y = 288;
-  for (const l of partirTexto(normal, parrafo, 12, 435)) { T(l, 72, y); y += 15; }
-
-  // Tabla
-  const xs = [66, 199, 284, 391, 499];
-  const top = y + 8;
-  const filas = [top, top + 37, top + 149, top + 199, top + 213];
-  const linea = (x1, y1, x2, y2) => pag.drawLine({ start: { x: x1, y: alto - y1 }, end: { x: x2, y: alto - y2 }, thickness: 0.7, color: negro });
-  filas.forEach((fy) => linea(xs[0], fy, xs[4], fy));
-  // verticales: completas salvo en la fila CBU (columna 1 sola + resto unido)
-  [0, 4].forEach((i) => linea(xs[i], filas[0], xs[i], filas[4]));
-  [1].forEach((i) => linea(xs[i], filas[0], xs[i], filas[4]));
-  [2, 3].forEach((i) => { linea(xs[i], filas[0], xs[i], filas[2]); linea(xs[i], filas[3], xs[i], filas[4]); });
-
-  const enc = [['Posgrado/servicio', 'izq'], ['DETALLE', 'der'], ['COMPROBANTE', 'centro'], ['IMPORTE', 'centro']];
-  enc.forEach(([t, a], i) => {
-    const x = a === 'der' ? xs[i + 1] - 6 : xs[i] + 6;
-    T(t, x, filas[0] + 14, { f: negrita, tam: 11, alinear: a, ancho: xs[i + 1] - xs[i] - 12 });
-  });
-  // Fila principal
-  const cel = (i) => ({ x: xs[i] + 6, w: xs[i + 1] - xs[i] - 12 });
-  const lp = partirTexto(negrita, d.posgrado, 11, cel(0).w);
-  lp.forEach((l, k) => T(l, cel(0).x, filas[1] + 48 - (lp.length - 1) * 6 + k * 12, { f: negrita, tam: 11, alinear: 'centro', ancho: cel(0).w }));
-  partirTexto(normal, d.detalle, 11, cel(1).w).slice(0, 8).forEach((l, k) => T(l, cel(1).x, filas[1] + 14 + k * 13, { tam: 11 }));
-  T(d.tipo, xs[2] + 3, filas[1] + 4, { tam: 11 });
-  T(d.numero, cel(2).x, filas[1] + 28, { tam: 11, alinear: 'centro', ancho: cel(2).w });
-  T(d.importe, cel(3).x, filas[1] + 28, { tam: 11, alinear: 'centro', ancho: cel(3).w });
-  // Fila CBU y total
-  T('CBU/BANCO:', cel(0).x, filas[2] + 12, { f: negrita, tam: 11 });
-  partirTexto(normal, d.cbu, 11, cel(0).w).slice(0, 2).forEach((l, k) => T(l, cel(0).x, filas[2] + 25 + k * 12.5, { tam: 11 }));
-  T('TOTAL', cel(0).x, filas[3] + 2, { f: negrita, tam: 11 });
-  T(d.importe, cel(3).x, filas[3] + 2, { f: negrita, tam: 11, alinear: 'centro', ancho: cel(3).w });
-
-  // Observaciones
-  y = filas[4] + 22;
-  T('.Observaciones:', 36, y, { f: negrita });
-  y += 16;
-  for (const l of partirTexto(normal, d.obs, 12, 520).slice(0, 18)) { T(l, 36, y); y += 14.5; }
-}
-
-async function agregarFactura(pdf, archivo) {
-  const bytes = await archivo.arrayBuffer();
-  const esPdf = archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name);
-  if (esPdf) {
-    const origen = await window.PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
-    const paginas = await pdf.copyPages(origen, origen.getPageIndices());
-    paginas.forEach((p) => pdf.addPage(p));
-    return;
+  if (!ordenId) {
+    const { data, error } = await sb.from('ordenes_pago').insert(fila).select('*').single();
+    if (error) throw error;
+    orden = data;
+    ordenId = data.id;
+    history.replaceState(null, '', `orden_pago.html?id=${ordenId}`);
   }
-  // Imagen: se convierte a PNG con un lienzo y se pone en una hoja A4
-  const bmp = await createImageBitmap(archivo);
-  const lienzo = document.createElement('canvas');
-  lienzo.width = bmp.width; lienzo.height = bmp.height;
-  lienzo.getContext('2d').drawImage(bmp, 0, 0);
-  const png = await (await new Promise((ok) => lienzo.toBlob(ok, 'image/png'))).arrayBuffer();
-  const img = await pdf.embedPng(png);
-  const pag = pdf.addPage([595.28, 841.89]);
-  const escala = Math.min((595.28 - 40) / img.width, (841.89 - 40) / img.height);
-  const w = img.width * escala, h = img.height * escala;
-  pag.drawImage(img, { x: (595.28 - w) / 2, y: (841.89 - h) / 2, width: w, height: h });
+
+  // Factura: se sube solo si es nueva; si reemplaza a otra, se borra la anterior
+  if (archivoFactura && facturaNueva) {
+    const ruta = `orden-${ordenId}/${Date.now()}-${nombreSeguro(archivoFactura.name || 'factura')}`;
+    const { error: e1 } = await sb.storage.from(CARPETA).upload(ruta, archivoFactura, { contentType: archivoFactura.type || 'application/octet-stream' });
+    if (e1) throw new Error(`No se pudo guardar la factura: ${e1.message}`);
+    if (orden?.factura_ruta && orden.factura_ruta !== ruta) await sb.storage.from(CARPETA).remove([orden.factura_ruta]);
+    Object.assign(fila, { factura_ruta: ruta, factura_nombre: archivoFactura.name || 'factura', factura_tipo: archivoFactura.type || null });
+    facturaNueva = false;
+  }
+
+  const { data, error } = await sb.from('ordenes_pago').update(fila).eq('id', ordenId).select('*').single();
+  if (error) throw error;
+  orden = data;
+  cambiosSinGuardar = false;
+  mostrarEstado();
+  return orden;
 }
 
-async function armarOrden() {
-  await cargarScript(URL_PDFLIB);
-  const pdf = await window.PDFLib.PDFDocument.create();
-  pdf.setTitle($('f-archivo').value.trim() || 'Orden de pago');
-  await armarNota(pdf, datosNota());
-  if (archivoFactura) await agregarFactura(pdf, archivoFactura);
-  return new Blob([await pdf.save()], { type: 'application/pdf' });
-}
+$('btn-guardar').addEventListener('click', async () => {
+  const btn = $('btn-guardar');
+  btn.disabled = true;
+  try {
+    // Una orden ya generada sigue como generada; si no, queda como borrador
+    await guardar(orden?.estado === 'generada' ? 'generada' : 'borrador');
+    const falta = faltantesOrden(datosFormulario(), Boolean(archivoFactura));
+    avisar(orden.estado === 'generada' ? 'Cambios guardados.'
+      : falta.length ? `Borrador guardado. Falta: ${falta.join(', ')}. Podés terminarlo más tarde desde el listado de órdenes de pago.`
+        : 'Borrador guardado. Ya está completo: podés generar la orden.', 'ok');
+  } catch (e) {
+    avisar(e.message ?? String(e));
+  } finally {
+    btn.disabled = false;
+  }
+});
 
-function faltantes() {
-  const d = datosNota();
-  return [['beneficiario', d.nombre], ['CUIT', d.cuit], ['posgrado / servicio', d.posgrado], ['detalle', d.detalle],
-    ['número de comprobante', d.numero], ['importe', d.importe], ['CBU', d.cbu]].filter(([, v]) => !v).map(([k]) => k);
-}
-
+// ---------- Vista previa y generar ----------
 async function mostrarVista() {
-  const blob = await armarOrden();
+  const blob = await armarOrdenPdf(datosFormulario(), archivoFactura);
   if (urlVista) URL.revokeObjectURL(urlVista);
   urlVista = URL.createObjectURL(blob);
   $('vista').src = urlVista;
@@ -301,37 +248,61 @@ $('btn-previa').addEventListener('click', async () => {
 $('form-op').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   $('mensajes').innerHTML = '';
-  const falta = faltantes();
-  if (!archivoFactura) falta.push('la factura (paso 1)');
-  if (falta.length && !confirm(`Falta completar: ${falta.join(', ')}.\n¿Generar la orden de pago igual?`)) return;
+  const falta = faltantesOrden(datosFormulario(), Boolean(archivoFactura));
+  if (falta.length && !confirm(`Falta completar: ${falta.join(', ')}.\n\nSi te falta un dato, usá “Guardar borrador” y terminala más tarde.\n¿Generar la orden de pago igual?`)) return;
   const avisos = [];
   if ($('f-cuit').value.trim() && !cuitValido($('f-cuit').value)) avisos.push('el CUIT no es válido');
   const cbu = soloDigitos($('f-cbu').value);
   if (cbu && !cbuValido(cbu)) avisos.push('el CBU no es válido');
   if (avisos.length && !confirm(`Atención: ${avisos.join(' y ')}.\n¿Generar la orden de pago igual?`)) return;
+  const btn = $('btn-generar');
   try {
-    $('btn-generar').disabled = true;
+    btn.disabled = true;
     const blob = await mostrarVista();
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${($('f-archivo').value.trim() || nombreArchivoSugerido() || 'Orden de pago').replace(/[\\/:*?"<>|]/g, '')}.pdf`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    avisar(`Orden de pago generada: ${a.download}`, 'ok');
+    await guardar('generada');
+    const nombre = descargarBlob(blob, $('f-archivo').value.trim() || nombreArchivoSugerido($('f-nombre').value, $('f-numero').value));
+    avisar(`Orden de pago generada y registrada: ${nombre}`, 'ok');
   } catch (e) {
-    avisar(e.message);
+    avisar(e.message ?? String(e));
   } finally {
-    $('btn-generar').disabled = false;
+    btn.disabled = false;
   }
 });
 
 $('btn-limpiar').addEventListener('click', () => {
-  if (!confirm('¿Borrar los datos cargados y empezar otra orden de pago?')) return;
-  $('form-op').reset();
-  $('f-fecha').value = hoyISO();
-  $('f-tipo').value = 'FACTURA';
-  archivoFactura = null;
-  leidos.clear();
-  ['estado-factura', 'estado-datos', 'detalle-factura', 'v-cuit', 'v-cbu', 'mensajes'].forEach((id) => { $(id).innerHTML = ''; });
-  $('vista').hidden = true; $('vista-vacia').hidden = false;
+  if (cambiosSinGuardar && !confirm('Hay cambios sin guardar. ¿Empezar otra orden de pago igual?')) return;
+  cambiosSinGuardar = false;
+  location.assign('orden_pago.html');
 });
+
+// ---------- Abrir una orden guardada ----------
+async function abrirOrden(id) {
+  const { data, error } = await sb.from('ordenes_pago').select('*').eq('id', id).single();
+  if (error) { avisar('No se encontró la orden de pago.'); ordenId = null; return; }
+  orden = data;
+  const valores = {
+    'f-fecha': data.fecha_nota ?? hoyISO(), 'f-archivo': data.nombre_archivo, 'f-nombre': data.beneficiario, 'f-cuit': data.cuit,
+    'f-posgrado': data.posgrado, 'f-detalle': data.detalle, 'f-tipo': data.comprobante_tipo ?? 'FACTURA', 'f-numero': data.comprobante_numero,
+    'f-importe': data.importe != null ? formatoImporte(Number(data.importe)) : '', 'f-cbu': data.cbu, 'f-obs': data.observaciones,
+  };
+  for (const [idCampo, v] of Object.entries(valores)) $(idCampo).value = v ?? '';
+  if (data.factura_ruta) {
+    $('estado-factura').innerHTML = '<div class="cargando" style="padding:4px 0">Recuperando la factura guardada…</div>';
+    const { data: blob, error: e2 } = await sb.storage.from(CARPETA).download(data.factura_ruta);
+    if (e2) {
+      $('estado-factura').innerHTML = `<div class="alerta-campo">No se pudo recuperar la factura guardada (${esc(e2.message)}). Volvé a adjuntarla.</div>`;
+    } else {
+      archivoFactura = new File([blob], data.factura_nombre || 'factura', { type: data.factura_tipo || blob.type });
+      facturaNueva = false;
+      $('estado-factura').innerHTML = `<div><span class="nombre-archivo">${esc(data.factura_nombre || 'factura')}</span> <span class="leido">guardada</span></div>
+        <div class="ayuda">Si arrastrás otra factura, reemplaza a esta al guardar.</div>`;
+    }
+  }
+  cambiosSinGuardar = false;
+  validar();
+  mostrarEstado();
+}
+
+$('f-fecha').value = hoyISO();
+if (ordenId) await abrirOrden(ordenId);
+mostrarEstado();

@@ -8,15 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202611300245">
+  <link rel="stylesheet" href="css/estilos.css?v=202611300251">
 </head>
 <body>
   <header class="encabezado">
     <div class="encabezado-fila">
       <div>
-        <a class="volver" href="tramites.html">← Trámites</a>
+        <a class="volver" href="ordenes_pago.html">← Órdenes de pago</a>
         <h1>Orden de pago</h1>
-        <div class="sub">Nota de pago + factura en un solo PDF. Los archivos se leen en tu computadora: no se suben a ningún servidor.</div>
+        <div class="sub" id="estado-orden"></div>
+        <div class="sub">Nota de pago + factura en un solo PDF. La factura se guarda en el espacio privado del sistema (solo administradores).</div>
       </div>
       <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
     </div>
@@ -72,6 +73,7 @@
           <textarea id="f-obs" rows="5" maxlength="1000"></textarea>
           <div class="acciones">
             <button type="button" class="btn btn-secundario" id="btn-limpiar">Empezar otra</button>
+            <button type="button" class="btn btn-secundario" id="btn-guardar">Guardar borrador</button>
             <button type="button" class="btn btn-secundario" id="btn-previa">Vista previa</button>
             <button type="submit" class="btn btn-primario" id="btn-generar">Generar orden de pago (PDF)</button>
           </div>
@@ -85,6 +87,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/orden_pago.js?v=202611300245"></script>
+  <script type="module" src="js/orden_pago.js?v=202611300251"></script>
 </body>
 </html>

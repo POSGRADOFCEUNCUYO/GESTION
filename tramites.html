@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202611300245">
+  <link rel="stylesheet" href="css/estilos.css?v=202611300251">
 </head>
 <body>
   <header class="encabezado">
@@ -27,17 +27,17 @@
   <main>
     <section class="seccion" style="margin-top:0">
       <div class="tarjetas">
-        <a class="tarjeta" href="orden_pago.html">
+        <a class="tarjeta" href="ordenes_pago.html">
           <div class="tipo">Trámite</div>
           <h3>Órdenes de pago</h3>
-          <div class="meta">Arma la nota de pago a partir de la factura y genera un solo PDF: nota + factura.</div>
+          <div class="meta">Nota de pago + factura en un solo PDF. Registro de órdenes generadas y borradores para terminar más tarde.</div>
         </a>
       </div>
     </section>
   </main>
 
   <script type="module">
-    import { exigirSesion, prepararEncabezado } from './js/comun.js?v=202611300245';
+    import { exigirSesion, prepararEncabezado } from './js/comun.js?v=202611300251';
     await exigirSesion();
     prepararEncabezado();
   </script>
