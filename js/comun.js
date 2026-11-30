@@ -1,24 +1,26 @@
 // Funciones compartidas por todas las pantallas.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202611300218';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202611300224';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ---------- Sesión ----------
 
-// Exige sesión de administrador. Si no la hay, vuelve al login.
+// Exige sesión. La verificación de rol administrador corre EN PARALELO con la
+// carga de datos (ahorra un viaje a la base): si no es administrador, la base
+// igual no devuelve datos (RLS) y la pantalla vuelve al login.
 export async function exigirSesion() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) {
     location.replace('index.html');
     return new Promise(() => {}); // detiene la pantalla mientras redirige
   }
-  const { data: esAdmin, error } = await sb.rpc('es_admin');
-  if (error || !esAdmin) {
-    await sb.auth.signOut();
-    location.replace('index.html?sin_permiso=1');
-    return new Promise(() => {});
-  }
+  sb.rpc('es_admin').then(async ({ data: esAdmin, error }) => {
+    if (error || !esAdmin) {
+      await sb.auth.signOut();
+      location.replace('index.html?sin_permiso=1');
+    }
+  });
   return session;
 }
 

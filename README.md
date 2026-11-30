@@ -48,6 +48,7 @@ Los scripts se aplican **en orden numérico** y una sola vez cada uno.
 | 0014_calificaciones_numericas | Notas numéricas: 6 a 10 = Aprobado, 0 a 5 = No aprobado (se guarda el texto original) | No |
 | 0015_nota_de_equivalencia | Las equivalencias muestran la nota del módulo de origen | No |
 | 0016_buscador_estudiantes | Buscador general por apellido, nombre o documento (sin tildes) | No |
+| 0017_rendimiento | Cálculo de notas por módulo en una sola pasada (de ~1,8 s a ~15 ms) | No |
 
 ## Reglas clave
 
