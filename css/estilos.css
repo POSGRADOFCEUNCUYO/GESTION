@@ -329,3 +329,13 @@ dl.datos dd { margin: 0; word-break: break-word; }
 .fila-historica-perfil td { color: var(--texto-suave); }
 .fila-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
 @media (max-width: 800px) { .dos-columnas, .fila-3 { grid-template-columns: 1fr; } }
+
+/* ---------- Administración de programas ---------- */
+.acciones-programa { margin-top: 0; }
+.peligro-btn { color: var(--baja); }
+.dlg-cuerpo { padding: 22px 24px; }
+#dlg-obl .tabla-previa { max-height: 38vh; margin: 10px 0; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Los elementos ocultos se ocultan siempre, aunque tengan otra regla de display */
+[hidden] { display: none !important; }

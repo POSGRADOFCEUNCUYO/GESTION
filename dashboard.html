@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Dashboard · Gestión de Posgrado FCE</title>
-  <link rel="stylesheet" href="css/estilos.css?v=202611300128">
+  <link rel="stylesheet" href="css/estilos.css?v=202611300132">
 </head>
 <body>
   <header class="encabezado">
@@ -33,11 +33,14 @@
     </section>
 
     <section class="seccion">
-      <h2>Programas y cursos</h2>
+      <div class="barra" style="margin-top:0">
+        <h2>Programas y cursos</h2>
+        <button class="btn btn-primario" id="btn-nuevo-prog" type="button">+ Nuevo programa o curso</button>
+      </div>
       <div class="tarjetas" id="tarjetas"><div class="cargando">Cargando…</div></div>
     </section>
   </main>
 
-  <script type="module" src="js/dashboard.js?v=202611300128"></script>
+  <script type="module" src="js/dashboard.js?v=202611300132"></script>
 </body>
 </html>

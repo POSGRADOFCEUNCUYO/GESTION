@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Programa · Gestión de Posgrado FCE</title>
-  <link rel="stylesheet" href="css/estilos.css?v=202611300128">
+  <link rel="stylesheet" href="css/estilos.css?v=202611300132">
 </head>
 <body>
   <header class="encabezado">
@@ -23,12 +23,28 @@
   <main>
     <div id="mensajes"></div>
 
+    <div class="barra acciones-programa">
+      <span class="ayuda" id="datos-programa"></span>
+      <span>
+        <button class="btn btn-secundario" id="btn-editar-prog" type="button">✎ Editar programa</button>
+        <button class="btn btn-secundario peligro-btn" id="btn-eliminar-prog" type="button" hidden>Eliminar programa</button>
+      </span>
+    </div>
+
     <div class="barra">
       <h2 id="titulo-lista">Cohortes</h2>
       <button class="btn btn-primario" id="btn-nueva" type="button">+ Nueva cohorte</button>
     </div>
 
     <div class="tarjetas" id="lista"><div class="cargando">Cargando…</div></div>
+
+    <section class="seccion">
+      <div class="barra">
+        <h2>Planes de estudio</h2>
+        <button class="btn btn-secundario" id="btn-nuevo-plan" type="button">+ Nuevo plan</button>
+      </div>
+      <div class="tarjetas" id="planes"><div class="cargando">Cargando…</div></div>
+    </section>
   </main>
 
   <!-- Formulario crear / editar cohorte -->
@@ -70,6 +86,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/programa.js?v=202611300128"></script>
+  <script type="module" src="js/programa.js?v=202611300132"></script>
 </body>
 </html>

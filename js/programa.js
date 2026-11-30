@@ -1,4 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202611300128';
+import { abrirFormPrograma, eliminarPrograma, abrirFormPlan, eliminarPlan, abrirEditorObligaciones } from './admin_programas.js?v=202611300132';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202611300132';
 
 await exigirSesion();
 prepararEncabezado();
@@ -195,3 +196,79 @@ lista.addEventListener('click', async (ev) => {
 });
 
 await cargarCohortes();
+
+// =====================================================================
+// Programa: editar / eliminar
+// =====================================================================
+async function datosPrograma() {
+  const { data, error } = await sb.from('programas').select('*').eq('id', programaId).single();
+  if (error) throw error;
+  return data;
+}
+const progCompleto = await datosPrograma();
+document.getElementById('datos-programa').textContent =
+  `Plazo: ${progCompleto.plazo_meses} meses · Recuperatorios: ${progCompleto.max_recuperatorios ?? 'sin límite'}${progCompleto.activo ? '' : ' · INACTIVO'}`;
+document.getElementById('btn-eliminar-prog').hidden = prog.cantidad_cohortes > 0;
+document.getElementById('btn-editar-prog').addEventListener('click', async () => {
+  abrirFormPrograma(await datosPrograma(), () => location.reload());
+});
+document.getElementById('btn-eliminar-prog').addEventListener('click', async () => {
+  if (!confirm(`¿Eliminar "${prog.nombre}" con sus planes y módulos? Esta acción no se puede deshacer.`)) return;
+  try {
+    await eliminarPrograma(programaId);
+    location.replace('dashboard.html');
+  } catch (e) {
+    mensajes.innerHTML = `<div class="aviso aviso-error">${esc(e.message ?? e)}</div>`;
+  }
+});
+
+// =====================================================================
+// Planes de estudio
+// =====================================================================
+async function cargarPlanes() {
+  const cont = document.getElementById('planes');
+  const [{ data: pls, error }, { data: obl, error: e2 }, { data: cohs, error: e3 }] = await Promise.all([
+    sb.from('planes_estudio').select('*').eq('programa_id', programaId).order('nombre', { ascending: false }),
+    sb.from('obligaciones_curriculares').select('id, plan_id, es_calificable'),
+    sb.from('cohortes').select('id, plan_id').eq('programa_id', programaId),
+  ]);
+  if (error || e2 || e3) return mostrarError(cont, error ?? e2 ?? e3);
+  if (!pls.length) {
+    cont.innerHTML = '<div class="vacio">Todavía no hay planes. Creá uno con “+ Nuevo plan” y cargale sus módulos y asignaturas: sin plan no se pueden crear cohortes.</div>';
+    return;
+  }
+  cont.innerHTML = pls.map((p) => {
+    const nObl = obl.filter((o) => o.plan_id === p.id);
+    const nCoh = cohs.filter((c) => c.plan_id === p.id).length;
+    return `<div class="tarjeta tarjeta-cohorte">
+      <div class="tarjeta-enlace">
+        <div class="tipo">Plan de estudios${p.tiene_trabajo_final ? ' · con trabajo final' : ' · sin trabajo final'}</div>
+        <h3>${esc(p.nombre)}</h3>
+        <div class="meta">${numero(nObl.filter((o) => o.es_calificable).length)} columna(s) con nota · ${numero(nObl.length)} ítem(s) en total</div>
+        <div class="meta">${p.horas_totales ? `${numero(p.horas_totales)} hs · ` : ''}${numero(nCoh)} cohorte(s) lo usan${p.vigente_hasta ? ` · vigente hasta ${fecha(p.vigente_hasta)}` : ''}</div>
+      </div>
+      <div class="tarjeta-acciones">
+        <button type="button" class="btn-link" data-obl="${p.id}">Módulos y asignaturas</button>
+        <button type="button" class="btn-link" data-plan="${p.id}">Editar</button>
+        ${nCoh === 0 ? `<button type="button" class="btn-link peligro" data-del-plan="${p.id}">Eliminar</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  cont.onclick = async (ev) => {
+    const o = ev.target.closest('[data-obl]'), e = ev.target.closest('[data-plan]'), d = ev.target.closest('[data-del-plan]');
+    const plan = pls.find((x) => x.id === Number((o ?? e ?? d)?.dataset.obl ?? (o ?? e ?? d)?.dataset.plan ?? (o ?? e ?? d)?.dataset.delPlan));
+    if (o) abrirEditorObligaciones(plan, programaId, () => cargarPlanes());
+    if (e) abrirFormPlan(programaId, plan, () => location.reload());
+    if (d) {
+      if (!confirm(`¿Eliminar el ${plan.nombre} con sus módulos y asignaturas?`)) return;
+      try { await eliminarPlan(plan.id); location.reload(); }
+      catch (err) { mensajes.innerHTML = `<div class="aviso aviso-error">${esc(err.message ?? err)}</div>`; }
+    }
+  };
+}
+document.getElementById('btn-nuevo-plan').addEventListener('click', () => abrirFormPlan(programaId, null, () => location.reload()));
+if (!planes.length) {
+  document.getElementById('btn-nueva').disabled = true;
+  document.getElementById('btn-nueva').title = 'Primero creá un plan de estudios';
+}
+await cargarPlanes();

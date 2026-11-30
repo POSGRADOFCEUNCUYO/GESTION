@@ -1,4 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202611300128';
+import { abrirFormPrograma } from './admin_programas.js?v=202611300132';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202611300132';
 
 await exigirSesion();
 prepararEncabezado();
@@ -103,3 +104,6 @@ if (errVenc) {
       </tbody>
     </table>`;
 }
+
+document.getElementById('btn-nuevo-prog').addEventListener('click', () =>
+  abrirFormPrograma(null, (id) => location.assign(`programa.html?id=${encodeURIComponent(id)}`)));
