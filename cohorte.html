@@ -199,6 +199,54 @@
     </form>
   </dialog>
 
+  <!-- Trabajo final -->
+  <dialog id="dlg-tf" class="dlg-ancho">
+    <form id="form-tf" method="dialog" novalidate>
+      <h2>Trabajo final</h2>
+      <div class="sub-dlg" id="tf-sub"></div>
+      <div id="tf-error"></div>
+      <label for="tf-titulo">Título</label>
+      <input type="text" id="tf-titulo" maxlength="400">
+      <div class="fila-2">
+        <div><label for="tf-director">Director/a</label><input type="text" id="tf-director" maxlength="200"></div>
+        <div><label for="tf-codirector">Codirector/a</label><input type="text" id="tf-codirector" maxlength="200"></div>
+      </div>
+      <div class="fila-2">
+        <div>
+          <label for="tf-avance">Estado de avance</label>
+          <select id="tf-avance">
+            <option value="sin_iniciar">Sin iniciar</option><option value="en_elaboracion">En elaboración</option>
+            <option value="presentado">Presentado</option><option value="en_evaluacion">En evaluación</option>
+            <option value="finalizado">Finalizado</option>
+          </select>
+        </div>
+        <div><label for="tf-obs">Observaciones</label><input type="text" id="tf-obs" maxlength="1000"></div>
+      </div>
+
+      <h3 class="h3-dlg">Presentaciones y defensas</h3>
+      <div id="tf-instancias"></div>
+
+      <h3 class="h3-dlg">Nueva instancia (N.º <span id="tf-num">1</span>) <span class="ayuda">— opcional</span></h3>
+      <div class="fila-2">
+        <div><label for="tf-fpres">Fecha de presentación</label><input type="date" id="tf-fpres"></div>
+        <div><label for="tf-fdef">Fecha de defensa</label><input type="date" id="tf-fdef"></div>
+      </div>
+      <div class="fila-2">
+        <div><label for="tf-tribunal">Tribunal</label><input type="text" id="tf-tribunal" maxlength="400" placeholder="Nombres separados por coma"></div>
+        <div>
+          <label for="tf-nota">Nota (0 a 10)</label>
+          <input type="number" id="tf-nota" min="0" max="10" step="1">
+          <div class="ayuda"><strong id="tf-concepto"></strong></div>
+        </div>
+      </div>
+      <div class="ayuda">Escala: 0 a 5 No Aprobado · 6 Bueno · 7 Muy Bueno · 8 Distinguido · 9 Sobresaliente · 10 Sobresaliente con Mención de Honor. Aprueba con 6 o más. Si se desaprueba, se carga otra instancia.</div>
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cerrar</button>
+        <button type="submit" class="btn btn-primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Confirmar egreso -->
   <dialog id="dlg-egreso">
     <form id="form-egreso" method="dialog" novalidate>

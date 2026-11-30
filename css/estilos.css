@@ -284,3 +284,9 @@ dialog.dlg-ancho { width: min(860px, calc(100vw - 32px)); }
 .tabla-previa { max-height: 50vh; overflow: auto; border: 1px solid var(--borde); border-radius: 8px; }
 .fila-error td { background: #fdf0f0; }
 input[type=file] { width: 100%; padding: 8px; border: 1px dashed #cfc8bd; border-radius: 8px; background: #fbf9f6; }
+
+/* ---------- Nota numérica y trabajo final ---------- */
+.c-nota { font-weight: 800; font-size: 1.15rem; line-height: 1.1; }
+.col-tf { min-width: 130px; border-left: 3px solid var(--dorado) !important; }
+.celda-tf { border-left: 3px solid var(--dorado) !important; }
+input[type=number] { width: 100%; padding: 10px 12px; border: 1px solid #cfc8bd; border-radius: 8px; font: inherit; }

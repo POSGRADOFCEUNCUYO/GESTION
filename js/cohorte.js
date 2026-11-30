@@ -25,6 +25,48 @@ document.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('cl
 
 // ---------- Estado de la pantalla ----------
 let cohorte, obligaciones = [], micros = new Map(), inscripciones = [], celdas = new Map(), planesPrograma = [];
+let conTF = false, tfPorEstudiante = new Map(), tramos = [];
+
+// Trabajos finales del programa (uno por estudiante) con sus instancias
+async function cargarTF(programaId, escalaId) {
+  const [{ data: tfs, error: e1 }, { data: tr, error: e2 }] = await Promise.all([
+    sb.from('trabajos_finales').select('*').eq('programa_id', programaId),
+    escalaId ? sb.from('escala_tramos').select('*').eq('escala_id', escalaId).order('nota_min') : Promise.resolve({ data: [] }),
+  ]);
+  if (e1 || e2) throw e1 ?? e2;
+  tramos = tr;
+  let inst = [];
+  if (tfs.length) {
+    const r = await traerTodo((d, h) => sb.from('tf_instancias').select('*').in('trabajo_final_id', tfs.map((t) => t.id)).order('numero').range(d, h));
+    if (r.error) throw r.error;
+    inst = r.data;
+  }
+  tfPorEstudiante = new Map(tfs.map((t) => [t.estudiante_id, { ...t, instancias: inst.filter((x) => x.trabajo_final_id === t.id) }]));
+}
+const tramoDe = (nota) => tramos.find((t) => nota >= t.nota_min && nota <= t.nota_max);
+const conceptoDe = (nota) => tramoDe(nota)?.concepto ?? (nota >= 6 ? 'Aprobado' : 'No Aprobado');
+const apruebaTF = (nota) => tramoDe(nota)?.aprueba ?? nota >= 6;
+const AVANCE_TF = { sin_iniciar: 'Sin iniciar', en_elaboracion: 'En elaboración', presentado: 'Presentado', en_evaluacion: 'En evaluación', finalizado: 'Finalizado' };
+
+function celdaTF(i, editable) {
+  const tf = tfPorEstudiante.get(i.estudiante_id);
+  const notas = (tf?.instancias ?? []).filter((x) => x.nota != null);
+  const aprob = notas.find((x) => apruebaTF(x.nota));
+  const ultima = notas[notas.length - 1];
+  let clase = 'c-pendiente', html;
+  if (aprob) {
+    clase = 'c-aprobado';
+    html = `<div class="c-nota">${aprob.nota}</div><div class="c-via">${esc(conceptoDe(aprob.nota))}</div>${aprob.fecha_defensa ? `<div class="c-fecha">${fecha(aprob.fecha_defensa)}</div>` : ''}`;
+  } else if (ultima) {
+    clase = 'c-desaprobado';
+    html = `<div class="c-nota">${ultima.nota}</div><div class="c-via">No Aprobado</div>${notas.length > 1 ? `<span class="tag-recup">${notas.length} instancias</span>` : ''}`;
+  } else if (tf) {
+    html = `<div class="c-res">${esc(AVANCE_TF[tf.estado_avance] ?? tf.estado_avance)}</div>${tf.titulo ? `<div class="c-reg" title="${esc(tf.titulo)}">${esc(tf.titulo.slice(0, 30))}${tf.titulo.length > 30 ? '…' : ''}</div>` : ''}`;
+  } else {
+    html = '<div class="c-res">Sin cargar</div>';
+  }
+  return `<td class="celda celda-tf ${clase} ${editable ? 'editable' : ''}" ${editable ? `data-tf="${i.inscripcion_id}"` : ''}>${html}${editable ? '<div class="c-editar">✎ editar</div>' : ''}</td>`;
+}
 const expandidos = new Set();
 
 const ETQ_VIA = { cursado: 'Cursado', micromaestria: 'Reconocido', cambio_plan: 'Equivalencia', mixta: 'Varias vías' };
@@ -40,8 +82,8 @@ async function cargarTodo() {
     sb.from('micromaestrias').select('id, numero, nombre').eq('programa_id', c.programa_id),
     sb.from('v_resumen_inscripcion').select('*').eq('cohorte_id', cohorteId),
     traerTodo((d, h) => sb.from('v_estado_obligaciones').select('inscripcion_id, obligacion_id, estado, via, fecha, calificacion_texto, tipo_intento, nro_recuperatorio, cantidad_intentos, detalle_reconocimiento, fecha_regularidad, hijos_total, hijos_aprobados').eq('cohorte_id', cohorteId).order('inscripcion_id').order('obligacion_id').range(d, h)),
-    sb.from('planes_estudio').select('id, nombre, vigente_hasta, plan_sucesor_id').eq('programa_id', c.programa_id),
-    sb.from('programas').select('tipo, nombre, codigo').eq('id', c.programa_id).single(),
+    sb.from('planes_estudio').select('id, nombre, vigente_hasta, plan_sucesor_id, tiene_trabajo_final').eq('programa_id', c.programa_id),
+    sb.from('programas').select('tipo, nombre, codigo, escala_tf_id').eq('id', c.programa_id).single(),
   ]);
   const err = [r2, r3, r4, r5, r6, r7].find((r) => r.error)?.error;
   if (err) { mostrarError(grilla, err); return; }
@@ -53,6 +95,8 @@ async function cargarTodo() {
   planesPrograma = r6.data;
   const prog = r7.data;
   const esCurso = prog.tipo === 'curso';
+  conTF = planesPrograma.find((p) => p.id === c.plan_id)?.tiene_trabajo_final ?? false;
+  await cargarTF(c.programa_id, prog.escala_tf_id);
 
   document.title = `${c.nombre} · ${prog.codigo}`;
   $('titulo').textContent = prog.nombre;
@@ -123,20 +167,31 @@ function contenidoCelda(o, x, editable) {
   }
 
   let res;
+  const nota = notaNumerica(x.calificacion_texto);
   if (x.estado === 'aprobado' && x.via !== 'cursado') res = x.via === 'micromaestria' ? 'Reconocido' : 'Equivalencia';
   else if (x.estado === 'pendiente') res = 'Pendiente';
   else res = ESTADOS_NOTA[x.estado] ?? x.estado;
+  const conNumero = nota != null && (x.via === 'cursado' || x.estado !== 'aprobado');
 
   const recup = x.tipo_intento === 'recuperatorio' && (x.via === 'cursado' || x.estado !== 'aprobado')
     ? `<span class="tag-recup">Recup. ${numero(x.nro_recuperatorio)}</span>` : '';
   const detalle = x.estado === 'aprobado' && x.via !== 'cursado' && x.detalle_reconocimiento
     ? ` title="${esc(x.detalle_reconocimiento)}"` : '';
-  return `<div class="c-res"${detalle}>${esc(res)} ${recup}</div>
+  const cabeza = conNumero
+    ? `<div class="c-nota">${nota}</div><div class="c-via">${esc(res)} ${recup}</div>`
+    : `<div class="c-res"${detalle}>${esc(res)} ${recup}</div>`;
+  return `${cabeza}
     ${x.fecha ? `<div class="c-fecha">${fecha(x.fecha)}</div>` : ''}
     ${x.fecha_regularidad ? `<div class="c-reg">Reg. ${fecha(x.fecha_regularidad)}</div>` : ''}
     ${editable ? '<div class="c-editar">✎ editar</div>' : ''}`;
 }
-const ESTADOS_NOTA = { aprobado: 'Aprobado', desaprobado: 'Desaprobado', ausente: 'Ausente' };
+const ESTADOS_NOTA = { aprobado: 'Aprobado', desaprobado: 'No aprobado', ausente: 'Ausente' };
+// "8 (ocho)" -> 8 ; "Aprobado" -> null (misma regla que la base)
+function notaNumerica(t) {
+  const m = String(t ?? '').trim().match(/^(\d{1,2})(\s*\(.*\))?$/);
+  const n = m ? Number(m[1]) : null;
+  return n != null && n <= 10 ? n : null;
+}
 
 // ---------- Dibujo ----------
 function filasFiltradas() {
@@ -202,6 +257,7 @@ function dibujar() {
         ${i.tiene_trabajo_final ? `<div class="faltan">TF: ${i.tf_aprobado ? 'aprobado' : 'pendiente'}</div>` : ''}
       </td>
       ${celdasFila}
+      ${conTF ? celdaTF(i, !hist) : ''}
     </tr>`;
   }).join('');
 
@@ -212,8 +268,9 @@ function dibujar() {
         <th class="col-fija col-estado">Estado</th>
         <th class="col-plan">Plan de estudios</th>
         ${cols.map(encabezadoCol).join('')}
+        ${conTF ? '<th class="col-tf"><div class="th-cod">Trabajo final</div><div class="th-nom">Nota y concepto</div></th>' : ''}
       </tr></thead>
-      <tbody>${cuerpo || `<tr><td class="vacio" colspan="${cols.length + 3}">Ningún estudiante coincide con el filtro.</td></tr>`}</tbody>
+      <tbody>${cuerpo || `<tr><td class="vacio" colspan="${cols.length + 3 + (conTF ? 1 : 0)}">Ningún estudiante coincide con el filtro.</td></tr>`}</tbody>
     </table>`;
 }
 
@@ -235,7 +292,9 @@ grilla.addEventListener('click', (ev) => {
   const rea = ev.target.closest('[data-readmitir]');
   if (rea) { abrirReadmision(Number(rea.dataset.readmitir)); return; }
   const egr = ev.target.closest('[data-egreso]');
-  if (egr) { abrirEgreso(Number(egr.dataset.egreso)); }
+  if (egr) { abrirEgreso(Number(egr.dataset.egreso)); return; }
+  const tfc = ev.target.closest('[data-tf]');
+  if (tfc) abrirTF(Number(tfc.dataset.tf));
 });
 
 const insc = (id) => inscripciones.find((i) => i.inscripcion_id === id);
@@ -584,6 +643,95 @@ $('form-importar').addEventListener('submit', async (ev) => {
       ${res.fallos.length ? `<br>No se pudieron importar ${numero(res.fallos.length)}:<br>${res.fallos.map((f) => `Fila ${f.fila} (${esc(f.apellido)}): ${esc(f.error)}`).join('<br>')}` : ''}
     </div>`;
   btn.textContent = 'Listo';
+  await cargarTodo();
+});
+
+// =====================================================================
+// Trabajo final
+// =====================================================================
+let tfActual = null;
+
+function abrirTF(inscripcionId) {
+  const i = insc(inscripcionId);
+  const tf = tfPorEstudiante.get(i.estudiante_id);
+  tfActual = { i, tf };
+  $('form-tf').reset();
+  $('tf-error').innerHTML = '';
+  $('tf-sub').textContent = i.apellido_nombre;
+  $('tf-titulo').value = tf?.titulo ?? '';
+  $('tf-director').value = tf?.director ?? '';
+  $('tf-codirector').value = tf?.codirector ?? '';
+  $('tf-avance').value = tf?.estado_avance ?? 'sin_iniciar';
+  $('tf-obs').value = tf?.observaciones ?? '';
+  const inst = tf?.instancias ?? [];
+  $('tf-instancias').innerHTML = inst.length === 0
+    ? '<div class="ayuda">Todavía no hay presentaciones ni defensas cargadas.</div>'
+    : `<table class="tabla-mini"><thead><tr><th>N.º</th><th>Presentación</th><th>Defensa</th><th>Tribunal</th><th>Nota</th><th></th></tr></thead><tbody>
+        ${inst.map((x) => `<tr>
+          <td>${x.numero}</td><td>${fecha(x.fecha_presentacion)}</td><td>${fecha(x.fecha_defensa)}</td>
+          <td>${esc(x.tribunal ?? '')}</td>
+          <td>${x.nota == null ? '—' : `<strong>${x.nota}</strong> · ${esc(conceptoDe(x.nota))}`}</td>
+          <td><button type="button" class="btn-link peligro" data-borrar-inst="${x.id}">Eliminar</button></td></tr>`).join('')}
+      </tbody></table>`;
+  $('tf-num').textContent = String((inst.at(-1)?.numero ?? 0) + 1);
+  $('tf-concepto').textContent = '';
+  $('dlg-tf').showModal();
+}
+
+$('tf-nota').addEventListener('input', () => {
+  const v = $('tf-nota').value;
+  $('tf-concepto').textContent = v === '' ? '' : `${conceptoDe(Number(v))}${apruebaTF(Number(v)) ? ' (aprobado)' : ''}`;
+});
+
+async function guardarDatosTF() {
+  const { i, tf } = tfActual;
+  const datos = {
+    titulo: $('tf-titulo').value.trim() || null, director: $('tf-director').value.trim() || null,
+    codirector: $('tf-codirector').value.trim() || null, estado_avance: $('tf-avance').value,
+    observaciones: $('tf-obs').value.trim() || null,
+  };
+  if (tf) {
+    const { error } = await sb.from('trabajos_finales').update(datos).eq('id', tf.id);
+    if (error) throw error;
+    return tf.id;
+  }
+  const { data, error } = await sb.from('trabajos_finales')
+    .insert({ ...datos, estudiante_id: i.estudiante_id, programa_id: cohorte.programa_id }).select('id').single();
+  if (error) throw error;
+  return data.id;
+}
+
+$('form-tf').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try {
+    const tfId = await guardarDatosTF();
+    const nota = $('tf-nota').value;
+    const hayInstancia = $('tf-fpres').value || $('tf-fdef').value || $('tf-tribunal').value.trim() || nota !== '';
+    if (hayInstancia) {
+      if (nota !== '' && !(Number(nota) >= 0 && Number(nota) <= 10 && Number.isInteger(Number(nota)))) throw new Error('La nota debe ser un número entero de 0 a 10.');
+      if (nota !== '' && !$('tf-fdef').value) throw new Error('Para cargar la nota, completá la fecha de defensa (es la fecha de egreso).');
+      const { error } = await sb.from('tf_instancias').insert({
+        trabajo_final_id: tfId, numero: Number($('tf-num').textContent),
+        fecha_presentacion: $('tf-fpres').value || null, fecha_defensa: $('tf-fdef').value || null,
+        tribunal: $('tf-tribunal').value.trim() || null, nota: nota === '' ? null : Number(nota),
+      });
+      if (error) throw error;
+    }
+    $('dlg-tf').close();
+    avisar(`Trabajo final guardado: ${tfActual.i.apellido_nombre}.`);
+    await cargarTodo();
+  } catch (e) {
+    errorEn($('tf-error'), e);
+  }
+});
+
+$('tf-instancias').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-borrar-inst]');
+  if (!b || !confirm('¿Eliminar esta instancia? Queda registrado en la auditoría.')) return;
+  const { error } = await sb.from('tf_instancias').delete().eq('id', b.dataset.borrarInst);
+  if (error) return errorEn($('tf-error'), error);
+  $('dlg-tf').close();
+  avisar('Instancia eliminada.');
   await cargarTodo();
 });
 
