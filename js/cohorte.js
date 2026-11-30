@@ -157,7 +157,7 @@ function claseCelda(x) {
 
 function contenidoCelda(o, x, editable) {
   if (!x) return '<span class="tenue">Otro plan</span>';
-  if (x.estado === 'no_aplica') return '<span class="tenue">No aplica</span>';
+  if (x.estado === 'no_aplica') return `<span class="tenue">No aplica</span>${editable ? '<div class="c-editar">✎ editar</div>' : ''}`;
 
   if (o.tieneHijos) {
     const txt = x.estado === 'aprobado' ? 'Aprobado' : `${numero(x.hijos_aprobados)} de ${numero(x.hijos_total)}`;
@@ -231,7 +231,7 @@ function dibujar() {
       ? `<td class="otro-plan-fila" colspan="${cols.length}">Sigue el ${esc(planesPrograma.find((p) => p.id === i.plan_id)?.nombre ?? 'otro plan')}, distinto del plan de esta cohorte. Sus calificaciones se ven en <a href="estudiante.html?id=${encodeURIComponent(i.estudiante_id)}">su perfil</a>.</td>`
       : cols.map((o) => {
       const x = celdas.get(`${i.inscripcion_id}:${o.id}`);
-      const puedeEditar = editable && o.es_calificable && x && x.estado !== 'no_aplica';
+      const puedeEditar = editable && o.es_calificable && x;
       return `<td class="celda ${claseCelda(x)} ${o.esHijo && o.primero ? 'inicio-grupo' : ''} ${puedeEditar ? 'editable' : ''}"
         ${puedeEditar ? `data-nota="${i.inscripcion_id}:${o.id}"` : ''}>${contenidoCelda(o, x, puedeEditar)}</td>`;
     }).join('');
@@ -391,6 +391,8 @@ async function abrirNota(inscripcionId, obligacionId) {
   $('n-reg').value = x?.fecha_regularidad ?? '';
 
   $('n-estado').innerHTML = o.aviso_pendiente ? `<div class="aviso aviso-alerta">⚠ ${esc(o.aviso_pendiente)}</div>` : '';
+  $('n-optativa').innerHTML = '';
+  if (o.grupo_optativo) mostrarOptativa(i, o);
   if (x?.estado === 'aprobado' && x.via !== 'cursado') {
     $('n-estado').innerHTML += `<div class="aviso aviso-info">${esc(x.detalle_reconocimiento ?? 'Aprobada por reconocimiento')} · ${fecha(x.fecha)}</div>`;
   }
@@ -741,5 +743,37 @@ $('tf-instancias').addEventListener('click', async (ev) => {
   avisar('Instancia eliminada.');
   await cargarTodo();
 });
+
+// =====================================================================
+// Optativas: cuál eligió el estudiante
+// =====================================================================
+async function mostrarOptativa(i, o) {
+  const opciones = obligaciones.filter((x) => x.grupo_optativo === o.grupo_optativo);
+  const { data, error } = await sb.from('elecciones_optativas').select('obligacion_id')
+    .eq('estudiante_id', i.estudiante_id).eq('plan_id', i.plan_id).eq('grupo_optativo', o.grupo_optativo).maybeSingle();
+  if (error) return errorEn($('n-optativa'), error);
+  const elegida = opciones.find((x) => x.id === data?.obligacion_id);
+  const esta = elegida?.id === o.id;
+  $('n-optativa').innerHTML = `<div class="aviso aviso-info">
+      <strong>Optativa:</strong> se cursa una sola de estas opciones: ${opciones.map((x) => esc(x.nombre.replace(' (optativo)', ''))).join(' / ')}.<br>
+      ${elegida ? `Opción elegida: <strong>${esc(elegida.nombre.replace(' (optativo)', ''))}</strong>.`
+        : 'No hay una opción marcada: el sistema toma la que tenga aprobada y muestra la otra como “No aplica”.'}
+      <div class="fila-btn" style="margin-top:8px">
+        ${esta ? '' : '<button type="button" class="btn btn-secundario" data-elegir="1">Marcar esta como la elegida</button>'}
+        ${elegida ? '<button type="button" class="btn-link peligro" data-elegir="0">Quitar la elección</button>' : ''}
+      </div></div>`;
+  $('n-optativa').onclick = async (ev) => {
+    const b = ev.target.closest('[data-elegir]');
+    if (!b) return;
+    const q = b.dataset.elegir === '1'
+      ? sb.from('elecciones_optativas').upsert({ estudiante_id: i.estudiante_id, plan_id: i.plan_id, grupo_optativo: o.grupo_optativo, obligacion_id: o.id })
+      : sb.from('elecciones_optativas').delete().eq('estudiante_id', i.estudiante_id).eq('plan_id', i.plan_id).eq('grupo_optativo', o.grupo_optativo);
+    const { error: e } = await q;
+    if (e) return errorEn($('n-error'), e);
+    $('dlg-nota').close();
+    avisar(b.dataset.elegir === '1' ? `Optativa elegida: ${o.nombre.replace(' (optativo)', '')}.` : 'Se quitó la elección de optativa.');
+    await cargarTodo();
+  };
+}
 
 await cargarTodo();
