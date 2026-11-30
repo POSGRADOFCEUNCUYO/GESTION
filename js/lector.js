@@ -26,7 +26,7 @@ export function cargarScript(url) {
   return cargados[url];
 }
 
-async function pdfjs() {
+export async function pdfjs() {
   await cargarScript(CDN.pdfjs);
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfjsWorker;
   return window.pdfjsLib;
