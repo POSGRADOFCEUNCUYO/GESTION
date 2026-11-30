@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300104';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia } from './importar.js?v=202611300104';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202611300108';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia } from './importar.js?v=202611300108';
 
 await exigirSesion();
 prepararEncabezado();
@@ -81,7 +81,7 @@ async function cargarTodo() {
     sb.from('obligaciones_curriculares').select('id, padre_id, codigo, nombre, tipo, orden, es_calificable, grupo_optativo, micromaestria_id, aviso_pendiente').eq('plan_id', c.plan_id).order('orden').order('codigo'),
     sb.from('micromaestrias').select('id, numero, nombre').eq('programa_id', c.programa_id),
     sb.from('v_resumen_inscripcion').select('*').eq('cohorte_id', cohorteId),
-    traerTodo((d, h) => sb.from('v_estado_obligaciones').select('inscripcion_id, obligacion_id, estado, via, fecha, calificacion_texto, tipo_intento, nro_recuperatorio, cantidad_intentos, detalle_reconocimiento, fecha_regularidad, hijos_total, hijos_aprobados').eq('cohorte_id', cohorteId).order('inscripcion_id').order('obligacion_id').range(d, h)),
+    traerTodo((d, h) => sb.from('v_estado_obligaciones').select('inscripcion_id, obligacion_id, estado, via, fecha, calificacion_texto, tipo_intento, nro_recuperatorio, cantidad_intentos, detalle_reconocimiento, fecha_regularidad, hijos_total, hijos_aprobados, calificacion_equivalencia, origen_equivalencia').eq('cohorte_id', cohorteId).order('inscripcion_id').order('obligacion_id').range(d, h)),
     sb.from('planes_estudio').select('id, nombre, vigente_hasta, plan_sucesor_id, tiene_trabajo_final').eq('programa_id', c.programa_id),
     sb.from('programas').select('tipo, nombre, codigo, escala_tf_id').eq('id', c.programa_id).single(),
   ]);
@@ -171,6 +171,14 @@ function contenidoCelda(o, x, editable) {
   if (x.estado === 'aprobado' && x.via !== 'cursado') res = x.via === 'micromaestria' ? 'Reconocido' : 'Equivalencia';
   else if (x.estado === 'pendiente') res = 'Pendiente';
   else res = ESTADOS_NOTA[x.estado] ?? x.estado;
+  const notaEq = x.via === 'cambio_plan' ? notaNumerica(x.calificacion_equivalencia) : null;
+  if (notaEq != null) {
+    return `<div class="c-nota" title="${esc(x.detalle_reconocimiento ?? '')}">${notaEq}</div>
+      <div class="c-via">Equivalencia</div>
+      <div class="c-reg">de ${esc(x.origen_equivalencia ?? '')}</div>
+      ${x.fecha_regularidad ? `<div class="c-reg">Reg. ${fecha(x.fecha_regularidad)}</div>` : ''}
+      ${editable ? '<div class="c-editar">✎ editar</div>' : ''}`;
+  }
   const conNumero = nota != null && (x.via === 'cursado' || x.estado !== 'aprobado');
 
   const recup = x.tipo_intento === 'recuperatorio' && (x.via === 'cursado' || x.estado !== 'aprobado')
@@ -394,7 +402,7 @@ async function abrirNota(inscripcionId, obligacionId) {
   $('n-optativa').innerHTML = '';
   if (o.grupo_optativo) mostrarOptativa(i, o);
   if (x?.estado === 'aprobado' && x.via !== 'cursado') {
-    $('n-estado').innerHTML += `<div class="aviso aviso-info">${esc(x.detalle_reconocimiento ?? 'Aprobada por reconocimiento')} · ${fecha(x.fecha)}</div>`;
+    $('n-estado').innerHTML += `<div class="aviso aviso-info">${esc(x.detalle_reconocimiento ?? 'Aprobada por reconocimiento')} · ${fecha(x.fecha)}${x.calificacion_equivalencia ? `<br>Nota de origen: <strong>${esc(x.calificacion_equivalencia)}</strong> en ${esc(x.origen_equivalencia ?? '')}` : ''}</div>`;
   }
 
   const { data: intentos, error } = await sb.from('intentos_examen')
