@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612010142">
+  <link rel="stylesheet" href="css/estilos.css?v=202612010220">
 </head>
 <body>
   <header class="encabezado">
@@ -32,6 +32,11 @@
           <h3>Órdenes de pago</h3>
           <div class="meta">Nota de pago + factura en un solo PDF. Registro de órdenes generadas y borradores para terminar más tarde.</div>
         </a>
+        <a class="tarjeta" href="tramites_proyecto.html">
+          <div class="tipo">Trabajo Final · Maestrías</div>
+          <h3>Aprobación de proyecto y director/a</h3>
+          <div class="meta">Nota al Secretario (Word), acta del Comité (uno o varios estudiantes) y expediente completo en PDF para SUDOCU. Registro con borradores.</div>
+        </a>
         <a class="tarjeta" href="tramites_jurado.html">
           <div class="tipo">Trabajo Final · Maestrías y Especialización</div>
           <h3>Designación de jurado</h3>
@@ -52,7 +57,7 @@
   </main>
 
   <script type="module">
-    import { exigirSesion, prepararEncabezado } from './js/comun.js?v=202612010142';
+    import { exigirSesion, prepararEncabezado } from './js/comun.js?v=202612010220';
     await exigirSesion();
     prepararEncabezado();
   </script>

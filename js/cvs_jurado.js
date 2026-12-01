@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010142';
-import { dniConPuntos } from './tf_docs.js?v=202612010142';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010220';
+import { dniConPuntos } from './tf_docs.js?v=202612010220';
 
 await exigirSesion();
 prepararEncabezado();
@@ -27,7 +27,7 @@ const anios = (ts) => (Date.now() - new Date(ts).getTime()) / (365.25 * 24 * 360
 
 async function cargar() {
   const { data, error } = await sb.from('cvs_jurado')
-    .select('*, tramite:tramites_jurado(id, estudiante_nombre), programa:programas(codigo)')
+    .select('*, tramite:tramites_jurado(id, estudiante_nombre), tramite_proyecto:tramites_proyecto(id, estudiante_nombre), programa:programas(codigo)')
     .order('persona').order('creado_en', { ascending: false });
   if (error) return mostrarError($('lista'), error);
   cvs = data;
@@ -61,7 +61,7 @@ function dibujar() {
       <td class="doc" style="word-break:break-all">${esc(c.archivo_nombre ?? '')}</td>
       <td>${fecha(c.creado_en.slice(0, 10))}</td>
       <td class="${anios(c.creado_en) >= 3 ? 'urgente' : ''}">${esc(antiguedad(c.creado_en))}</td>
-      <td class="doc">${c.tramite ? `<a href="tramite_jurado.html?id=${c.tramite.id}">${esc(c.tramite.estudiante_nombre ?? `N.º ${c.tramite.id}`)}</a>` : '—'}${c.programa ? ` · ${esc(c.programa.codigo)}` : ''}</td>
+      <td class="doc">${c.tramite ? `<a href="tramite_jurado.html?id=${c.tramite.id}">Jurado · ${esc(c.tramite.estudiante_nombre ?? `N.º ${c.tramite.id}`)}</a>` : c.tramite_proyecto ? `<a href="tramite_proyecto.html?id=${c.tramite_proyecto.id}">Proyecto · ${esc(c.tramite_proyecto.estudiante_nombre ?? `N.º ${c.tramite_proyecto.id}`)}</a>` : '—'}${c.programa ? ` · ${esc(c.programa.codigo)}` : ''}</td>
       <td style="white-space:nowrap">
         <button type="button" class="btn-link" data-bajar="${c.id}">Descargar</button>
         <button type="button" class="btn-link peligro" data-borrar="${c.id}" style="margin-left:10px">Eliminar</button>

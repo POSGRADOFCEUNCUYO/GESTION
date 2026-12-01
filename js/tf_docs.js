@@ -6,11 +6,11 @@
 // Textos tomados de los trámites modelo de cada tipo de carrera (nota de
 // elevación y acta del Comité): maestría (MAGNAGRO) y especialización (Esp. en Costos).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202612010142';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612010142';
+import { cargarScript } from './lector.js?v=202612010220';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612010220';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
-const LOGO = 'img/logo_posgrado.jpg';
+export const LOGO = 'img/logo_posgrado.jpg';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 export const SECRETARIO = 'Dr. Carlos Diego Martínez Cinca';
@@ -158,10 +158,10 @@ export function textoActa(t) {
 }
 
 // ---------- Nota de elevación en Word (.docx) ----------
-const xml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const run = (texto, { b = false, i = false } = {}) =>
+export const xml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const run = (texto, { b = false, i = false } = {}) =>
   `<w:r><w:rPr>${b ? '<w:b/>' : ''}${i ? '<w:i/>' : ''}</w:rPr><w:t xml:space="preserve">${xml(texto)}</w:t></w:r>`;
-const par = (runs, { alinear = 'left', antes = 0, despues = 160, sangria = 0 } = {}) =>
+export const par = (runs, { alinear = 'left', antes = 0, despues = 160, sangria = 0 } = {}) =>
   `<w:p><w:pPr><w:spacing w:before="${antes}" w:after="${despues}"/>${sangria ? `<w:ind w:left="${sangria}"/>` : ''}<w:jc w:val="${alinear}"/></w:pPr>${Array.isArray(runs) ? runs.join('') : runs}</w:p>`;
 
 function cuerpoNotaEsp(t) {
@@ -206,9 +206,15 @@ export async function armarNotaDocx(t) {
     ...n.firma.map((l) => par(run(l), { alinear: 'center', despues: 0 })),
   ].join('');
 
+  return docxDesdeCuerpo(cuerpo, { fuente: esp ? 'Times New Roman' : 'Calibri' });
+}
+
+// Arma el .docx (A4, logo de Posgrado en el encabezado, pie institucional opcional)
+export async function docxDesdeCuerpo(cuerpo, { fuente = 'Calibri', pie = null } = {}) {
+  await cargarScript(URL_JSZIP);
   const documento = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<w:body>${cuerpo}<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1800" w:right="1417" w:bottom="1417" w:left="1417" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+<w:body>${cuerpo}<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/>${pie ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ''}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1800" w:right="1417" w:bottom="1417" w:left="1417" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
 
   // Logo: 11 cm de ancho (proporción del archivo 1109 × 135)
   const cx = 3960000, cy = Math.round(cx * 135 / 1109);
@@ -219,31 +225,35 @@ export async function armarNotaDocx(t) {
 <pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:hdr>`;
 
   const estilos = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr>${esp ? '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman"/>' : '<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/>'}<w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="es-AR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${fuente}" w:hAnsi="${fuente}" w:cs="${fuente}" w:eastAsia="${fuente}"/><w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="es-AR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
 
   const zip = new window.JSZip();
   zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/>
-<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`);
+<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>${pie ? '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : ''}</Types>`);
   zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
   zip.file('word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${pie ? '<Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' : ''}</Relationships>`);
   zip.file('word/_rels/header1.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.jpg"/></Relationships>`);
   zip.file('word/document.xml', documento);
   zip.file('word/header1.xml', encabezado);
   zip.file('word/styles.xml', estilos);
+  if (pie) {
+    zip.file('word/footer1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="6" w:space="1" w:color="000000"/></w:pBdr><w:spacing w:after="0"/></w:pPr></w:p>${pie.map((l) => `<w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:t xml:space="preserve">${xml(l)}</w:t></w:r></w:p>`).join('')}</w:ftr>`);
+  }
   zip.file('word/media/logo.jpg', await (await fetch(LOGO)).arrayBuffer());
   return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
 }
 
 // ---------- Acta del Comité Académico (PDF) ----------
 // Helvetica solo admite el juego de caracteres occidental: se cambia lo que no entra.
-const seguro = (s) => String(s ?? '').normalize('NFC').replace(/[^\x20-\x7E\xA0-\xFF“”‘’–—…•]/g, '?');
+export const seguro = (s) => String(s ?? '').normalize('NFC').replace(/[^\x20-\x7E\xA0-\xFF“”‘’–—…•]/g, '?');
 
-function partir(fuente, texto, tam, ancho) {
+export function partir(fuente, texto, tam, ancho) {
   const lineas = [];
   for (const parrafo of seguro(texto).split('\n')) {
     let actual = '';
@@ -257,7 +267,7 @@ function partir(fuente, texto, tam, ancho) {
 }
 
 // Dibuja líneas justificadas (la última del párrafo queda alineada a la izquierda)
-function justificado(pag, fuente, lineas, x, y, tam, ancho, interlinea) {
+export function justificado(pag, fuente, lineas, x, y, tam, ancho, interlinea) {
   lineas.forEach((l, i) => {
     const palabras = l.split(' ');
     const ultima = i === lineas.length - 1;
