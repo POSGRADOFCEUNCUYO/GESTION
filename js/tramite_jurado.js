@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612010025';
-import { leerTexto, soloDigitos } from './lector.js?v=202612010025';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612010045';
+import { leerTexto, soloDigitos } from './lector.js?v=202612010045';
 import {
   ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta,
-} from './tf_docs.js?v=202612010025';
+} from './tf_docs.js?v=202612010045';
 
 await exigirSesion();
 prepararEncabezado();
@@ -28,10 +28,11 @@ function avisar(texto, tipo = 'error') { $('mensajes').innerHTML = `<div class="
 
 // ---------- Jurado (5 renglones) ----------
 $('t-jurado').innerHTML = ROLES_JURADO.map((rol, i) => `<tr>
-  <td><select id="j-rol-${i}">${['Titular', 'Titular externo', 'Suplente', 'Suplente externo'].map((r) => `<option ${r === rol ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
+  <td><select id="j-rol-${i}">${['Titular', 'Titular externo', 'Suplente', 'Suplente externo'].map((r) => `<option value="${r}" ${r === rol ? 'selected' : ''}>${r.replace('externo', 'ext.')}</option>`).join('')}</select></td>
   <td><input type="text" id="j-tit-${i}" maxlength="15" placeholder="Mgter."></td>
   <td><input type="text" id="j-nom-${i}" maxlength="120" placeholder="Apellido, Nombre"></td>
-  <td><input type="text" id="j-dni-${i}" maxlength="15" placeholder="DNI"></td></tr>`).join('');
+  <td><input type="text" id="j-dni-${i}" maxlength="15" placeholder="DNI"></td>
+  <td class="celda-cv" id="j-cv-${i}"></td></tr>`).join('');
 
 const CAMPOS = ['t-programa', 't-director-dni', 't-codirector-dni', 't-nombre', 't-dni', 't-tratamiento', 't-cohorte', 't-titulo', 't-dir-cargo', 't-director', 't-codir-cargo',
   't-codirector', 't-fecha-acta', 't-hora-inicio', 't-hora-fin', 't-comite', 't-resolucion', 't-fecha-nota', 't-coord-cargo', 't-coordinador',
@@ -334,7 +335,7 @@ function dibujarDocumentos() {
         <input type="file" accept=".pdf,image/*" ${d.varios ? 'multiple' : ''} data-input="${d.clave}">
         <strong>${lista.length ? 'Agregar otro' : 'Arrastrá el archivo acá o hacé clic'}</strong><span class="ayuda">${esc(d.ayuda)}</span></label>` : ''}
       <div class="ayuda" data-estado="${d.clave}"></div>
-      ${d.clave === 'cvs' ? '<div class="ayuda">Los CV se conservan en el <a href="cvs_jurado.html" target="_blank">banco de CV del jurado</a> (el resto de los documentos se borra al finalizar).</div><div id="cv-sugeridos"></div>' : ''}
+      ${d.clave === 'cvs' ? '<div class="ayuda">También podés subirlos o usar los guardados al lado de cada jurado (paso 3). Se unen en el orden del jurado y se conservan en el <a href="cvs_jurado.html" target="_blank">banco de CV</a>.</div>' : ''}
     </div>`;
   }).join('');
   mostrarFaltan();
@@ -360,31 +361,66 @@ function asignarJurado(a) {
   a.jurado = porNombre?.i ?? jur.find((j) => !usados.has(j.i))?.i ?? null;
 }
 let esperaCv = null;
+// CV guardados en el banco, por DNI (el más nuevo de cada persona)
+let bancoPorDni = new Map();
 async function sugerirCvs() {
-  const caja = $('cv-sugeridos'); if (!caja) return;
-  const conCv = new Set(archivos.cvs.map((x) => x.jurado));
-  const sin = juradoActual().filter((j) => j.dni && !conCv.has(j.i));
-  const dniDir = soloDigitos($('t-director-dni').value);
-  if (clavesActuales().has('cv_director') && dniDir && !archivos.cv_director.length) sin.push({ i: 'director', dni: dniDir, nombre: $('t-director').value });
-  if (!sin.length) { caja.innerHTML = ''; return; }
-  const { data } = await sb.from('cvs_jurado').select('id, persona, titulo, dni, archivo_ruta, archivo_nombre, archivo_tipo, creado_en')
-    .in('dni', sin.map((j) => j.dni)).order('creado_en', { ascending: false });
-  if (!data?.length) { caja.innerHTML = ''; return; }
-  caja.innerHTML = `<div class="aviso aviso-alerta" style="margin-top:8px"><strong>Hay CV guardados de personas de este trámite:</strong>
-    ${data.map((c) => { const j = sin.find((x) => x.dni === c.dni); return `<div class="archivo-fila">${esc(c.persona)} · DNI ${esc(c.dni)} · guardado el ${esc(fechaHora(c.creado_en).slice(0, 10))}
-      ${j.i === 'director' ? '(director/a) ' : ''}<button type="button" class="btn-link" data-usarcv="${c.id}:${j.i}">Usar este CV</button></div>`; }).join('')}</div>`;
-  caja.onclick = (ev) => {
-    const b = ev.target.closest('[data-usarcv]'); if (!b) return;
-    const [idTxt, iTxt] = b.dataset.usarcv.split(':');
-    const c = data.find((x) => x.id === Number(idTxt));
-    const item = { nombre: c.archivo_nombre || 'CV', tipo: c.archivo_tipo, ruta: c.archivo_ruta, banco: c.id };
-    if (iTxt === 'director') archivos.cv_director = [item];
-    else archivos.cvs.push({ ...item, jurado: Number(iTxt) });
-    cambiosSinGuardar = true;
-    dibujarDocumentos();
-  };
+  const dnis = [...juradoActual().map((j) => j.dni), soloDigitos($('t-director-dni').value)].filter(Boolean);
+  if (dnis.length) {
+    const { data } = await sb.from('cvs_jurado').select('id, persona, dni, archivo_ruta, archivo_nombre, archivo_tipo, creado_en')
+      .in('dni', [...new Set(dnis)]).order('creado_en', { ascending: false });
+    bancoPorDni = new Map();
+    for (const c of data ?? []) if (!bancoPorDni.has(c.dni)) bancoPorDni.set(c.dni, c);
+  } else bancoPorDni = new Map();
+  dibujarCeldasCv();
 }
-[...ROLES_JURADO.flatMap((_, i) => [`j-nom-${i}`, `j-dni-${i}`]), 't-director-dni'].forEach((id) => $(id).addEventListener('input', () => {
+
+// Celda "CV" al lado de cada jurado (y del director/a en la Especialización)
+function celdaCv(quien, dni, actual) {
+  if (actual) {
+    return `<span class="cv-ok" title="${esc(actual.nombre)}">✓ ${esc(actual.banco ? 'del banco' : actual.ruta ? 'guardado' : 'subido')}</span>
+      <button type="button" class="btn-link peligro" data-cvquitar="${quien}">Quitar</button>`;
+  }
+  const b = dni && bancoPorDni.get(dni);
+  return `${b ? `<button type="button" class="btn-link" data-cvbanco="${quien}" title="${esc(b.archivo_nombre ?? '')}">Usar el guardado (${esc(fechaHora(b.creado_en).slice(0, 10))})</button><br>` : ''}
+    <label class="btn-link cv-subir">Subir CV<input type="file" accept=".pdf,image/*" data-cvsubir="${quien}" hidden></label>`;
+}
+function dibujarCeldasCv() {
+  juradoActual().forEach((j) => {
+    $(`j-cv-${j.i}`).innerHTML = j.nombre ? celdaCv(j.i, j.dni, archivos.cvs.find((a) => a.jurado === j.i)) : '<span class="tenue">—</span>';
+  });
+  const esp = clavesActuales().has('cv_director');
+  $('caja-cv-director').hidden = !esp;
+  if (esp) $('dir-cv').innerHTML = $('t-director').value.trim() ? celdaCv('director', soloDigitos($('t-director-dni').value), archivos.cv_director[0]) : '<span class="tenue">Cargá el director/a</span>';
+}
+function quitarCv(quien) {
+  const lista = quien === 'director' ? archivos.cv_director : archivos.cvs;
+  const k = quien === 'director' ? 0 : lista.findIndex((a) => a.jurado === Number(quien));
+  if (k < 0 || !lista[k]) return;
+  const [a] = lista.splice(k, 1);
+  if (a.ruta && !a.banco) rutasABorrar.push(a.ruta);
+}
+function ponerCv(quien, item) {
+  quitarCv(quien);
+  if (quien === 'director') archivos.cv_director = [item]; else archivos.cvs.push({ ...item, jurado: Number(quien) });
+  cambiosSinGuardar = true;
+  dibujarDocumentos();
+}
+document.addEventListener('click', (ev) => {
+  const q = ev.target.closest('[data-cvquitar]'); const b = ev.target.closest('[data-cvbanco]');
+  if (q) { quitarCv(q.dataset.cvquitar); cambiosSinGuardar = true; dibujarDocumentos(); }
+  if (b) {
+    const quien = b.dataset.cvbanco;
+    const dni = quien === 'director' ? soloDigitos($('t-director-dni').value) : juradoActual()[Number(quien)].dni;
+    const c = bancoPorDni.get(dni);
+    if (c) ponerCv(quien, { nombre: c.archivo_nombre || 'CV', tipo: c.archivo_tipo, ruta: c.archivo_ruta, banco: c.id });
+  }
+});
+document.addEventListener('change', (ev) => {
+  const inp = ev.target.closest('[data-cvsubir]'); if (!inp?.files.length) return;
+  const f = inp.files[0];
+  ponerCv(inp.dataset.cvsubir, { nombre: f.name, tipo: f.type, file: f });
+});
+[...ROLES_JURADO.flatMap((_, i) => [`j-nom-${i}`, `j-dni-${i}`]), 't-director-dni', 't-director'].forEach((id) => $(id).addEventListener('input', () => {
   clearTimeout(esperaCv); esperaCv = setTimeout(dibujarDocumentos, 600);
 }));
 
@@ -436,7 +472,12 @@ async function contenido(a) {
 }
 async function archivosParaUnir() {
   const r = {};
-  for (const [k, l] of Object.entries(archivos)) { r[k] = []; for (const a of l) r[k].push(await contenido(a)); }
+  const orden = (a) => (a.jurado == null ? 99 : a.jurado);
+  for (const [k, l] of Object.entries(archivos)) {
+    r[k] = [];
+    const lista = k === 'cvs' ? [...l].sort((x, y) => orden(x) - orden(y)) : l;
+    for (const a of lista) r[k].push(await contenido(a));
+  }
   return r;
 }
 

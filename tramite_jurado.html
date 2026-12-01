@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612010025">
+  <link rel="stylesheet" href="css/estilos.css?v=202612010045">
 </head>
 <body>
   <header class="encabezado">
@@ -61,6 +61,7 @@
             <div><label for="t-director">Director/a *</label><input type="text" id="t-director" maxlength="150" placeholder="Mgter. Pott Godoy Juan Eduardo"></div>
           </div>
           <div class="fila-2"><div></div><div><label for="t-director-dni">DNI del director/a <span class="ayuda" id="ayuda-dni-dir">(va en la nota y el acta de la Especialización)</span></label><input type="text" id="t-director-dni" maxlength="15"></div></div>
+          <div class="fila-2" id="caja-cv-director"><div></div><div><label>CV del director/a</label><div class="celda-cv" id="dir-cv"></div></div></div>
           <div class="fila-2">
             <div><label for="t-codir-cargo">Cargo</label>
               <select id="t-codir-cargo"><option>Codirector</option><option>Codirectora</option></select></div>
@@ -74,7 +75,7 @@
           <h2>3. Jurado propuesto</h2>
           <div class="ayuda">Título abreviado (Mgter., Dr., Dra., Lic.), apellido y nombre como deben figurar, y DNI.</div>
           <table class="tabla-jurado">
-            <thead><tr><th>Rol</th><th>Título</th><th>Apellido, nombre</th><th>DNI</th></tr></thead>
+            <thead><tr><th>Rol</th><th>Título</th><th>Apellido, nombre</th><th>DNI</th><th>CV</th></tr></thead>
             <tbody id="t-jurado"></tbody>
           </table>
         </section>
@@ -145,6 +146,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/tramite_jurado.js?v=202612010025"></script>
+  <script type="module" src="js/tramite_jurado.js?v=202612010045"></script>
 </body>
 </html>

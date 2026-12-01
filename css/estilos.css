@@ -447,9 +447,9 @@ button.resultado:first-child { border-top: 0; }
 .tabla-jurado { width: 100%; border-collapse: collapse; margin-top: var(--space-1); }
 .tabla-jurado th { font-size: var(--fs-xs); color: var(--text-muted); font-weight: 600; text-align: left; padding: 0 6px 4px 0; }
 .tabla-jurado td { padding: 0 6px 6px 0; vertical-align: top; }
-.tabla-jurado td:first-child { width: 170px; }
-.tabla-jurado td:nth-child(2) { width: 90px; }
-.tabla-jurado td:nth-child(4) { width: 120px; }
+.tabla-jurado td:first-child { width: 150px; }
+.tabla-jurado td:nth-child(2) { width: 66px; }
+.tabla-jurado td:nth-child(4) { width: 96px; }
 .tabla-jurado input, .tabla-jurado select { margin: 0; }
 .doc-exp { padding: var(--space-2) 0; border-top: 1px solid var(--border); }
 .doc-exp:first-child { border-top: 0; }
@@ -470,3 +470,9 @@ button.resultado:first-child { border-top: 0; }
 .acciones-miembro { display: flex; gap: 12px; }
 .agregar-miembro { display: flex; gap: var(--space-1); align-items: center; flex: 1; }
 .agregar-miembro input { margin: 0; flex: 1; }
+.celda-cv { font-size: var(--fs-xs); line-height: 1.3; vertical-align: middle !important; }
+.celda-cv .cv-ok { color: var(--ok); font-weight: 600; margin-right: 6px; }
+.cv-subir { cursor: pointer; }
+.tabla-jurado td:nth-child(5) { width: 92px; }
+.tabla-jurado select { padding-left: 8px; padding-right: 22px; font-size: var(--fs-sm); }
+.tabla-jurado input { padding-left: 8px; padding-right: 8px; }
