@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612010045';
-import { leerTexto, soloDigitos } from './lector.js?v=202612010045';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612010142';
+import { leerTexto, soloDigitos } from './lector.js?v=202612010142';
 import {
   ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta,
-} from './tf_docs.js?v=202612010045';
+} from './tf_docs.js?v=202612010142';
 
 await exigirSesion();
 prepararEncabezado();
@@ -347,7 +347,7 @@ function juradoActual() {
   return ROLES_JURADO.map((_, i) => ({ i, rol: $(`j-rol-${i}`).value, titulo: $(`j-tit-${i}`).value.trim(), nombre: $(`j-nom-${i}`).value.trim(), dni: soloDigitos($(`j-dni-${i}`).value) }));
 }
 function selectorJurado(a, i) {
-  const jur = juradoActual().filter((j) => j.nombre);
+  const jur = juradoActual().filter((j) => j.nombre || a.jurado === j.i).map((j) => ({ ...j, nombre: j.nombre || `${j.rol} (fila ${j.i + 1})` }));
   return `<select class="sel-chico" data-cvjur="${i}" aria-label="¿De quién es este CV?">
     <option value="">— ¿De quién es? —</option>
     ${jur.map((j) => `<option value="${j.i}" ${a.jurado === j.i ? 'selected' : ''}>${esc(j.nombre)}</option>`).join('')}</select>`;
@@ -386,11 +386,11 @@ function celdaCv(quien, dni, actual) {
 }
 function dibujarCeldasCv() {
   juradoActual().forEach((j) => {
-    $(`j-cv-${j.i}`).innerHTML = j.nombre ? celdaCv(j.i, j.dni, archivos.cvs.find((a) => a.jurado === j.i)) : '<span class="tenue">—</span>';
+    $(`j-cv-${j.i}`).innerHTML = celdaCv(j.i, j.dni, archivos.cvs.find((a) => a.jurado === j.i));
   });
   const esp = clavesActuales().has('cv_director');
   $('caja-cv-director').hidden = !esp;
-  if (esp) $('dir-cv').innerHTML = $('t-director').value.trim() ? celdaCv('director', soloDigitos($('t-director-dni').value), archivos.cv_director[0]) : '<span class="tenue">Cargá el director/a</span>';
+  if (esp) $('dir-cv').innerHTML = celdaCv('director', soloDigitos($('t-director-dni').value), archivos.cv_director[0]);
 }
 function quitarCv(quien) {
   const lista = quien === 'director' ? archivos.cv_director : archivos.cvs;
