@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Readmisión · Gestión de Posgrado FCE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202612010253">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div>
+        <a class="volver" href="tramites_readmision.html">← Readmisión</a>
+        <h1>Readmisión</h1>
+        <div class="sub" id="estado-tramite"></div>
+        <div class="sub">Maestrías y Especialización. Cargá los datos, descargá la nota (Word) y el acta (PDF), subí los documentos y generá el expediente para SUDOCU.</div>
+      </div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="mensajes"></div>
+    <div class="op-grilla">
+      <form id="form-tr" novalidate>
+        <section class="op-paso">
+          <h2>1. Carrera y estudiante</h2>
+          <label class="zona-archivo" id="zona-datos">
+            <input type="file" id="arch-datos" accept=".pdf,image/*" multiple>
+            <strong>Arrastrá archivos con datos del estudiante (opcional)</strong>
+            <span class="ayuda">Nota del estudiante, certificado, DNI, nota o acta anteriores (PDF o imagen). Se leen para completar los datos y <strong>no se guardan</strong>.</span>
+          </label>
+          <div class="archivo-cargado" id="estado-datos"></div>
+          <label for="t-programa">Carrera *</label>
+          <select id="t-programa"><option value="">— Elegí la carrera —</option></select>
+          <label for="t-buscar">Buscar estudiante en el sistema <span class="ayuda">(opcional: completa nombre, DNI y cohorte)</span></label>
+          <input type="search" id="t-buscar" placeholder="Apellido, nombre o DNI" autocomplete="off">
+          <div class="resultados" id="t-resultados" role="list"></div>
+          <div class="fila-2">
+            <div><label for="t-nombre">Apellido y nombre *</label><input type="text" id="t-nombre" maxlength="150" placeholder="GUZMÁN, María Laura"></div>
+            <div><label for="t-dni">DNI *</label><input type="text" id="t-dni" maxlength="15" placeholder="32877877"></div>
+          </div>
+          <div class="fila-3">
+            <div><label for="t-tratamiento">Se nombra como</label>
+              <select id="t-tratamiento"><option value="la estudiante">la estudiante</option><option value="el estudiante">el estudiante</option></select></div>
+            <div><label for="t-cohorte">Cohorte *</label><input type="text" id="t-cohorte" maxlength="20" placeholder="2020-2022"></div>
+            <div><label for="t-registro">N° de registro <span class="ayuda" id="ayuda-registro">(desde 2020 es el DNI)</span></label><input type="text" id="t-registro" maxlength="20"></div>
+          </div>
+        </section>
+
+        <section class="op-paso">
+          <h2>2. Comité Académico (acta)</h2>
+          <div class="fila-3">
+            <div><label for="t-fecha-acta">Fecha del acta *</label><input type="date" id="t-fecha-acta"></div>
+            <div><label for="t-hora-inicio">Hora de inicio *</label><input type="time" id="t-hora-inicio"></div>
+            <div><label for="t-hora-fin">Hora de cierre *</label><input type="time" id="t-hora-fin"></div>
+          </div>
+          <label for="t-comite">Miembros del Comité Académico * <span class="ayuda">(uno por renglón; se toman de <a href="comites.html" target="_blank">Comités académicos</a>)</span></label>
+          <textarea id="t-comite" rows="3" maxlength="600"></textarea>
+          <label>Estudiantes en esta acta</label>
+          <div class="ayuda">Si en la misma reunión se trataron otras readmisiones, sumá sus trámites: el acta sale con todos y va igual en cada expediente.</div>
+          <ol class="lista-comite" id="t-acta-lista"></ol>
+          <div class="agregar-miembro"><select id="t-acta-otro"><option value="">— Sumar otro trámite de la misma carrera —</option></select>
+            <button type="button" class="btn btn-secundario" id="btn-acta-sumar">Sumar</button></div>
+          <div class="acciones" style="justify-content:flex-start">
+            <button type="button" class="btn btn-secundario" id="btn-acta">Descargar acta (PDF)</button>
+          </div>
+        </section>
+
+        <section class="op-paso">
+          <h2>3. Nota al Secretario de Posgrado (Word, para firmar)</h2>
+          <div class="fila-3">
+            <div><label for="t-fecha-nota">Fecha de la nota *</label><input type="date" id="t-fecha-nota"></div>
+            <div><label for="t-coord-cargo">Firma como</label><input type="text" id="t-coord-cargo" maxlength="40" placeholder="Coordinador"></div>
+            <div><label for="t-coordinador">Quién firma *</label><input type="text" id="t-coordinador" maxlength="150" placeholder="Mgter. Juan Pott Godoy"></div>
+          </div>
+          <div class="acciones" style="justify-content:flex-start">
+            <button type="button" class="btn btn-secundario" id="btn-nota">Descargar nota (Word)</button>
+          </div>
+          <div class="ayuda">Después de firmarla, subila en el paso 4 como “Nota al Secretario de Posgrado (firmada)”.</div>
+        </section>
+
+        <section class="op-paso">
+          <h2>4. Documentos del expediente</h2>
+          <div class="ayuda">Se unen en este orden. Se guardan mientras el trámite es borrador y <strong>se borran todos al generar el expediente</strong> (incluidos el DNI y el diploma).</div>
+          <div id="t-documentos"></div>
+        </section>
+
+        <section class="op-paso">
+          <h2>5. Seguimiento <span class="ayuda">(opcional, después de presentar)</span></h2>
+          <div class="fila-2">
+            <div><label for="t-res-cd">Resolución de Decanato</label><input type="text" id="t-res-cd" maxlength="40" placeholder="0000/2026"></div>
+            <div><label for="t-fecha-res">Fecha de la resolución</label><input type="date" id="t-fecha-res"></div>
+          </div>
+          <label for="t-obs">Observaciones</label>
+          <textarea id="t-obs" rows="2" maxlength="1000"></textarea>
+        </section>
+
+        <section class="op-paso">
+          <label for="t-archivo">Nombre del expediente</label>
+          <input type="text" id="t-archivo" maxlength="120" placeholder="Readmisión APELLIDO">
+          <div id="t-faltan"></div>
+          <div class="acciones">
+            <button type="button" class="btn btn-secundario" id="btn-guardar">Guardar borrador</button>
+            <button type="button" class="btn btn-secundario" id="btn-previa">Vista previa</button>
+            <button type="submit" class="btn btn-primario" id="btn-generar">Generar expediente (PDF)</button>
+          </div>
+        </section>
+      </form>
+
+      <section aria-label="Vista previa">
+        <div class="vista-vacia" id="vista-vacia">La vista previa del expediente aparece acá.</div>
+        <iframe class="vista-previa" id="vista" title="Vista previa del expediente" hidden></iframe>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="js/tramite_readmision.js?v=202612010253"></script>
+</body>
+</html>

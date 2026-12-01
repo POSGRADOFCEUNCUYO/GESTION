@@ -1,9 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612010220';
-import { leerTexto, soloDigitos } from './lector.js?v=202612010220';
-import { fechaCorta } from './tf_docs.js?v=202612010220';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612010253';
+import { leerTexto, soloDigitos } from './lector.js?v=202612010253';
+import { fechaCorta } from './tf_docs.js?v=202612010253';
 import {
   DOCUMENTOS_PROYECTO, armarNotaProyectoDocx, armarActaProyectoPdf, armarExpedienteProyecto, faltantesProyecto, nombreArchivoProyecto,
-} from './tf_proyecto_docs.js?v=202612010220';
+} from './tf_proyecto_docs.js?v=202612010253';
 
 await exigirSesion();
 prepararEncabezado();
@@ -435,7 +435,7 @@ async function guardarCvsEnBanco(d) {
 async function guardar(estado, { finalizar = false } = {}) {
   const d = datos();
   const fila = { ...d, estado };
-  delete fila.carrera; delete fila.codigo;
+  delete fila.carrera; delete fila.codigo; delete fila.tipo;
   if (finalizar) fila.generado_en = new Date().toISOString();
   if (!tramiteId) {
     const { data, error } = await sb.from(TABLA).insert({ ...fila, archivos: {} }).select('*').single();

@@ -6,8 +6,8 @@
 // Textos tomados de los trámites modelo de cada tipo de carrera (nota de
 // elevación y acta del Comité): maestría (MAGNAGRO) y especialización (Esp. en Costos).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202612010220';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612010220';
+import { cargarScript } from './lector.js?v=202612010253';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612010253';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 export const LOGO = 'img/logo_posgrado.jpg';

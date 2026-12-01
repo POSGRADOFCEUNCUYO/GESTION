@@ -1,6 +1,6 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010220';
-import { dniConPuntos } from './tf_docs.js?v=202612010220';
-import { faltantesProyecto } from './tf_proyecto_docs.js?v=202612010220';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010253';
+import { dniConPuntos } from './tf_docs.js?v=202612010253';
+import { faltantesProyecto } from './tf_proyecto_docs.js?v=202612010253';
 
 await exigirSesion();
 prepararEncabezado();

@@ -61,6 +61,7 @@ Los scripts se aplican **en orden numérico** y una sola vez cada uno.
 | 0022_cvs_jurado | Banco de CV del jurado (se conservan al finalizar el trámite; se pueden eliminar) | No |
 | 0023_tramites_jurado_dni_director | DNI del director/a y co-director/a en el trámite de jurado (lo usa la Especialización) | No |
 | 0024_tramites_proyecto | Trámite de Trabajo Final: aprobación de proyecto y director/a (maestrías); el acta puede incluir varios estudiantes | No |
+| 0025_tramites_readmision | Trámite de readmisión (maestrías y especialización); el acta puede incluir varios estudiantes | No |
 
 ## Reglas clave
 
