@@ -5,8 +5,8 @@
 // - Expediente completo en un solo PDF, en el orden de SUDOCU.
 // Textos tomados del trámite modelo (nota de elevación y acta del Comité).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202611302358';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202611302358';
+import { cargarScript } from './lector.js?v=202612010004';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612010004';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 const LOGO = 'img/logo_posgrado.jpg';
@@ -78,7 +78,7 @@ export function textoActa(t) {
   return {
     titulo: `${fechaCorta(t.fecha_acta) || '…'} - Acta comité académico`,
     parrafos: [
-      `En la Facultad de Ciencias Económicas de la Universidad Nacional de Cuyo, siendo las ${t.hora_inicio || '…'} horas se reúnen los siguientes miembros del Comité Académico de la ${t.carrera || '…'}${t.resolucion_comite ? ` creado por la ${t.resolucion_comite}` : ''}.`,
+      `En la Facultad de Ciencias Económicas de la Universidad Nacional de Cuyo, siendo las ${t.hora_inicio || '…'} horas se reúnen los siguientes miembros del Comité Académico de la ${t.carrera || '…'}${t.resolucion_comite ? ` creado por ${t.resolucion_comite.trim().replace(/\.$/, '')}` : ''}.`,
       `A efectos de elevar a consideración del Consejo Directivo para su aprobación el Comité Académico de ${t.codigo || '…'} propone el Jurado para la defensa del trabajo final de maestría presentado por ${t.tratamiento || 'la maestranda'} ${t.estudiante_nombre || '…'} D.N.I. ${dniConPuntos(t.estudiante_dni) || '…'}, Cohorte ${t.cohorte || '…'}, titulado: “${t.titulo_tf || '…'}”, ${frasesDirector(t)}. La integración de Jurado propuesto responde al siguiente detalle:`,
     ],
     subtitulo: 'Miembros del jurado propuesto',

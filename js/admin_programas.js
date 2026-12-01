@@ -3,7 +3,7 @@
 // módulos / asignaturas (obligaciones curriculares).
 // Los formularios se crean desde acá para usarlos en varias pantallas.
 // =====================================================================
-import { sb, esc, numero, fecha, TIPOS_PROGRAMA } from './comun.js?v=202611302358';
+import { sb, esc, numero, fecha, TIPOS_PROGRAMA } from './comun.js?v=202612010004';
 
 const $ = (id) => document.getElementById(id);
 const errorEn = (cont, e) => { cont.innerHTML = `<div class="aviso aviso-error">${esc(e?.message ?? e)}</div>`; };
@@ -54,7 +54,7 @@ export async function abrirFormPrograma(prog = null, alGuardar = () => {}) {
           <div><label for="p-coord-cargo">Cargo de quien firma</label><input type="text" id="p-coord-cargo" maxlength="40" placeholder="Coordinador"></div>
           <div><label for="p-coord">Coordinador/a <span class="ayuda">(con título)</span></label><input type="text" id="p-coord" maxlength="150" placeholder="Mgter. …"></div>
         </div>
-        <label for="p-res-comite">El Comité fue creado por <span class="ayuda">(ej.: resolución 0140 del año 2018 del Consejo Directivo)</span></label>
+        <label for="p-res-comite">El Comité fue creado por <span class="ayuda">(tal como va en el acta, ej.: la resolución 0140 del año 2018 del Consejo Directivo · RC23.0166 D)</span></label>
         <input type="text" id="p-res-comite" maxlength="200">
       </fieldset>
       <label for="p-obs">Observaciones</label>
