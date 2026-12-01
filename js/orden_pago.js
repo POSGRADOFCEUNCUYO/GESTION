@@ -1,6 +1,6 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612010312';
-import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo } from './lector.js?v=202612010312';
-import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202612010312';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612011322';
+import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo } from './lector.js?v=202612011322';
+import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202612011322';
 
 await exigirSesion();
 prepararEncabezado();
@@ -50,6 +50,29 @@ function validar() {
     : cbuValido(cbu) ? '<div class="ok-campo">CBU válido</div>' : '<div class="alerta-campo">El CBU no es válido (revisá los números)</div>';
 }
 $('f-cuit').addEventListener('input', validar);
+
+// ---------- CBU de la última orden de pago de la misma persona ----------
+// Busca por CUIT (o, si no hay CUIT, por el nombre) y propone el CBU de su última orden.
+let esperaCbu = null;
+async function proponerCbuAnterior() {
+  const cuit = soloDigitos($('f-cuit').value);
+  const nombre = $('f-nombre').value.trim();
+  if (cuit.length !== 11 && nombre.length < 4) return;
+  let q = sb.from('ordenes_pago').select('id, cbu, fecha_nota, actualizado_en, beneficiario').not('cbu', 'is', null)
+    .order('actualizado_en', { ascending: false }).limit(1);
+  q = cuit.length === 11 ? q.eq('cuit', formatoCuit(cuit)) : q.ilike('beneficiario', nombre);
+  if (ordenId) q = q.neq('id', ordenId);
+  const { data } = await q;
+  const previa = data?.[0];
+  if (!previa?.cbu) return;
+  if (!$('f-cbu').value.trim() && proponer('f-cbu', previa.cbu)) {
+    const f = previa.fecha_nota ? previa.fecha_nota.split('-').reverse().join('/') : new Date(previa.actualizado_en).toLocaleDateString('es-AR');
+    $('cbu-origen').textContent = `Tomado de la última orden de pago de esta persona (${f}, N.º ${previa.id}). Revisá que siga vigente.`;
+    validar();
+  }
+}
+['f-cuit', 'f-nombre'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(esperaCbu); esperaCbu = setTimeout(proponerCbuAnterior, 400); }));
+$('f-cbu').addEventListener('input', (ev) => { if (ev.isTrusted) $('cbu-origen').textContent = ''; });
 $('f-cbu').addEventListener('input', validar);
 
 ['f-nombre', 'f-numero'].forEach((id) => $(id).addEventListener('input', () => {
