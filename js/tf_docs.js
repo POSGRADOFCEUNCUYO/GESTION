@@ -6,8 +6,8 @@
 // Textos tomados de los trámites modelo de cada tipo de carrera (nota de
 // elevación y acta del Comité): maestría (MAGNAGRO) y especialización (Esp. en Costos).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202612010019';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612010019';
+import { cargarScript } from './lector.js?v=202612010025';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612010025';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 const LOGO = 'img/logo_posgrado.jpg';
@@ -114,7 +114,7 @@ export function textoActaEsp(t) {
   return {
     titulo: 'Acta de Comité Académico',
     fecha: fechaLarga(t.fecha_acta) || '…',
-    p1: `Se reúne en la Facultad de Ciencias Económicas los miembros del Comité Académico de la ${t.carrera || '…'}, ${listaNombres(comite)}, con el objeto de tratar los temas según la orden del día que se presenta a continuación:`,
+    p1: `Se reúne en la Facultad de Ciencias Económicas los miembros del Comité Académico de la ${t.carrera || '…'}${t.resolucion_comite ? `, creado por ${t.resolucion_comite.trim().replace(/\.$/, '')}` : ''}, ${listaNombres(comite)}, con el objeto de tratar los temas según la orden del día que se presenta a continuación:`,
     orden: ['Orden del día:', ' Aprobación de Jurado Evaluador.'],
     p2: `Se reúne en Comisión y decide aprobar el Jurado Evaluador del estudiante que se detalla a continuación, perteneciente a la carrera de posgrado “${t.carrera || '…'}”:`,
     bloque: bloqueEsp(t),
