@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010004';
-import { armarExpediente, faltantesTramite, lineasJurado, dniConPuntos } from './tf_docs.js?v=202612010004';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010019';
+import { armarExpediente, faltantesTramite, lineasJurado, dniConPuntos } from './tf_docs.js?v=202612010019';
 
 await exigirSesion();
 prepararEncabezado();
@@ -14,13 +14,13 @@ function avisar(texto, tipo = 'error') { $('mensajes').innerHTML = `<div class="
 
 const conCarrera = (t) => {
   const p = programas.get(t.programa_id);
-  return { ...t, carrera: p?.nombre ?? '', codigo: p?.codigo ?? '' };
+  return { ...t, carrera: p?.nombre ?? '', codigo: p?.codigo ?? '', tipo: p?.tipo ?? null };
 };
 const cantidades = (t) => Object.fromEntries(Object.entries(t.archivos ?? {}).map(([k, l]) => [k, l.length]));
 
 async function cargar() {
   const [{ data: progs }, { data, error }] = await Promise.all([
-    sb.from('programas').select('id, codigo, nombre'),
+    sb.from('programas').select('id, codigo, nombre, tipo'),
     sb.from('tramites_jurado').select('*').order('actualizado_en', { ascending: false }),
   ]);
   if (error) return mostrarError($('lista'), error);

@@ -2,7 +2,7 @@
 // Unir archivos (PDF o imagen) dentro de un PDF armado con pdf-lib.
 // Lo usan la orden de pago y los trámites de trabajo final.
 // =====================================================================
-import { cargarScript, pdfjs } from './lector.js?v=202612010004';
+import { cargarScript, pdfjs } from './lector.js?v=202612010019';
 
 export const URL_PDFLIB = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
 export async function pdfLib() { await cargarScript(URL_PDFLIB); return window.PDFLib; }

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612010004">
+  <link rel="stylesheet" href="css/estilos.css?v=202612010019">
 </head>
 <body>
   <header class="encabezado">
@@ -17,7 +17,7 @@
         <a class="volver" href="tramites_jurado.html">← Designación de jurado</a>
         <h1>Trabajo Final · Designación de jurado</h1>
         <div class="sub" id="estado-tramite"></div>
-        <div class="sub">Maestrías. Cargá los datos, descargá la nota (Word) y el acta (PDF), subí los documentos y generá el expediente para SUDOCU.</div>
+        <div class="sub">Maestrías y Especialización. Cargá los datos, descargá la nota (Word) y el acta (PDF), subí los documentos y generá el expediente para SUDOCU.</div>
       </div>
       <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
     </div>
@@ -45,7 +45,7 @@
             <div><label for="t-dni">DNI *</label><input type="text" id="t-dni" maxlength="15" placeholder="32877877"></div>
           </div>
           <div class="fila-2">
-            <div><label for="t-tratamiento">Se nombra como</label>
+            <div id="caja-tratamiento"><label for="t-tratamiento">Se nombra como</label>
               <select id="t-tratamiento"><option value="la maestranda">la maestranda</option><option value="el maestrando">el maestrando</option></select></div>
             <div><label for="t-cohorte">Cohorte *</label><input type="text" id="t-cohorte" maxlength="20" placeholder="2020/2022"></div>
           </div>
@@ -58,13 +58,16 @@
           <div class="fila-2">
             <div><label for="t-dir-cargo">Cargo</label>
               <select id="t-dir-cargo"><option>Director</option><option>Directora</option></select></div>
-            <div><label for="t-director">Director/a (con título) *</label><input type="text" id="t-director" maxlength="150" placeholder="Mgter. Pott Godoy Juan Eduardo"></div>
+            <div><label for="t-director">Director/a *</label><input type="text" id="t-director" maxlength="150" placeholder="Mgter. Pott Godoy Juan Eduardo"></div>
           </div>
+          <div class="fila-2"><div></div><div><label for="t-director-dni">DNI del director/a <span class="ayuda" id="ayuda-dni-dir">(va en la nota y el acta de la Especialización)</span></label><input type="text" id="t-director-dni" maxlength="15"></div></div>
           <div class="fila-2">
             <div><label for="t-codir-cargo">Cargo</label>
               <select id="t-codir-cargo"><option>Codirector</option><option>Codirectora</option></select></div>
             <div><label for="t-codirector">Co-director/a <span class="ayuda">(si corresponde)</span></label><input type="text" id="t-codirector" maxlength="150"></div>
           </div>
+          <div class="fila-2"><div></div><div><label for="t-codirector-dni">DNI del co-director/a</label><input type="text" id="t-codirector-dni" maxlength="15"></div></div>
+          <div class="ayuda" id="ayuda-nombres"></div>
         </section>
 
         <section class="op-paso">
@@ -80,8 +83,8 @@
           <h2>4. Comité Académico (acta)</h2>
           <div class="fila-3">
             <div><label for="t-fecha-acta">Fecha del acta *</label><input type="date" id="t-fecha-acta"></div>
-            <div><label for="t-hora-inicio">Hora de inicio *</label><input type="time" id="t-hora-inicio"></div>
-            <div><label for="t-hora-fin">Hora de cierre *</label><input type="time" id="t-hora-fin"></div>
+            <div class="caja-hora"><label for="t-hora-inicio">Hora de inicio *</label><input type="time" id="t-hora-inicio"></div>
+            <div class="caja-hora"><label for="t-hora-fin">Hora de cierre *</label><input type="time" id="t-hora-fin"></div>
           </div>
           <label for="t-comite">Miembros del Comité Académico * <span class="ayuda">(uno por renglón; se toman de <a href="comites.html" target="_blank">Comités académicos</a>)</span></label>
           <textarea id="t-comite" rows="3" maxlength="600"></textarea>
@@ -94,6 +97,7 @@
 
         <section class="op-paso">
           <h2>5. Nota de elevación (Word, para firmar)</h2>
+          <div class="ayuda" id="ayuda-nota"></div>
           <div class="fila-3">
             <div><label for="t-fecha-nota">Fecha de la nota *</label><input type="date" id="t-fecha-nota"></div>
             <div><label for="t-coord-cargo">Firma como</label><input type="text" id="t-coord-cargo" maxlength="40" placeholder="Coordinador"></div>
@@ -141,6 +145,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/tramite_jurado.js?v=202612010004"></script>
+  <script type="module" src="js/tramite_jurado.js?v=202612010019"></script>
 </body>
 </html>

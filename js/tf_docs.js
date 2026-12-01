@@ -1,12 +1,13 @@
 // =====================================================================
-// Trámite de Trabajo Final · Designación de jurado (maestrías)
+// Trámite de Trabajo Final · Designación de jurado (maestrías y especialización)
 // - Nota de elevación en Word (.docx) para que la firme el coordinador.
 // - Acta del Comité Académico en PDF.
 // - Expediente completo en un solo PDF, en el orden de SUDOCU.
-// Textos tomados del trámite modelo (nota de elevación y acta del Comité).
+// Textos tomados de los trámites modelo de cada tipo de carrera (nota de
+// elevación y acta del Comité): maestría (MAGNAGRO) y especialización (Esp. en Costos).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202612010004';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612010004';
+import { cargarScript } from './lector.js?v=202612010019';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612010019';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 const LOGO = 'img/logo_posgrado.jpg';
@@ -24,6 +25,20 @@ export const DOCUMENTOS = [
   { clave: 'avales', titulo: 'Avales del acta', ayuda: 'Correos de los miembros del Comité con “Doy mi aval”. Podés subir varios.', varios: true },
   { clave: 'cvs', titulo: 'CV del jurado', ayuda: 'Un archivo por miembro del jurado, en el orden en que figuran. Podés subir varios.', varios: true },
 ];
+
+// Especialización: el orden de SUDOCU es otro (sin avales; con conformidad y CV del director/a)
+export const DOCUMENTOS_ESP = [
+  { clave: 'nota', titulo: 'Nota de elevación firmada', ayuda: 'La nota que descargaste en Word, firmada por la coordinadora (PDF o imagen).', varios: false },
+  { clave: 'certificado', titulo: 'Constancia de Guaraní', ayuda: 'Constancia o certificado descargado de Guaraní.', varios: false },
+  { clave: 'formulario', titulo: 'Formulario 4 · Solicitud de evaluación de TFI', ayuda: 'Formulario de evaluación del Trabajo Final Integrador, firmado.', varios: false },
+  { clave: 'conformidad', titulo: 'Conformidad para presentación del TFI', ayuda: 'Conformidad del director/a, firmada.', varios: false },
+  { clave: 'acta', titulo: 'Acta del Comité Académico', ayuda: 'La arma el sistema con los datos cargados.', generado: true },
+  { clave: 'cv_director', titulo: 'CV del director/a', ayuda: 'Se conserva en el banco de CV.', varios: false },
+  { clave: 'cvs', titulo: 'CV del jurado', ayuda: 'Un archivo por miembro del jurado, en el orden en que figuran. Podés subir varios.', varios: true },
+];
+export const CLAVES_ARCHIVOS = ['nota', 'certificado', 'formulario', 'conformidad', 'avales', 'cv_director', 'cvs'];
+export const esEspecializacion = (t) => t?.tipo === 'especializacion';
+export const documentosDe = (t) => (esEspecializacion(t) ? DOCUMENTOS_ESP : DOCUMENTOS);
 
 // ---------- Textos ----------
 export function fechaLarga(iso) {
@@ -49,11 +64,63 @@ function frasesDirector(t) {
 }
 
 export function lineasJurado(t) {
+  if (esEspecializacion(t)) {
+    return (t.jurado ?? []).filter((j) => j.nombre).map((j) => `${j.rol}: ${[j.titulo, j.nombre].filter(Boolean).join(' ')}${j.dni ? ` – DNI ${dniConPuntos(j.dni)}` : ''}`);
+  }
   return (t.jurado ?? []).filter((j) => j.nombre).map((j) =>
     `${j.rol}: ${[j.titulo, j.nombre].filter(Boolean).join(' ')}${j.dni ? ` D.N.I. ${dniConPuntos(j.dni)}` : ''}`);
 }
 const titulares = (t) => lineasJurado(t).filter((l) => l.startsWith('Titular'));
 const suplentes = (t) => lineasJurado(t).filter((l) => l.startsWith('Suplente'));
+
+// "CARPARELLI, María Julieta" → "María Julieta CARPARELLI" (como en los documentos de la Especialización)
+export function nombreNatural(s) {
+  const [ap, ...resto] = String(s ?? '').split(',');
+  const nom = resto.join(',').trim();
+  return nom ? `${nom} ${ap.trim()}` : ap.trim();
+}
+const juradoEsp = (t, tipo) => (t.jurado ?? []).filter((j) => j.nombre && j.rol.startsWith(tipo)).map((j) =>
+  `${[j.titulo, j.nombre].filter(Boolean).join(' ')}${j.dni ? ` – DNI: ${dniConPuntos(j.dni)}` : ''}${/externo/i.test(j.rol) ? ' - externo' : ''}`);
+const conDni = (nombre, dni) => `${nombre || '…'}${dni ? ` – DNI ${dniConPuntos(dni)}` : ''}`;
+
+// Bloque de datos (nota y acta de la Especialización): [etiqueta, valor] o [etiqueta, null] para subtítulos con lista
+export function bloqueEsp(t) {
+  const b = [
+    ['Estudiante', `${nombreNatural(t.estudiante_nombre) || '…'} DNI ${dniConPuntos(t.estudiante_dni) || '…'}`],
+    ['Cohorte', t.cohorte || '…'],
+    ['Tema', `“${t.titulo_tf || '…'}”`],
+    [t.director_cargo || 'Director', conDni(t.director, t.director_dni)],
+  ];
+  if (t.codirector) b.push([t.codirector_cargo || 'Codirector', conDni(t.codirector, t.codirector_dni)]);
+  b.push(['Jurado titular', null, juradoEsp(t, 'Titular')], ['Jurado suplente', null, juradoEsp(t, 'Suplente')]);
+  return b;
+}
+const listaNombres = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}` : l[0] ?? '…');
+
+export function textoNotaEsp(t) {
+  return {
+    lugarFecha: `Mendoza, ${fechaLarga(t.fecha_nota) || '……………………'}.`,
+    destinatario: ['Secretario de Posgrado, Investigación e Internacionalización', 'Facultad de Ciencias Económicas', 'Universidad Nacional de Cuyo', SECRETARIO],
+    saludo: 'De mi mayor consideración:',
+    cuerpo: `Me es grato dirigirme a Ud. con el fin de elevar a su consideración y para ser presentado al Consejo Directivo para su aprobación la designación de Tribunal Evaluador correspondiente al Trabajo Final que se detalla a continuación, el estudiante pertenece a la carrera de posgrado ${t.carrera || '…'}:`,
+    bloque: bloqueEsp(t),
+    cierre: 'Sin otro particular y a la espera de resolución favorable hago propicia la oportunidad para saludarlo cordialmente.',
+    firma: [t.coordinador || '', `${t.coordinador_cargo || 'Coordinadora'} – ${t.codigo || ''}`, 'FCE-UNCUYO'],
+  };
+}
+
+export function textoActaEsp(t) {
+  const comite = String(t.comite_academico ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
+  return {
+    titulo: 'Acta de Comité Académico',
+    fecha: fechaLarga(t.fecha_acta) || '…',
+    p1: `Se reúne en la Facultad de Ciencias Económicas los miembros del Comité Académico de la ${t.carrera || '…'}, ${listaNombres(comite)}, con el objeto de tratar los temas según la orden del día que se presenta a continuación:`,
+    orden: ['Orden del día:', ' Aprobación de Jurado Evaluador.'],
+    p2: `Se reúne en Comisión y decide aprobar el Jurado Evaluador del estudiante que se detalla a continuación, perteneciente a la carrera de posgrado “${t.carrera || '…'}”:`,
+    bloque: bloqueEsp(t),
+    comite,
+  };
+}
 
 export function textoNota(t) {
   return {
@@ -97,10 +164,34 @@ const run = (texto, { b = false, i = false } = {}) =>
 const par = (runs, { alinear = 'left', antes = 0, despues = 160, sangria = 0 } = {}) =>
   `<w:p><w:pPr><w:spacing w:before="${antes}" w:after="${despues}"/>${sangria ? `<w:ind w:left="${sangria}"/>` : ''}<w:jc w:val="${alinear}"/></w:pPr>${Array.isArray(runs) ? runs.join('') : runs}</w:p>`;
 
+function cuerpoNotaEsp(t) {
+  const n = textoNotaEsp(t);
+  const sang = 567;     // 1 cm
+  const filas = [];
+  for (const [etq, valor, lista] of n.bloque) {
+    if (lista) {
+      filas.push(par(run(`${etq}:`, { b: true }), { sangria: sang, despues: 40 }));
+      lista.forEach((l) => filas.push(par(run(l), { sangria: sang, despues: 40 })));
+    } else filas.push(par([run(`${etq}: `, { b: true }), run(valor)], { sangria: sang, despues: 40 }));
+  }
+  return [
+    par(run(n.lugarFecha), { alinear: 'right', despues: 360 }),
+    ...n.destinatario.map((l) => par(run(l), { despues: 0 })),
+    par(run('S____________/____________D'), { despues: 360 }),
+    par(run(n.saludo), { sangria: sang, despues: 360 }),
+    par(run(n.cuerpo), { alinear: 'both', despues: 360 }),
+    ...filas,
+    par(run(''), { despues: 200 }),
+    par(run(n.cierre), { alinear: 'both', despues: 1200 }),
+    ...n.firma.map((l) => par(run(l, { b: true }), { alinear: 'center', despues: 0 })),
+  ].join('');
+}
+
 export async function armarNotaDocx(t) {
   await cargarScript(URL_JSZIP);
+  const esp = esEspecializacion(t);
   const n = textoNota(t);
-  const cuerpo = [
+  const cuerpo = esp ? cuerpoNotaEsp(t) : [
     par(run(n.lugarFecha), { alinear: 'right', despues: 360 }),
     ...n.destinatario.map((l) => par(run(l), { despues: 40 })),
     par(run('S__________________/____________D'), { despues: 360 }),
@@ -128,7 +219,7 @@ export async function armarNotaDocx(t) {
 <pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:hdr>`;
 
   const estilos = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/><w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="es-AR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr>${esp ? '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman"/>' : '<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/>'}<w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="es-AR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
 
   const zip = new window.JSZip();
@@ -182,7 +273,60 @@ function justificado(pag, fuente, lineas, x, y, tam, ancho, interlinea) {
   return y;
 }
 
+// Acta de la Especialización (Times, como el modelo)
+async function agregarActaEsp(pdf, t) {
+  const { StandardFonts } = window.PDFLib;
+  const normal = await pdf.embedFont(StandardFonts.TimesRoman);
+  const negrita = await pdf.embedFont(StandardFonts.TimesRomanBold);
+  const negCurs = await pdf.embedFont(StandardFonts.TimesRomanBoldItalic);
+  const logo = await pdf.embedJpg(await (await fetch(LOGO)).arrayBuffer());
+  const a = textoActaEsp(t);
+  const pag = pdf.addPage([595.28, 841.89]);
+  const X = 85, ANCHO = 425, TAM = 11.5, IL = 18, SANG = 30;
+  const lw = 280, lh = lw * logo.height / logo.width;
+  pag.drawImage(logo, { x: (595.28 - lw) / 2, y: 841.89 - 40 - lh, width: lw, height: lh });
+  let y = 841.89 - 40 - lh - 30;
+  const centradoSub = (txt) => {
+    const s = seguro(txt); const w = negrita.widthOfTextAtSize(s, TAM); const x = (595.28 - w) / 2;
+    pag.drawText(s, { x, y, size: TAM, font: negrita });
+    pag.drawLine({ start: { x, y: y - 2 }, end: { x: x + w, y: y - 2 }, thickness: 0.7 });
+    y -= IL;
+  };
+  centradoSub(a.titulo); centradoSub(a.fecha);
+  y -= 16;
+  y = justificado(pag, normal, partir(normal, a.p1, TAM, ANCHO), X, y, TAM, ANCHO, IL); y -= 26;
+  pag.drawText(seguro(a.orden[0]), { x: X + SANG, y, size: TAM, font: negCurs });
+  pag.drawText(seguro(a.orden[1]), { x: X + SANG + negCurs.widthOfTextAtSize(seguro(a.orden[0]), TAM), y, size: TAM, font: negrita });
+  y -= IL + 22;
+  y = justificado(pag, normal, partir(normal, a.p2, TAM, ANCHO), X, y, TAM, ANCHO, IL); y -= 14;
+  for (const [etq, valor, lista] of a.bloque) {
+    const e = seguro(`${etq}: `);
+    pag.drawText(e, { x: X + SANG, y, size: TAM, font: negrita });
+    if (lista) {
+      y -= IL + 2;
+      for (const l of lista) { pag.drawText(seguro(l), { x: X + SANG, y, size: TAM, font: normal }); y -= IL + 2; }
+    } else {
+      const ew = negrita.widthOfTextAtSize(e, TAM);
+      const lineas = partir(normal, valor, TAM, ANCHO - SANG - ew);
+      lineas.forEach((l, i) => { pag.drawText(l, { x: X + SANG + (i ? 0 : ew), y, size: TAM, font: normal }); y -= IL; });
+      y -= 2;
+    }
+  }
+  // Miembros del Comité al pie (sin firmas), de a tres por renglón
+  y = Math.min(y - 60, 120);
+  for (let i = 0; i < a.comite.length; i += 3) {
+    const grupo = a.comite.slice(i, i + 3);
+    const col = (ANCHO + 40) / grupo.length;
+    grupo.forEach((n, k) => {
+      const s = seguro(n); const tam = normal.widthOfTextAtSize(s, 9) > col - 6 ? 8 : 9;
+      pag.drawText(s, { x: X - 20 + col * k + (col - normal.widthOfTextAtSize(s, tam)) / 2, y, size: tam, font: normal });
+    });
+    y -= 22;
+  }
+}
+
 export async function agregarActa(pdf, t) {
+  if (esEspecializacion(t)) return agregarActaEsp(pdf, t);
   const { StandardFonts, rgb } = window.PDFLib;
   const normal = await pdf.embedFont(StandardFonts.Helvetica);
   const negrita = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -243,7 +387,7 @@ export async function armarExpediente(t, archivos, alAvanzar = () => {}) {
   const { PDFDocument } = await pdfLib();
   const pdf = await PDFDocument.create();
   pdf.setTitle(t.nombre_archivo || 'Designación de jurado');
-  for (const d of DOCUMENTOS) {
+  for (const d of documentosDe(t)) {
     alAvanzar(d.titulo);
     if (d.generado) { await agregarActa(pdf, t); continue; }
     for (const f of archivos[d.clave] ?? []) await agregarArchivo(pdf, f);
@@ -255,12 +399,13 @@ export function faltantesTramite(t, cantidades) {
   const falta = [];
   [['carrera', t.programa_id], ['estudiante', t.estudiante_nombre], ['DNI', t.estudiante_dni], ['cohorte', t.cohorte],
     ['título del trabajo', t.titulo_tf], ['director/a', t.director], ['fecha de la nota', t.fecha_nota],
-    ['fecha del acta', t.fecha_acta], ['horario del acta', t.hora_inicio && t.hora_fin], ['Comité Académico', t.comite_academico],
-    ['coordinador/a', t.coordinador]].forEach(([k, v]) => { if (!v) falta.push(k); });
+    ['fecha del acta', t.fecha_acta], ['Comité Académico', t.comite_academico], ['coordinador/a', t.coordinador],
+    ...(esEspecializacion(t) ? [['DNI del director/a', t.director_dni]] : [['horario del acta', t.hora_inicio && t.hora_fin]]),
+  ].forEach(([k, v]) => { if (!v) falta.push(k); });
   const jur = (t.jurado ?? []).filter((j) => j.nombre);
   if (jur.length < 3) falta.push('jurado (al menos 3)');
   if ((t.jurado ?? []).some((j) => j.nombre && !j.dni)) falta.push('DNI de jurado');
-  for (const d of DOCUMENTOS) if (!d.generado && !(cantidades[d.clave] > 0)) falta.push(d.titulo.split(' · ')[0].toLowerCase());
+  for (const d of documentosDe(t)) if (!d.generado && !(cantidades[d.clave] > 0)) falta.push(d.titulo.split(' · ')[0].toLowerCase());
   return falta;
 }
 

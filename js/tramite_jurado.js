@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612010004';
-import { leerTexto, soloDigitos } from './lector.js?v=202612010004';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612010019';
+import { leerTexto, soloDigitos } from './lector.js?v=202612010019';
 import {
-  ROLES_JURADO, DOCUMENTOS, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta,
-} from './tf_docs.js?v=202612010004';
+  ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta,
+} from './tf_docs.js?v=202612010019';
 
 await exigirSesion();
 prepararEncabezado();
@@ -18,7 +18,7 @@ let urlVista = null;
 let cambiosSinGuardar = false;
 const leidos = new Set();
 // archivos[clave] = [{ nombre, tipo, ruta?, file? }]  (file = contenido ya descargado o recién subido)
-const archivos = Object.fromEntries(DOCUMENTOS.filter((d) => !d.generado).map((d) => [d.clave, []]));
+const archivos = Object.fromEntries(CLAVES_ARCHIVOS.map((k) => [k, []]));
 const rutasABorrar = [];
 
 const hoyISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -33,7 +33,7 @@ $('t-jurado').innerHTML = ROLES_JURADO.map((rol, i) => `<tr>
   <td><input type="text" id="j-nom-${i}" maxlength="120" placeholder="Apellido, Nombre"></td>
   <td><input type="text" id="j-dni-${i}" maxlength="15" placeholder="DNI"></td></tr>`).join('');
 
-const CAMPOS = ['t-programa', 't-nombre', 't-dni', 't-tratamiento', 't-cohorte', 't-titulo', 't-dir-cargo', 't-director', 't-codir-cargo',
+const CAMPOS = ['t-programa', 't-director-dni', 't-codirector-dni', 't-nombre', 't-dni', 't-tratamiento', 't-cohorte', 't-titulo', 't-dir-cargo', 't-director', 't-codir-cargo',
   't-codirector', 't-fecha-acta', 't-hora-inicio', 't-hora-fin', 't-comite', 't-resolucion', 't-fecha-nota', 't-coord-cargo', 't-coordinador',
   't-res-cd', 't-fecha-res', 't-fecha-defensa', 't-obs', 't-archivo',
   ...ROLES_JURADO.flatMap((_, i) => [`j-rol-${i}`, `j-tit-${i}`, `j-nom-${i}`, `j-dni-${i}`])];
@@ -59,7 +59,8 @@ function datos() {
   const p = programas.find((x) => x.id === Number($('t-programa').value));
   const v = (id) => $(id).value.trim() || null;
   return {
-    programa_id: p?.id ?? null, carrera: p?.nombre ?? '', codigo: p?.codigo ?? '',
+    programa_id: p?.id ?? null, carrera: p?.nombre ?? '', codigo: p?.codigo ?? '', tipo: p?.tipo ?? null,
+    director_dni: soloDigitos($('t-director-dni').value) || null, codirector_dni: soloDigitos($('t-codirector-dni').value) || null,
     estudiante_id: estudianteId, estudiante_nombre: v('t-nombre'), estudiante_dni: soloDigitos($('t-dni').value) || null,
     tratamiento: $('t-tratamiento').value, cohorte: v('t-cohorte'), titulo_tf: v('t-titulo'),
     director_cargo: $('t-dir-cargo').value, director: v('t-director'), codirector_cargo: $('t-codir-cargo').value, codirector: v('t-codirector'),
@@ -74,6 +75,7 @@ function datos() {
   };
 }
 const cantidades = () => Object.fromEntries(Object.entries(archivos).map(([k, l]) => [k, l.length]));
+const clavesActuales = () => new Set(documentosDe(datos()).filter((d) => !d.generado).map((d) => d.clave));
 
 function mostrarFaltan() {
   const falta = faltantesTramite(datos(), cantidades());
@@ -91,7 +93,7 @@ function mostrarEstado() {
 // ---------- Carreras (solo maestrías) ----------
 async function cargarProgramas() {
   const { data, error } = await sb.from('programas').select('id, codigo, nombre, tipo, comite_academico, coordinador, coordinador_cargo, resolucion_comite')
-    .eq('tipo', 'maestria').order('nombre');
+    .in('tipo', ['maestria', 'especializacion']).order('nombre');
   if (error) throw error;
   programas = data;
   $('t-programa').insertAdjacentHTML('beforeend', data.map((p) => `<option value="${p.id}">${esc(p.nombre)} (${esc(p.codigo)})</option>`).join(''));
@@ -105,7 +107,19 @@ function completarDesdeCarrera(forzar = false) {
   const sinDatos = [!p.comite_academico && 'Comité Académico', !p.coordinador && 'coordinador/a'].filter(Boolean);
   if (sinDatos.length) avisar(`La carrera ${p.codigo} no tiene cargado: ${sinDatos.join(' ni ')}. Completalo acá, o cargalo una sola vez en la carrera (Gestión de Posgrado → carrera → Editar).`, 'alerta');
 }
-$('t-programa').addEventListener('change', () => completarDesdeCarrera(true));
+$('t-programa').addEventListener('change', () => { completarDesdeCarrera(true); aplicarModelo(); });
+
+// Maestría o Especialización: cambian los documentos, la hora del acta y cómo se nombra al estudiante
+function aplicarModelo() {
+  const esp = esEspecializacion(datos());
+  $('caja-tratamiento').hidden = esp;
+  document.querySelectorAll('.caja-hora').forEach((c) => { c.hidden = esp; });
+  $('ayuda-nombres').textContent = esp
+    ? 'Especialización: escribí el director/a y el jurado como deben figurar en la nota (ej.: Juan Manuel LEIVA BUTTI; jurado: Marcela Flavia ASENSIO con título Mgter.).'
+    : '';
+  $('ayuda-nota').textContent = esp ? 'Nota de la coordinadora al Secretario de Posgrado.' : 'Nota del coordinador/director al Secretario de Posgrado.';
+  dibujarDocumentos();
+}
 
 // ---------- Buscar estudiante en el sistema ----------
 let espera = null, ultima = '';
@@ -141,6 +155,13 @@ function nombreFormal(s) {
   const [ap, ...resto] = String(s).split(',');
   const nom = resto.join(',').trim().toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
   return nom ? `${ap.trim().toUpperCase()}, ${nom}` : ap.trim();
+}
+// "María Julieta CARPARELLI" → "CARPARELLI, María Julieta" (apellido en mayúsculas al final)
+function apellidoPrimero(s) {
+  const p = String(s).trim().split(/\s+/);
+  let k = p.length;
+  while (k > 0 && p[k - 1] === p[k - 1].toUpperCase() && /\p{L}{2}/u.test(p[k - 1])) k--;
+  return k > 0 && k < p.length ? `${p.slice(k).join(' ')}, ${p.slice(0, k).join(' ')}` : String(s).trim();
 }
 function buscarCarrera(texto) {
   const t = normal(texto);
@@ -195,6 +216,43 @@ function extraer(texto) {
   const re = new RegExp(`(Titular externo|Titular|Suplente externo|Suplente)\\s*:\\s*(${TITULOS})?\\s*(.+?)\\s*D\\.?\\s?N\\.?\\s?I\\.?\\s*([\\d.]{7,11})`, 'gi');
   const jurado = [...plano.matchAll(re)].map((m) => ({ rol: m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase(), titulo: m[2] ?? '', nombre: m[3].trim(), dni: soloDigitos(m[4]) }));
   if (jurado.length) d.jurado = jurado;
+  // Formulario de evaluación de TFI y conformidad (Especialización)
+  const iEsp = idx(/DATOS DEL (ESPECIALISTA|ESTUDIANTE)/);
+  const nomE = iEsp >= 0 ? valorTras(iEsp + 1, 'Apellido y nombres?') : null;
+  if (nomE && !d.nombre && /\p{L}{3}/u.test(nomE)) d.nombre = nombreFormal(nomE);
+  const iDirE = idx(/DIRECTOR DE TFI|DATOS DEL DIRECTOR/);
+  const dirE = iDirE >= 0 ? valorTras(iDirE + 1, 'Apellido y nombres?') : null;
+  if (dirE && !d.director && /\p{L}{3}/u.test(dirE)) d.director = dirE;
+  const iDef = idx(/TITULO DEFINITIVO/);
+  const iDefFin = idx(/^4\.|^SOLICITO/, iDef + 1);
+  if (iDef >= 0 && iDefFin > iDef + 1) d.titulo = lineas.slice(iDef + 1, iDefFin).join(' ').replace(/\s+/g, ' ').trim();
+  // Nota o acta anteriores de la Especialización
+  const est = plano.match(/Estudiante:\s*(.+?)\s+DNI:?\s*([\d.]{7,11})/i);
+  if (est) { d.nombre ??= apellidoPrimero(est[1]); d.dni ??= soloDigitos(est[2]); }
+  const coh = plano.match(/Cohorte:\s*(\d{4}\s*[-/]\s*\d{4})/i)?.[1];
+  if (coh) d.cohorte ??= coh.replace(/\s/g, '');
+  const temaN = plano.match(/Tema:\s*[“"«](.+?)[”"»]/i)?.[1];
+  if (temaN && !d.titulo) d.titulo = temaN.trim().replace(/\.$/, '');
+  const dirN = plano.match(/(Director|Directora):\s*(.+?)\s*[–-]\s*DNI:?\s*([\d.]{7,11})/);
+  if (dirN) { d.director_cargo = dirN[1]; d.director = dirN[2].trim(); d.director_dni = soloDigitos(dirN[3]); }
+  const bloque = (desde, hasta) => {
+    const i = plano.search(desde); if (i < 0) return [];
+    const resto = plano.slice(i).replace(desde, '');
+    const fin = hasta ? resto.search(hasta) : -1;
+    const tramo = fin >= 0 ? resto.slice(0, fin) : resto;
+    const reM = new RegExp(`(${TITULOS})?\\s*([^–\\-:]+?)\\s*[–-]\\s*DNI:?\\s*([\\d.]{7,11})(\\s*-\\s*externo)?`, 'gi');
+    return [...tramo.matchAll(reM)].map((m) => {
+      let titulo = m[1] ?? '', nombre = m[2].trim();
+      const t2 = nombre.match(new RegExp(`^(${TITULOS})\\s*(.+)$`));
+      if (!titulo && t2) { titulo = t2[1]; nombre = t2[2]; }
+      return { titulo, nombre, dni: soloDigitos(m[3]), externo: Boolean(m[4]) };
+    });
+  };
+  const titE = bloque(/Jurado titular:/i, /Jurado suplente:/i);
+  const sup = bloque(/Jurado suplente:/i, null).slice(0, 2);
+  if (titE.length && !d.jurado) {
+    d.jurado = [...titE.map((j) => ({ ...j, rol: j.externo ? 'Titular externo' : 'Titular' })), ...sup.map((j) => ({ ...j, rol: j.externo ? 'Suplente externo' : 'Suplente' }))];
+  }
   if (d.titulo && d.titulo === d.titulo.toUpperCase()) d.titulo = d.titulo.charAt(0) + d.titulo.slice(1).toLowerCase();
   d.carrera = buscarCarrera(texto);
   return d;
@@ -205,7 +263,7 @@ function aplicar(d) {
   const usados = [];
   if (d.carrera && !$('t-programa').value) { $('t-programa').value = d.carrera.id; completarDesdeCarrera(true); usados.push(['Carrera', d.carrera.codigo]); }
   const pares = [['t-nombre', 'Estudiante', d.nombre], ['t-dni', 'DNI', d.dni], ['t-cohorte', 'Cohorte', d.cohorte], ['t-titulo', 'Título', d.titulo],
-    ['t-director', 'Director/a', d.director], ['t-codirector', 'Co-director/a', d.codirector]];
+    ['t-director', 'Director/a', d.director], ['t-director-dni', 'DNI director/a', d.director_dni], ['t-codirector', 'Co-director/a', d.codirector]];
   for (const [id, etq, v] of pares) if (proponer(id, v)) usados.push([etq, v]);
   if (d.tratamiento && leidos.has('t-nombre')) $('t-tratamiento').value = d.tratamiento;
   if (d.director_cargo && leidos.has('t-director')) $('t-dir-cargo').value = d.director_cargo;
@@ -223,7 +281,7 @@ function aplicar(d) {
 }
 
 async function leerYProponer(clave, archivo, estado) {
-  if (!['certificado', 'formulario'].includes(clave)) return;
+  if (!['certificado', 'formulario', 'conformidad'].includes(clave)) return;
   try {
     const { texto } = await leerTexto(archivo, (m) => { estado.textContent = m; });
     const usados = aplicar(extraer(texto));
@@ -263,7 +321,7 @@ async function leerYProponer(clave, archivo, estado) {
 function dibujarDocumentos() {
   const finalizado = tramite?.estado === 'generado' && !Object.values(archivos).some((l) => l.length);
   $('t-documentos').innerHTML = (finalizado ? `<div class="aviso aviso-ok">Trámite finalizado el ${esc(fechaHora(tramite.generado_en))}: los CV del jurado quedaron en el banco de CV y el resto de los documentos se borró. Si necesitás volver a generar el expediente, subilos de nuevo.</div>` : '')
-    + DOCUMENTOS.map((d, n) => {
+    + documentosDe(datos()).map((d, n) => {
     if (d.generado) return `<div class="doc-exp"><div class="doc-exp-tit">${n + 1}. ${esc(d.titulo)}</div><div class="ayuda">${esc(d.ayuda)}</div></div>`;
     const lista = archivos[d.clave];
     return `<div class="doc-exp">
@@ -306,28 +364,32 @@ async function sugerirCvs() {
   const caja = $('cv-sugeridos'); if (!caja) return;
   const conCv = new Set(archivos.cvs.map((x) => x.jurado));
   const sin = juradoActual().filter((j) => j.dni && !conCv.has(j.i));
+  const dniDir = soloDigitos($('t-director-dni').value);
+  if (clavesActuales().has('cv_director') && dniDir && !archivos.cv_director.length) sin.push({ i: 'director', dni: dniDir, nombre: $('t-director').value });
   if (!sin.length) { caja.innerHTML = ''; return; }
   const { data } = await sb.from('cvs_jurado').select('id, persona, titulo, dni, archivo_ruta, archivo_nombre, archivo_tipo, creado_en')
     .in('dni', sin.map((j) => j.dni)).order('creado_en', { ascending: false });
   if (!data?.length) { caja.innerHTML = ''; return; }
-  caja.innerHTML = `<div class="aviso aviso-alerta" style="margin-top:8px"><strong>Hay CV guardados de miembros de este jurado:</strong>
+  caja.innerHTML = `<div class="aviso aviso-alerta" style="margin-top:8px"><strong>Hay CV guardados de personas de este trámite:</strong>
     ${data.map((c) => { const j = sin.find((x) => x.dni === c.dni); return `<div class="archivo-fila">${esc(c.persona)} · DNI ${esc(c.dni)} · guardado el ${esc(fechaHora(c.creado_en).slice(0, 10))}
-      <button type="button" class="btn-link" data-usarcv="${c.id}:${j.i}">Usar este CV</button></div>`; }).join('')}</div>`;
+      ${j.i === 'director' ? '(director/a) ' : ''}<button type="button" class="btn-link" data-usarcv="${c.id}:${j.i}">Usar este CV</button></div>`; }).join('')}</div>`;
   caja.onclick = (ev) => {
     const b = ev.target.closest('[data-usarcv]'); if (!b) return;
-    const [id, i] = b.dataset.usarcv.split(':').map(Number);
-    const c = data.find((x) => x.id === id);
-    archivos.cvs.push({ nombre: c.archivo_nombre || 'CV', tipo: c.archivo_tipo, ruta: c.archivo_ruta, banco: c.id, jurado: i });
+    const [idTxt, iTxt] = b.dataset.usarcv.split(':');
+    const c = data.find((x) => x.id === Number(idTxt));
+    const item = { nombre: c.archivo_nombre || 'CV', tipo: c.archivo_tipo, ruta: c.archivo_ruta, banco: c.id };
+    if (iTxt === 'director') archivos.cv_director = [item];
+    else archivos.cvs.push({ ...item, jurado: Number(iTxt) });
     cambiosSinGuardar = true;
     dibujarDocumentos();
   };
 }
-ROLES_JURADO.forEach((_, i) => ['j-nom-', 'j-dni-'].forEach((pre) => $(`${pre}${i}`).addEventListener('input', () => {
+[...ROLES_JURADO.flatMap((_, i) => [`j-nom-${i}`, `j-dni-${i}`]), 't-director-dni'].forEach((id) => $(id).addEventListener('input', () => {
   clearTimeout(esperaCv); esperaCv = setTimeout(dibujarDocumentos, 600);
-})));
+}));
 
 async function recibir(clave, lista) {
-  const d = DOCUMENTOS.find((x) => x.clave === clave);
+  const d = documentosDe(datos()).find((x) => x.clave === clave);
   const nuevos = lista.map((f) => ({ nombre: f.name, tipo: f.type, file: f }));
   if (!d.varios) { for (const a of archivos[clave]) if (a.ruta && !a.banco) rutasABorrar.push(a.ruta); archivos[clave] = nuevos.slice(0, 1); }
   else archivos[clave].push(...nuevos);
@@ -384,22 +446,24 @@ function nombreSeguro(nombre) {
 }
 
 async function guardarCvsEnBanco(d) {
-  for (const a of archivos.cvs) {
+  const director = { nombre: d.director, titulo: '', dni: d.director_dni };
+  for (const a of [...archivos.cvs, ...(clavesActuales().has('cv_director') ? archivos.cv_director.map((x) => ({ ...x, esDirector: true, ref: x })) : [])]) {
     if (a.banco) continue;                      // ya estaba en el banco
     if (!a.ruta) {
-      const j = d.jurado[a.jurado] ?? {};
+      const j = a.esDirector ? director : (d.jurado[a.jurado] ?? {});
       const ruta = `cvs/${j.dni || 'sin-dni'}/${Date.now()}-${nombreSeguro(a.nombre || 'cv')}`;
       const { error } = await sb.storage.from(CARPETA).upload(ruta, a.file, { contentType: a.tipo || 'application/octet-stream' });
       if (error) throw new Error(`No se pudo guardar el CV “${a.nombre}”: ${error.message}`);
       a.ruta = ruta;
     }
-    const j = d.jurado[a.jurado] ?? {};
+    const j = a.esDirector ? director : (d.jurado[a.jurado] ?? {});
     const { data, error } = await sb.from('cvs_jurado').insert({
       persona: j.nombre || a.nombre.replace(/\.[^.]+$/, ''), titulo: j.titulo || null, dni: j.dni || null,
       archivo_ruta: a.ruta, archivo_nombre: a.nombre, archivo_tipo: a.tipo || null, tramite_id: tramiteId, programa_id: d.programa_id,
     }).select('id').single();
     if (error) throw new Error(`No se pudo guardar el CV “${a.nombre}” en el banco: ${error.message}`);
     a.banco = data.id;
+    if (a.ref) Object.assign(a.ref, { ruta: a.ruta, banco: data.id });
   }
 }
 
@@ -420,7 +484,10 @@ async function guardar(estado, { finalizar = false } = {}) {
   if (finalizar || estado === 'generado') {
     // Los CV del jurado se conservan en el banco de CV; el resto de lo guardado se borra
     await guardarCvsEnBanco(d);
-    for (const [k, lista] of Object.entries(archivos)) if (k !== 'cvs') for (const a of lista) if (a.ruta) rutasABorrar.push(a.ruta);
+    for (const [k, lista] of Object.entries(archivos)) {
+      const seConserva = k === 'cvs' || (k === 'cv_director' && clavesActuales().has('cv_director'));
+      if (!seConserva) for (const a of lista) if (a.ruta && !a.banco) rutasABorrar.push(a.ruta);
+    }
     for (const k of Object.keys(archivos)) archivos[k] = [];
     fila.archivos = {};
   } else {
@@ -511,7 +578,8 @@ async function abrir(id) {
   const valores = {
     't-programa': data.programa_id, 't-nombre': data.estudiante_nombre, 't-dni': data.estudiante_dni, 't-tratamiento': data.tratamiento ?? 'la maestranda',
     't-cohorte': data.cohorte, 't-titulo': data.titulo_tf, 't-dir-cargo': data.director_cargo ?? 'Director', 't-director': data.director,
-    't-codir-cargo': data.codirector_cargo ?? 'Codirector', 't-codirector': data.codirector, 't-fecha-acta': data.fecha_acta,
+    't-codir-cargo': data.codirector_cargo ?? 'Codirector', 't-codirector': data.codirector,
+    't-director-dni': data.director_dni, 't-codirector-dni': data.codirector_dni, 't-fecha-acta': data.fecha_acta,
     't-hora-inicio': data.hora_inicio, 't-hora-fin': data.hora_fin, 't-comite': data.comite_academico, 't-resolucion': data.resolucion_comite,
     't-fecha-nota': data.fecha_nota, 't-coord-cargo': data.coordinador_cargo, 't-coordinador': data.coordinador, 't-res-cd': data.resolucion_cd,
     't-fecha-res': data.fecha_resolucion_cd, 't-fecha-defensa': data.fecha_defensa, 't-obs': data.observaciones, 't-archivo': data.nombre_archivo,
@@ -531,5 +599,5 @@ if (!$('t-archivo').value.trim()) leidos.add('t-archivo');
 ['t-nombre'].forEach((id) => $(id).addEventListener('input', () => {
   if (!$('t-archivo').value.trim() || leidos.has('t-archivo')) { $('t-archivo').value = nombreArchivoSugerido($('t-nombre').value); leidos.add('t-archivo'); }
 }));
-dibujarDocumentos();
+aplicarModelo();
 mostrarEstado();
