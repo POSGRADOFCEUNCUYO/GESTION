@@ -1,5 +1,7 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010301';
-import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202612010301';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010312';
+import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202612010312';
+
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612010312';
 
 await exigirSesion();
 prepararEncabezado();
@@ -7,6 +9,7 @@ prepararEncabezado();
 const $ = (id) => document.getElementById(id);
 const CARPETA = 'ordenes-pago';
 let ordenes = [];
+let ultimasFilas = [];
 
 const sinTildes = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const fechaHora = (ts) => ts ? new Date(ts).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
@@ -34,6 +37,7 @@ function dibujar() {
   const filas = ordenes
     .filter((o) => !est || o.estado === est)
     .filter((o) => !q || sinTildes(`${o.beneficiario} ${o.posgrado} ${o.comprobante_numero} ${o.cuit} ${o.nombre_archivo}`).includes(q));
+  ultimasFilas = filas;
   if (!ordenes.length) { $('lista').innerHTML = '<div class="vacio">Todavía no hay órdenes de pago. Creá la primera con “Nueva orden de pago”.</div>'; return; }
   if (!filas.length) { $('lista').innerHTML = '<div class="vacio">Ninguna orden coincide con la búsqueda.</div>'; return; }
   $('lista').innerHTML = `<table>
@@ -90,6 +94,21 @@ $('lista').addEventListener('click', async (ev) => {
     avisar('Orden de pago eliminada.', 'ok');
     await cargar();
   }
+});
+
+
+$('btn-excel').addEventListener('click', async () => {
+  if (!ultimasFilas.length) return avisar('No hay trámites para descargar con el filtro actual.');
+  try {
+    await descargarExcel({ hoja: 'Órdenes de pago', archivo: 'Ordenes_de_pago', filas: ultimasFilas, columnas: [
+  ['N.º', (o) => o.id, 6], ['Estado', (o) => (o.estado === 'borrador' ? 'Borrador' : 'Generada'), 10], ['Fecha de la nota', (o) => fechaExcel(o.fecha_nota), 14],
+  ['Beneficiario', (o) => o.beneficiario, 30], ['CUIT', (o) => o.cuit, 15], ['Posgrado / servicio', (o) => o.posgrado, 18], ['Detalle', (o) => o.detalle, 45],
+  ['Comprobante', (o) => o.comprobante_tipo, 12], ['Número', (o) => o.comprobante_numero, 16], ['Importe', (o) => (o.importe != null ? Number(o.importe) : ''), 12],
+  ['CBU', (o) => o.cbu, 25], ['Observaciones', (o) => o.observaciones, 45], ['Nombre del archivo', (o) => o.nombre_archivo, 24],
+  ['Generada el', (o) => fechaExcel(o.generada_en), 12], ['Última modificación', (o) => fechaExcel(o.actualizado_en), 14],
+  ['Falta', (o) => (o.estado === 'borrador' ? faltantesOrden(datosDe(o), Boolean(o.factura_ruta)).join(', ') : ''), 40],
+] });
+  } catch (e) { avisar(e.message ?? String(e)); }
 });
 
 await cargar();

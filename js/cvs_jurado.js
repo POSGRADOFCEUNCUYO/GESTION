@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010301';
-import { dniConPuntos } from './tf_docs.js?v=202612010301';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010312';
+import { dniConPuntos } from './tf_docs.js?v=202612010312';
 
 await exigirSesion();
 prepararEncabezado();

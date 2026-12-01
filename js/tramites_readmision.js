@@ -1,6 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010301';
-import { dniConPuntos } from './tf_docs.js?v=202612010301';
-import { faltantesReadmision, registroDe } from './tf_readmision_docs.js?v=202612010301';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010312';
+import { dniConPuntos } from './tf_docs.js?v=202612010312';
+import { faltantesReadmision, registroDe } from './tf_readmision_docs.js?v=202612010312';
+
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612010312';
 
 await exigirSesion();
 prepararEncabezado();
@@ -8,6 +10,7 @@ prepararEncabezado();
 const $ = (id) => document.getElementById(id);
 const CARPETA = 'tramites';
 let tramites = [];
+let ultimasFilas = [];
 let programas = new Map();
 
 const sinTildes = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -39,6 +42,7 @@ function dibujar() {
   const filas = tramites
     .filter((t) => !est || t.estado === est)
     .filter((t) => !q || sinTildes(`${t.estudiante_nombre} ${t.estudiante_dni} ${t.carrera} ${t.codigo} `).includes(q));
+  ultimasFilas = filas;
   if (!tramites.length) { $('lista').innerHTML = '<div class="vacio">Todavía no hay trámites de readmisión. Creá el primero con “Nuevo trámite”.</div>'; return; }
   if (!filas.length) { $('lista').innerHTML = '<div class="vacio">Ningún trámite coincide con la búsqueda.</div>'; return; }
   $('lista').innerHTML = `<table>
@@ -97,6 +101,27 @@ $('lista').addEventListener('click', async (ev) => {
     avisar('Trámite eliminado.', 'ok');
     await cargar();
   }
+});
+
+
+// ---------- Descargar Excel (los trámites que se ven con el buscador y el filtro) ----------
+const estadoTxt = (e) => (e === 'borrador' ? 'Borrador' : 'Generado');
+const horario = (t) => [t.hora_inicio, t.hora_fin].filter(Boolean).join(' a ');
+const otrosActa = (t) => (t.acta_orden ?? []).filter((k) => k !== 0).map((k) => tramites.find((x) => x.id === k)?.estudiante_nombre ?? `N.º ${k}`).join('; ');
+
+$('btn-excel').addEventListener('click', async () => {
+  if (!ultimasFilas.length) return avisar('No hay trámites para descargar con el filtro actual.');
+  try {
+    await descargarExcel({ hoja: 'Readmisión', archivo: 'Readmisiones', filas: ultimasFilas, columnas: [
+  ['N.º', (t) => t.id, 6], ['Estado', (t) => estadoTxt(t.estado), 10], ['Carrera', (t) => t.codigo, 14], ['Estudiante', (t) => t.estudiante_nombre, 28],
+  ['DNI', (t) => dniConPuntos(t.estudiante_dni), 12], ['Cohorte', (t) => t.cohorte, 11], ['N° de registro', (t) => registroDe(t), 12],
+  ['Fecha de la nota', (t) => fechaExcel(t.fecha_nota), 14], ['Fecha del acta', (t) => fechaExcel(t.fecha_acta), 14], ['Horario del acta', horario, 14],
+  ['Otros estudiantes en el acta', otrosActa, 35], ['Resolución de Decanato', (t) => t.resolucion, 16], ['Fecha de la resolución', (t) => fechaExcel(t.fecha_resolucion), 14],
+  ['Observaciones', (t) => t.observaciones, 40], ['Generado el', (t) => fechaExcel(t.generado_en), 12],
+  ['Expediente guardado', (t) => (t.expediente_ruta ? 'Sí' : 'No'), 12],
+  ['Falta', (t) => (t.estado === 'borrador' ? faltantesReadmision(t, cantidades(t)).join(', ') : ''), 40],
+] });
+  } catch (e) { avisar(e.message ?? String(e)); }
 });
 
 await cargar();
