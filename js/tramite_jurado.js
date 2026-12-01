@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612010253';
-import { leerTexto, soloDigitos } from './lector.js?v=202612010253';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612010301';
+import { leerTexto, soloDigitos } from './lector.js?v=202612010301';
 import {
   ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta,
-} from './tf_docs.js?v=202612010253';
+} from './tf_docs.js?v=202612010301';
 
 await exigirSesion();
 prepararEncabezado();
@@ -321,7 +321,7 @@ async function leerYProponer(clave, archivo, estado) {
 // ---------- Documentos del expediente ----------
 function dibujarDocumentos() {
   const finalizado = tramite?.estado === 'generado' && !Object.values(archivos).some((l) => l.length);
-  $('t-documentos').innerHTML = (finalizado ? `<div class="aviso aviso-ok">Trámite finalizado el ${esc(fechaHora(tramite.generado_en))}: los CV del jurado quedaron en el banco de CV y el resto de los documentos se borró. Si necesitás volver a generar el expediente, subilos de nuevo.</div>` : '')
+  $('t-documentos').innerHTML = (finalizado ? `<div class="aviso aviso-ok">Trámite finalizado (${esc(fechaHora(tramite.generado_en))}). ${tramite.expediente_ruta ? `El expediente quedó guardado: <button type="button" class="btn-link" data-bajar-exp>Descargar expediente (${esc(tramite.expediente_nombre ?? 'PDF')})</button>. ` : ''}Los documentos sueltos se borraron; si necesitás volver a generarlo, subilos de nuevo.</div>` : '')
     + documentosDe(datos()).map((d, n) => {
     if (d.generado) return `<div class="doc-exp"><div class="doc-exp-tit">${n + 1}. ${esc(d.titulo)}</div><div class="ayuda">${esc(d.ayuda)}</div></div>`;
     const lista = archivos[d.clave];
@@ -556,6 +556,28 @@ async function guardar(estado, { finalizar = false } = {}) {
   return avisoBorrado;
 }
 
+// Guarda el expediente final (el PDF para SUDOCU) en el sistema; reemplaza al anterior si se vuelve a generar
+async function guardarExpediente(blob, nombre) {
+  const ruta = `expedientes/tramites_jurado-${tramiteId}/${Date.now()}-${nombreSeguro(nombre || 'expediente')}`;
+  const { error } = await sb.storage.from(CARPETA).upload(ruta, blob, { contentType: 'application/pdf' });
+  if (error) throw new Error(`El expediente se descargó, pero no se pudo guardar en el sistema: ${error.message}. Volvé a generarlo.`);
+  const anterior = tramite?.expediente_ruta;
+  const { data, error: e2 } = await sb.from('tramites_jurado').update({ expediente_ruta: ruta, expediente_nombre: nombre }).eq('id', tramiteId).select('*').single();
+  if (e2) throw e2;
+  tramite = data;
+  if (anterior && anterior !== ruta) await sb.storage.from(CARPETA).remove([anterior]);
+  dibujarDocumentos();
+}
+
+async function descargarExpedienteGuardado() {
+  const { data: blob, error } = await sb.storage.from(CARPETA).download(tramite.expediente_ruta);
+  if (error) throw new Error(`No se pudo descargar el expediente guardado: ${error.message}`);
+  descargar(blob, String(tramite.expediente_nombre || 'Expediente').replace(/\.pdf$/i, ''), 'pdf');
+}
+document.addEventListener('click', (ev) => {
+  if (ev.target.closest('[data-bajar-exp]')) conBoton(ev.target.closest('[data-bajar-exp]'), descargarExpedienteGuardado);
+});
+
 function descargar(blob, nombre, ext) {
   const limpio = String(nombre || 'documento').replace(/[\\/:*?"<>|]+/g, ' ').trim();
   const a = document.createElement('a');
@@ -606,7 +628,8 @@ $('form-tj').addEventListener('submit', (ev) => {
     const blob = await mostrarVista();
     const nombre = descargar(blob, datos().nombre_archivo, 'pdf');
     const aviso = await guardar('generado', { finalizar: true });
-    avisar(`Expediente generado y descargado: ${nombre}. Trámite finalizado: los CV del jurado quedaron en el banco de CV y el resto de los documentos se borró del sistema.${aviso}`, aviso ? 'alerta' : 'ok');
+    await guardarExpediente(blob, nombre);
+    avisar(`Expediente generado y descargado: ${nombre}. Trámite finalizado: el expediente quedó guardado en el sistema (lo podés volver a descargar desde el listado) y los documentos sueltos se borraron.${aviso}`, aviso ? 'alerta' : 'ok');
   });
 });
 

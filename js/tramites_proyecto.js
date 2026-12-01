@@ -1,6 +1,6 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010253';
-import { dniConPuntos } from './tf_docs.js?v=202612010253';
-import { faltantesProyecto } from './tf_proyecto_docs.js?v=202612010253';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612010301';
+import { dniConPuntos } from './tf_docs.js?v=202612010301';
+import { faltantesProyecto } from './tf_proyecto_docs.js?v=202612010301';
 
 await exigirSesion();
 prepararEncabezado();
@@ -46,7 +46,7 @@ function dibujar() {
     <tbody>${filas.map((t) => {
       const falta = t.estado === 'borrador' ? faltantesProyecto(t, cantidades(t)) : [];
       return `<tr>
-        <td>${t.estado === 'generado' ? `<span class="chip est-activo">Generado</span><div class="doc">${t.generado_en ? fecha(t.generado_en.slice(0, 10)) : ''} · CV en el banco; resto borrado</div>` : '<span class="chip est-abandono">Borrador</span>'}
+        <td>${t.estado === 'generado' ? `<span class="chip est-activo">Generado</span><div class="doc">${t.generado_en ? fecha(t.generado_en.slice(0, 10)) : ''}${t.expediente_ruta ? ' · expediente guardado' : ''}</div>` : '<span class="chip est-abandono">Borrador</span>'}
           ${falta.length ? `<div class="alerta-campo">Falta: ${esc(falta.join(', '))}</div>` : ''}</td>
         <td><strong>${esc(t.estudiante_nombre ?? '—')}</strong>${t.estudiante_dni ? `<div class="doc">DNI ${esc(dniConPuntos(t.estudiante_dni))}</div>` : ''}${t.cohorte ? `<div class="doc">Cohorte ${esc(t.cohorte)}</div>` : ''}</td>
         <td>${esc(t.codigo || '—')}</td>
@@ -57,6 +57,7 @@ function dibujar() {
           ${t.fecha_defensa ? `<div class="doc">Defensa ${fecha(t.fecha_defensa)}</div>` : ''}</td>
         <td style="white-space:nowrap">
           <a class="btn-link" href="tramite_proyecto.html?id=${t.id}">${t.estado === 'borrador' ? 'Continuar' : 'Abrir'}</a>
+          ${t.expediente_ruta ? `<button type="button" class="btn-link" data-exp="${t.id}" style="margin-left:10px">Descargar expediente</button>` : ''}
           <button type="button" class="btn-link peligro" data-borrar="${t.id}" style="margin-left:10px">Eliminar</button>
         </td></tr>`;
     }).join('')}</tbody></table>`;
@@ -66,14 +67,27 @@ $('buscar').addEventListener('input', dibujar);
 $('filtro').addEventListener('input', dibujar);
 
 // Archivos propios del trámite (los que vienen del banco de CV no se tocan)
-const rutas = (t) => Object.values(t.archivos ?? {}).flat().filter((a) => !a.banco).map((a) => a.ruta).filter(Boolean);
+const rutas = (t) => [...Object.values(t.archivos ?? {}).flat().filter((a) => !a.banco).map((a) => a.ruta), t.expediente_ruta].filter(Boolean);
 
 $('lista').addEventListener('click', async (ev) => {
   const bBorrar = ev.target.closest('[data-borrar]');
+  const bExp = ev.target.closest('[data-exp]');
+  if (bExp) {
+    const t = tramites.find((x) => x.id === Number(bExp.dataset.exp));
+    bExp.disabled = true;
+    const { data: blob, error } = await sb.storage.from(CARPETA).download(t.expediente_ruta);
+    bExp.disabled = false;
+    if (error) return avisar(`No se pudo descargar el expediente: ${error.message}`);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `${String(t.expediente_nombre || 'Expediente').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]+/g, ' ').trim()}.pdf`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return;
+  }
   if (bBorrar) {
     const t = tramites.find((x) => x.id === Number(bBorrar.dataset.borrar));
     const quien = t.estudiante_nombre || `N.º ${t.id}`;
-    if (!confirm(`¿Eliminar el trámite de aprobación de proyecto (${t.estado}) de ${quien}?\nTambién se borran los archivos guardados. No se puede deshacer.`)) return;
+    if (!confirm(`¿Eliminar el trámite de aprobación de proyecto (${t.estado}) de ${quien}?\nTambién se borran el expediente y los archivos guardados. No se puede deshacer.`)) return;
     const r = rutas(t);
     if (r.length) {
       const { error } = await sb.storage.from(CARPETA).remove(r);
