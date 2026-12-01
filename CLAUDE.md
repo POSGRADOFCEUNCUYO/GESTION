@@ -29,6 +29,10 @@
 - Trabajo final: 0-5 No Aprobado · 6 Bueno · 7 Muy Bueno · 8 Distinguido · 9 Sobresaliente · 10 Sobresaliente con Mención de Honor. Se puede volver a rendir.
 - Las micromaestrías NO tienen nota final. El reconocimiento por micro (Acta 55) no lleva nota.
 
+## Datos de estudiantes (confirmados)
+
+- Número de registro de alumno de posgrado: desde 2020 es el número de DNI (cohortes que empiezan en 2020 o después). Antes de 2020 es un número propio (ej.: 2941).
+
 ## Seguridad y datos
 
 - Nunca subir datos personales reales al repositorio ni la clave `service_role`.
