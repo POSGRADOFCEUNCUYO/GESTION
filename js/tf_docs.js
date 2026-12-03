@@ -6,8 +6,8 @@
 // Textos tomados de los trámites modelo de cada tipo de carrera (nota de
 // elevación y acta del Comité): maestría (MAGNAGRO) y especialización (Esp. en Costos).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202612030041';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030041';
+import { cargarScript } from './lector.js?v=202612030051';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030051';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 export const LOGO = 'img/logo_posgrado.jpg';
@@ -267,16 +267,19 @@ export function partir(fuente, texto, tam, ancho) {
 }
 
 // Dibuja líneas justificadas (la última del párrafo queda alineada a la izquierda)
+// Cada renglón se escribe entero; para justificar se agranda el espacio entre palabras
+// (así el visor nunca pisa una palabra con la siguiente).
 export function justificado(pag, fuente, lineas, x, y, tam, ancho, interlinea) {
+  const { setWordSpacing } = window.PDFLib;
   lineas.forEach((l, i) => {
-    const palabras = l.split(' ');
+    const espacios = (l.match(/ /g) ?? []).length;
     const ultima = i === lineas.length - 1;
-    if (ultima || palabras.length < 2) { pag.drawText(l, { x, y, size: tam, font: fuente }); }
+    if (ultima || !espacios) pag.drawText(l, { x, y, size: tam, font: fuente });
     else {
-      const libre = ancho - palabras.reduce((a, p) => a + fuente.widthOfTextAtSize(p, tam), 0);
-      const hueco = libre / (palabras.length - 1);
-      let cx = x;
-      for (const p of palabras) { pag.drawText(p, { x: cx, y, size: tam, font: fuente }); cx += fuente.widthOfTextAtSize(p, tam) + hueco; }
+      const extra = (ancho - fuente.widthOfTextAtSize(l, tam)) / espacios;
+      pag.pushOperators(setWordSpacing(extra));
+      pag.drawText(l, { x, y, size: tam, font: fuente });
+      pag.pushOperators(setWordSpacing(0));
     }
     y -= interlinea;
   });
