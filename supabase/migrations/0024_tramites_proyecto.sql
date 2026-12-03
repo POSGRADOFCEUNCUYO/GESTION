@@ -11,7 +11,7 @@ create table public.tramites_proyecto (
   estado               text not null default 'borrador' check (estado in ('borrador','generado')),
   programa_id          bigint references public.programas(id),
   estudiante_id        bigint references public.estudiantes(id) on delete set null,
-  estudiante_nombre    text,          -- "GUZMÁN, María Laura"
+  estudiante_nombre    text,          -- "PÉREZ, Ana María"
   estudiante_dni       text,
   nro_registro         text,          -- N° de Reg. (si corresponde)
   tratamiento          text default 'la maestranda' check (tratamiento in ('la maestranda','el maestrando')),

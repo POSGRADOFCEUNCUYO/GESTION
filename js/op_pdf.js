@@ -2,8 +2,8 @@
 // Armado del PDF de la orden de pago: nota de pago (formato del modelo)
 // + páginas de la factura. Se usa desde la orden y desde el listado.
 // =====================================================================
-import { cargarScript, formatoCuit, soloDigitos } from './lector.js?v=202612030229';
-import { agregarArchivo } from './pdf_union.js?v=202612030229';
+import { cargarScript, formatoCuit, soloDigitos } from './lector.js?v=202612030233';
+import { agregarArchivo } from './pdf_union.js?v=202612030233';
 
 const URL_PDFLIB = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -135,7 +135,7 @@ export function faltantesOrden(o, tieneFactura) {
     ['número de comprobante', o.numero], ['importe', o.importe != null && o.importe !== ''], ['CBU', o.cbu]].filter(([, v]) => !v).map(([k]) => k);
 }
 
-/** "Sicoli Federico" + "00002-00000310" -> "OP SICOLI FAC310" */
+/** "Perez Juan" + "00002-00000310" -> "OP PEREZ FAC310" */
 export function nombreArchivoSugerido(nombre, numero) {
   const apellido = (String(nombre ?? '').trim().split(/\s+/)[0] ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
   const nro = soloDigitos(String(numero ?? '').split('-').pop() ?? '');

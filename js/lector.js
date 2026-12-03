@@ -257,7 +257,7 @@ export function aNumero(s) {
   return Number.isFinite(n) ? n : null;
 }
 
-/** "SICOLI FEDERICO RAMON" -> "Sicoli Federico Ramon" */
+/** "PEREZ JUAN CARLOS" -> "Perez Juan Carlos" */
 export function tipoTitulo(s) {
   return limpiar(s).toLowerCase().replace(/(^|[\s\-'])([a-záéíóúñü])/g, (m, a, b) => a + b.toUpperCase());
 }

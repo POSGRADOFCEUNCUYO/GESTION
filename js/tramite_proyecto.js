@@ -1,9 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612030229';
-import { leerTexto, soloDigitos } from './lector.js?v=202612030229';
-import { fechaCorta } from './tf_docs.js?v=202612030229';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612030233';
+import { leerTexto, soloDigitos } from './lector.js?v=202612030233';
+import { fechaCorta } from './tf_docs.js?v=202612030233';
 import {
   DOCUMENTOS_PROYECTO, armarNotaProyectoDocx, armarActaProyectoPdf, armarExpedienteProyecto, faltantesProyecto, nombreArchivoProyecto,
-} from './tf_proyecto_docs.js?v=202612030229';
+} from './tf_proyecto_docs.js?v=202612030233';
 
 await exigirSesion();
 prepararEncabezado();
@@ -131,7 +131,7 @@ function nombreFormal(s) {
   const nom = resto.join(',').trim().toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
   return nom ? `${ap.trim().toUpperCase()}, ${nom}` : ap.trim();
 }
-// "María Laura GUZMÁN" → "GUZMÁN, María Laura" (apellido en mayúsculas al final)
+// "Ana María PÉREZ" → "PÉREZ, Ana María" (apellido en mayúsculas al final)
 function apellidoPrimero(s) {
   const p = String(s).trim().split(/\s+/);
   let k = p.length;
@@ -226,7 +226,9 @@ async function leerYProponer(clave, archivo, estado) {
   if (!['formulario1', 'formulario2', 'formulario3', 'certificado'].includes(clave)) return;
   try {
     const { texto } = await leerTexto(archivo, (m) => { estado.textContent = m; });
-    const usados = aplicar(extraer(texto));
+    const extraido = extraer(texto);
+        const usados = aplicar(extraido);
+        const encontro = Object.entries(extraido).some(([k, v]) => k !== 'aviso' && v && (typeof v !== 'object' || Array.isArray(v) ? (Array.isArray(v) ? v.length : true) : true));
     estado.textContent = usados.length ? `Leído: se completó ${usados.map(([k]) => k.toLowerCase()).join(', ')}. Revisalo.` : 'Leído: no había datos vacíos para completar.';
   } catch (e) {
     estado.textContent = `No se pudo leer (${e.message}). El archivo igual se adjunta.`;
@@ -242,10 +244,12 @@ async function leerYProponer(clave, archivo, estado) {
       $('estado-datos').innerHTML = `<div class="cargando" style="padding:4px 0">Leyendo ${esc(archivo.name)}…</div>`;
       try {
         const { texto, metodo } = await leerTexto(archivo, (m) => { $('estado-datos').innerHTML = `<div class="cargando" style="padding:4px 0">${esc(m)}</div>`; });
-        const usados = aplicar(extraer(texto));
+        const extraido = extraer(texto);
+        const usados = aplicar(extraido);
+        const encontro = Object.entries(extraido).some(([k, v]) => k !== 'aviso' && v && (typeof v !== 'object' || Array.isArray(v) ? (Array.isArray(v) ? v.length : true) : true));
         bloques.push(`<div><span class="nombre-archivo">${esc(archivo.name)}</span> <span class="leido">${metodo === 'ocr' ? 'leído con OCR (revisá con atención)' : 'leído'}</span></div>
           ${usados.length ? `<ul class="ayuda" style="margin:4px 0 0 18px;padding:0">${usados.map(([k, v]) => `<li>${esc(k)}: <strong>${esc(v)}</strong></li>`).join('')}</ul>`
-            : '<div class="ayuda">No se completó nada: no encontró datos o los campos ya tenían valor.</div>'}`);
+            : (encontro ? '<div class="ayuda">Encontró datos, pero esos campos ya estaban completos: no se cambiaron.</div>' : '<div class="alerta-campo">No encontró datos del estudiante en este archivo. Completalos a mano o probá con otro documento (ficha, formulario, certificado, nota o acta).</div>')}`);
       } catch (e) {
         bloques.push(`<div><span class="nombre-archivo">${esc(archivo.name)}</span></div><div class="alerta-campo">${esc(e.message)}</div>`);
       }

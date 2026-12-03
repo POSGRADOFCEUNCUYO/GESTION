@@ -8,7 +8,7 @@
 -- Datos fijos de cada carrera que usan la nota de elevación y el acta.
 alter table public.programas
   add column comite_academico  text,   -- un miembro por línea, ej. "Mgter. Alejandro Mario Ceresa"
-  add column coordinador        text,   -- ej. "Mgter. Juan Pott Godoy"
+  add column coordinador        text,   -- ej. "Mgter. Nombre Apellido"
   add column coordinador_cargo  text default 'Coordinador',
   add column resolucion_comite  text;   -- ej. "resolución 0140 del año 2018 del Consejo Directivo"
 
@@ -17,12 +17,12 @@ create table public.tramites_jurado (
   estado               text not null default 'borrador' check (estado in ('borrador','generado')),
   programa_id          bigint references public.programas(id),
   estudiante_id        bigint references public.estudiantes(id) on delete set null,
-  estudiante_nombre    text,          -- como figura en la nota: "GUZMÁN, María Laura"
+  estudiante_nombre    text,          -- como figura en la nota: "PÉREZ, Ana María"
   estudiante_dni       text,
   tratamiento          text default 'la maestranda' check (tratamiento in ('la maestranda','el maestrando')),
   cohorte              text,          -- como figura en la nota: "2020/2022"
   titulo_tf            text,
-  director             text,          -- ej. "Mgter. Pott Godoy Juan Eduardo"
+  director             text,          -- ej. "Mgter. Apellido Nombre"
   director_cargo       text default 'Director' check (director_cargo in ('Director','Directora')),
   codirector           text,
   codirector_cargo     text default 'Codirector' check (codirector_cargo in ('Codirector','Codirectora')),

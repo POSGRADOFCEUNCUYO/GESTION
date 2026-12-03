@@ -3,12 +3,12 @@
 // - Nota del coordinador al Secretario de Posgrado en Word (.docx), para firmar.
 // - Acta del Comité Académico en PDF (uno o varios estudiantes).
 // - Expediente completo en un solo PDF, en el orden indicado por Posgrado.
-// Textos tomados del trámite modelo (readmisión de Guzmán, MAGNAGRO, 2026).
+// Textos tomados del trámite modelo (readmisión, MAGNAGRO, 2026).
 // =====================================================================
 import {
   SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, partir, justificado,
-} from './tf_docs.js?v=202612030229';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030229';
+} from './tf_docs.js?v=202612030233';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030233';
 
 export const DOCUMENTOS_READMISION = [
   { clave: 'nota', titulo: 'Nota al Secretario de Posgrado (firmada)', ayuda: 'La nota que descargaste en Word, firmada (PDF o imagen).', varios: false },

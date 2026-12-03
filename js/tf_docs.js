@@ -6,8 +6,8 @@
 // Textos tomados de los trámites modelo de cada tipo de carrera (nota de
 // elevación y acta del Comité): maestría (MAGNAGRO) y especialización (Esp. en Costos).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202612030229';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030229';
+import { cargarScript } from './lector.js?v=202612030233';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030233';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 export const LOGO = 'img/logo_posgrado.jpg';
@@ -73,7 +73,7 @@ export function lineasJurado(t) {
 const titulares = (t) => lineasJurado(t).filter((l) => l.startsWith('Titular'));
 const suplentes = (t) => lineasJurado(t).filter((l) => l.startsWith('Suplente'));
 
-// "CARPARELLI, María Julieta" → "María Julieta CARPARELLI" (como en los documentos de la Especialización)
+// "PÉREZ, Ana María" → "Ana María PÉREZ" (como en los documentos de la Especialización)
 export function nombreNatural(s) {
   const [ap, ...resto] = String(s ?? '').split(',');
   const nom = resto.join(',').trim();

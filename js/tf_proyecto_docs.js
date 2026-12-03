@@ -3,12 +3,12 @@
 // - Nota al Secretario de Posgrado en Word (.docx), para firmar.
 // - Acta del Comité Académico en PDF (uno o varios estudiantes).
 // - Expediente completo en un solo PDF, en el orden del trámite modelo
-//   (Guzmán, MAGNAGRO, 2026).
+//   (MAGNAGRO, 2026).
 // =====================================================================
 import {
   SECRETARIO, LOGO, fechaLarga, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, partir, justificado,
-} from './tf_docs.js?v=202612030229';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030229';
+} from './tf_docs.js?v=202612030233';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030233';
 
 export const PIE = ['Centro Universitario – Parque General San Martín – (5500) Ciudad Mendoza-República Argentina',
   'Tel. +54 0261 4494006/9 – internos 2407 – 2498 – 2499 – 2406', 'posgrado@fce.uncu.edu.ar – http://fce.uncuyo.edu.ar/'];

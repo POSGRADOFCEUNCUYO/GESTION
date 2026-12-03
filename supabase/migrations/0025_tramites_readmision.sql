@@ -10,7 +10,7 @@ create table public.tramites_readmision (
   estado               text not null default 'borrador' check (estado in ('borrador','generado')),
   programa_id          bigint references public.programas(id),
   estudiante_id        bigint references public.estudiantes(id) on delete set null,
-  estudiante_nombre    text,          -- "GUZMÁN, María Laura"
+  estudiante_nombre    text,          -- "PÉREZ, Ana María"
   estudiante_dni       text,
   tratamiento          text default 'la estudiante' check (tratamiento in ('la estudiante','el estudiante')),
   cohorte              text,
