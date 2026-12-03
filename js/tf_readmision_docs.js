@@ -7,8 +7,8 @@
 // =====================================================================
 import {
   SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, partir, justificado,
-} from './tf_docs.js?v=202612030054';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030054';
+} from './tf_docs.js?v=202612030124';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030124';
 
 export const DOCUMENTOS_READMISION = [
   { clave: 'nota', titulo: 'Nota al Secretario de Posgrado (firmada)', ayuda: 'La nota que descargaste en Word, firmada (PDF o imagen).', varios: false },
@@ -32,7 +32,7 @@ const nivel = (t) => (t.tipo === 'especializacion' ? 'Especialización' : 'Maest
 export function textoNotaReadmision(t) {
   return {
     lugarFecha: `Mendoza, ${fechaLarga(t.fecha_nota) || '……………………'}`,
-    destinatario: ['Sr.', 'Secretario de Posgrado, Investigación e Internacionalización', 'Facultad de Ciencias Económicas', 'Universidad Nacional de Cuyo', SECRETARIO],
+    destinatario: ['Sr. Secretario de Postgrado, Investigación e Internacionalización', 'Facultad de Ciencias Económicas', 'Universidad Nacional de Cuyo', SECRETARIO],
     referencia: `Nota: Readmisión ${nombreNatural(t.estudiante_nombre) || '…'}`,
     saludo: 'De mi mayor consideración:',
     cuerpo: [`Me es grato dirigirme a Ud. con el fin de elevar a su consideración y para ser presentado al Decano para su aprobación el pedido de readmisión a la carrera de posgrado `, t.carrera || '…', '.'],

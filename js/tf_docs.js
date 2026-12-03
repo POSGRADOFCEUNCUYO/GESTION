@@ -6,8 +6,8 @@
 // Textos tomados de los trámites modelo de cada tipo de carrera (nota de
 // elevación y acta del Comité): maestría (MAGNAGRO) y especialización (Esp. en Costos).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202612030054';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030054';
+import { cargarScript } from './lector.js?v=202612030124';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030124';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 export const LOGO = 'img/logo_posgrado.jpg';
@@ -100,7 +100,7 @@ const listaNombres = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l[
 export function textoNotaEsp(t) {
   return {
     lugarFecha: `Mendoza, ${fechaLarga(t.fecha_nota) || '……………………'}.`,
-    destinatario: ['Secretario de Posgrado, Investigación e Internacionalización', 'Facultad de Ciencias Económicas', 'Universidad Nacional de Cuyo', SECRETARIO],
+    destinatario: ['Sr. Secretario de Postgrado, Investigación e Internacionalización', 'Facultad de Ciencias Económicas', 'Universidad Nacional de Cuyo', SECRETARIO],
     saludo: 'De mi mayor consideración:',
     cuerpo: `Me es grato dirigirme a Ud. con el fin de elevar a su consideración y para ser presentado al Consejo Directivo para su aprobación la designación de Tribunal Evaluador correspondiente al Trabajo Final que se detalla a continuación, el estudiante pertenece a la carrera de posgrado ${t.carrera || '…'}:`,
     bloque: bloqueEsp(t),

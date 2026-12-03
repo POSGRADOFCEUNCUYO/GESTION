@@ -7,8 +7,8 @@
 // =====================================================================
 import {
   SECRETARIO, LOGO, fechaLarga, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, partir, justificado,
-} from './tf_docs.js?v=202612030054';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030054';
+} from './tf_docs.js?v=202612030124';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030124';
 
 export const PIE = ['Centro Universitario – Parque General San Martín – (5500) Ciudad Mendoza-República Argentina',
   'Tel. +54 0261 4494006/9 – internos 2407 – 2498 – 2499 – 2406', 'posgrado@fce.uncu.edu.ar – http://fce.uncuyo.edu.ar/'];
