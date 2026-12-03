@@ -1,9 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612011322';
-import { leerTexto, soloDigitos } from './lector.js?v=202612011322';
-import { fechaCorta } from './tf_docs.js?v=202612011322';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612030041';
+import { leerTexto, soloDigitos } from './lector.js?v=202612030041';
+import { fechaCorta } from './tf_docs.js?v=202612030041';
 import {
   DOCUMENTOS_PROYECTO, armarNotaProyectoDocx, armarActaProyectoPdf, armarExpedienteProyecto, faltantesProyecto, nombreArchivoProyecto,
-} from './tf_proyecto_docs.js?v=202612011322';
+} from './tf_proyecto_docs.js?v=202612030041';
 
 await exigirSesion();
 prepararEncabezado();
@@ -149,11 +149,16 @@ function extraer(texto) {
   const plano = texto.replace(/\s+/g, ' ');
   const lineas = texto.split('\n').map((l) => l.trim()).filter(Boolean);
   const idx = (re, desde = 0) => lineas.findIndex((l, i) => i >= desde && re.test(normal(l)));
+  // Valor de una etiqueta: en el mismo renglón ("Apellido y Nombres: X") o en el renglón siguiente
   const valorTras = (i, etiqueta) => {
     if (i < 0) return null;
     for (let k = i; k < Math.min(i + 4, lineas.length); k++) {
-      const m = lineas[k].match(new RegExp(`${etiqueta}\\s*:?\\s*(.+)$`, 'i'));
-      if (m && m[1].trim().length > 2) return m[1].trim().replace(/\.$/, '');
+      const m = lineas[k].match(new RegExp(`${etiqueta}\\s*:?\\s*(.*)$`, 'i'));
+      if (!m) continue;
+      const v = (m[1].trim() || lineas[k + 1] || '').trim();
+      // Un renglón que es otra etiqueta del formulario no es un valor
+      if (v.length <= 2 || /:$/.test(v) || /^(\*|T[íi]tulo|Lugar|Cargo|Conformidad|Instituci|Documento|Carrera|Fecha|Nacionalidad|Domicilio|Firma|-{3,})/i.test(v)) return null;
+      return v.replace(/\.$/, '');
     }
     return null;
   };
@@ -171,12 +176,16 @@ function extraer(texto) {
     if (!d.cohorte && coh) d.cohorte = coh.replace(/\s/g, '').replace('–', '-');
   }
   // Formulario 2 (nota de presentación): "La que suscribe X, DNI Nº …, Registro de alumno de posgrado Nº …"
-  const f2 = plano.match(/(?:El|La) que suscribe\s+(.+?),?\s*DN?I?\s*N[º°o]?\s*([\d.]{7,11}).{0,40}?Registro de alumno de posgrado\s*N[º°o]?\s*(\d+)/i);
-  if (f2) { d.nombre ??= nombreFormal(f2[1]); d.dni ??= soloDigitos(f2[2]); d.nro_registro ??= f2[3]; }
+  const f2 = plano.match(/(?:El|La) que suscribe\s+(.+?),?\s*D\.?N\.?I\.?\s*N?[º°o]?\.?\s*:?\s*([\d.]{7,11}).{0,60}?Registro de alumn[oa] de posgrado\s*N?[º°o]?\.?\s*:?\s*([\d.]+)/i);
+  if (f2) { d.nombre ??= apellidoPrimero(f2[1].trim()); d.dni ??= soloDigitos(f2[2]); d.nro_registro ??= soloDigitos(f2[3]); }
+  // Formulario 2: tema propuesto (renglones entre el título y "DIRECTOR DE …")
+  const iTema = idx(/^TEMA DE TRABAJO FINAL/);
+  const iTemaFin = idx(/^\*?DIRECTOR DE/, iTema + 1);
+  if (iTema >= 0 && iTemaFin > iTema + 1) d.titulo ??= lineas.slice(iTema + 1, iTemaFin).join(' ').replace(/\s+/g, ' ').trim();
   // Certificado de Guaraní / ficha
   const nom = texto.match(/Apellido y Nombre:\s*([^\n]+)/i)?.[1]?.trim();
   if (nom && !d.nombre && /\p{L}{3}/u.test(nom)) d.nombre = nombreFormal(nom);
-  const doc = texto.match(/Documento:?\s*(?:\(tipo y N[ºo°]\))?\s*(?:DNI)?\s*([\d.]{7,11})/i)?.[1];
+  const doc = texto.match(/Documento:?\s*(?:\(tipo y N[ºo°]\))?\s*(?:DNI)?\s*:?\s*([\d.]{7,11})/i)?.[1];
   if (doc) d.dni ??= soloDigitos(doc);
   // Formulario 3: autor, director, codirector y título tentativo
   const iAl = idx(/DATOS DEL (MAESTRANDO|AUTOR)/);
@@ -191,8 +200,8 @@ function extraer(texto) {
   const iFin = idx(/^(SOLICITO|PROYECTO DE)/, iTit + 1);
   if (iTit >= 0 && iFin > iTit + 1) d.titulo ??= lineas.slice(iTit + 1, iFin).join(' ').replace(/\s+/g, ' ').trim();
   // Ficha de Trabajo Final
-  const tema = texto.match(/Denominaci[oó]n del tema de investigaci[oó]n:\s*([^\n]+)/i)?.[1]?.trim();
-  if (tema) d.titulo ??= tema;
+  const tema = plano.match(/Denominaci[oó]n del tema de investigaci[oó]n:\s*(.+?)\s*[ÁA]rea desde la que/i)?.[1]?.trim();
+  if (tema) d.titulo ??= tema.replace(/\.$/, '');
   const dirF = texto.match(/Director de TFM propuesto[^:]*:\s*([^\n]+)/i)?.[1]?.trim();
   if (dirF && /\p{L}{3}/u.test(dirF)) d.director ??= dirF;
   if (d.titulo && d.titulo === d.titulo.toUpperCase()) d.titulo = d.titulo.charAt(0) + d.titulo.slice(1).toLowerCase();
@@ -364,6 +373,12 @@ function dibujarDocumentos() {
 }
 
 async function recibir(clave, lista) {
+  const word = lista.filter((f) => /\.(docx?|odt|rtf)$/i.test(f.name));
+  if (word.length) {
+    avisar(`“${word.map((f) => f.name).join('”, “')}” es un archivo de Word: para el expediente tiene que ser PDF o imagen. Abrilo en Word y guardalo como PDF. (Para tomar datos sí podés arrastrar un Word .docx en el paso 1.)`);
+    lista = lista.filter((f) => !word.includes(f));
+    if (!lista.length) return;
+  }
   const d = DOCUMENTOS_PROYECTO.find((x) => x.clave === clave);
   const nuevos = lista.map((f) => ({ nombre: f.name, tipo: f.type, file: f }));
   if (!d.varios) { while (archivos[clave].length) quitarArchivo(clave); archivos[clave] = nuevos.slice(0, 1); }

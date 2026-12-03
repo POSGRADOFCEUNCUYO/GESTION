@@ -7,8 +7,8 @@
 // =====================================================================
 import {
   SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, partir, justificado,
-} from './tf_docs.js?v=202612011322';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612011322';
+} from './tf_docs.js?v=202612030041';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030041';
 
 export const DOCUMENTOS_READMISION = [
   { clave: 'nota', titulo: 'Nota al Secretario de Posgrado (firmada)', ayuda: 'La nota que descargaste en Word, firmada (PDF o imagen).', varios: false },

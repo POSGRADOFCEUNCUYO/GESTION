@@ -1,9 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612011322';
-import { leerTexto, soloDigitos } from './lector.js?v=202612011322';
-import { fechaCorta } from './tf_docs.js?v=202612011322';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612030041';
+import { leerTexto, soloDigitos } from './lector.js?v=202612030041';
+import { fechaCorta } from './tf_docs.js?v=202612030041';
 import {
   DOCUMENTOS_READMISION, armarNotaReadmisionDocx, armarActaReadmisionPdf, armarExpedienteReadmision, faltantesReadmision, nombreArchivoReadmision, registroDe,
-} from './tf_readmision_docs.js?v=202612011322';
+} from './tf_readmision_docs.js?v=202612030041';
 
 await exigirSesion();
 prepararEncabezado();
@@ -274,6 +274,12 @@ function dibujarDocumentos() {
 }
 
 async function recibir(clave, lista) {
+  const word = lista.filter((f) => /\.(docx?|odt|rtf)$/i.test(f.name));
+  if (word.length) {
+    avisar(`“${word.map((f) => f.name).join('”, “')}” es un archivo de Word: para el expediente tiene que ser PDF o imagen. Abrilo en Word y guardalo como PDF. (Para tomar datos sí podés arrastrar un Word .docx en el paso 1.)`);
+    lista = lista.filter((f) => !word.includes(f));
+    if (!lista.length) return;
+  }
   const d = DOCUMENTOS_READMISION.find((x) => x.clave === clave);
   const nuevos = lista.map((f) => ({ nombre: f.name, tipo: f.type, file: f }));
   if (!d.varios) { while (archivos[clave].length) quitarArchivo(clave); archivos[clave] = nuevos.slice(0, 1); }

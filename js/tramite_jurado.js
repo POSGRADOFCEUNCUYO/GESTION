@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612011322';
-import { leerTexto, soloDigitos } from './lector.js?v=202612011322';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612030041';
+import { leerTexto, soloDigitos } from './lector.js?v=202612030041';
 import {
   ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta,
-} from './tf_docs.js?v=202612011322';
+} from './tf_docs.js?v=202612030041';
 
 await exigirSesion();
 prepararEncabezado();
@@ -177,11 +177,16 @@ function extraer(texto) {
   const plano = texto.replace(/\s+/g, ' ');
   const lineas = texto.split('\n').map((l) => l.trim()).filter(Boolean);
   const idx = (re, desde = 0) => lineas.findIndex((l, i) => i >= desde && re.test(normal(l)));
+  // Valor de una etiqueta: en el mismo renglón ("Apellido y Nombres: X") o en el renglón siguiente
   const valorTras = (i, etiqueta) => {
     if (i < 0) return null;
     for (let k = i; k < Math.min(i + 4, lineas.length); k++) {
-      const m = lineas[k].match(new RegExp(`${etiqueta}\\s*:?\\s*(.+)$`, 'i'));
-      if (m && m[1].trim().length > 2) return m[1].trim().replace(/\.$/, '');
+      const m = lineas[k].match(new RegExp(`${etiqueta}\\s*:?\\s*(.*)$`, 'i'));
+      if (!m) continue;
+      const v = (m[1].trim() || lineas[k + 1] || '').trim();
+      // Un renglón que es otra etiqueta del formulario no es un valor
+      if (v.length <= 2 || /:$/.test(v) || /^(\*|T[íi]tulo|Lugar|Cargo|Conformidad|Instituci|Documento|Carrera|Fecha|Nacionalidad|Domicilio|Firma|-{3,})/i.test(v)) return null;
+      return v.replace(/\.$/, '');
     }
     return null;
   };
@@ -425,6 +430,12 @@ document.addEventListener('change', (ev) => {
 }));
 
 async function recibir(clave, lista) {
+  const word = lista.filter((f) => /\.(docx?|odt|rtf)$/i.test(f.name));
+  if (word.length) {
+    avisar(`“${word.map((f) => f.name).join('”, “')}” es un archivo de Word: para el expediente tiene que ser PDF o imagen. Abrilo en Word y guardalo como PDF. (Para tomar datos sí podés arrastrar un Word .docx en el paso 1.)`);
+    lista = lista.filter((f) => !word.includes(f));
+    if (!lista.length) return;
+  }
   const d = documentosDe(datos()).find((x) => x.clave === clave);
   const nuevos = lista.map((f) => ({ nombre: f.name, tipo: f.type, file: f }));
   if (!d.varios) { for (const a of archivos[clave]) if (a.ruta && !a.banco) rutasABorrar.push(a.ruta); archivos[clave] = nuevos.slice(0, 1); }

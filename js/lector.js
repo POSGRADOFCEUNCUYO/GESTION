@@ -51,10 +51,24 @@ function renglonesPdf(items) {
     const y = Math.round(it.transform[5]);
     let fila = filas.find((f) => Math.abs(f.y - y) <= 3);
     if (!fila) { fila = { y, partes: [] }; filas.push(fila); }
-    fila.partes.push({ x: it.transform[4], s: it.str });
+    const tam = Math.abs(it.transform[0]) || Math.abs(it.transform[3]) || it.height || 10;
+    fila.partes.push({ x: it.transform[4], ancho: it.width || 0, tam, s: it.str });
   }
-  return filas.sort((a, b) => b.y - a.y)
-    .map((f) => f.partes.sort((a, b) => a.x - b.x).map((p) => p.s).join(' ').replace(/\s+/g, ' ').trim());
+  // Los pedazos de una misma palabra van pegados; entre palabras (hueco visible) va un espacio
+  return filas.sort((a, b) => b.y - a.y).map((f) => {
+    const partes = f.partes.sort((a, b) => a.x - b.x);
+    let texto = '';
+    partes.forEach((p, i) => {
+      if (i > 0) {
+        const ant = partes[i - 1];
+        const hueco = p.x - (ant.x + ant.ancho);
+        const pegado = ant.ancho > 0 && hueco < Math.min(ant.tam, p.tam) * 0.12;
+        if (!pegado && !/\s$/.test(texto) && !/^\s/.test(p.s)) texto += ' ';
+      }
+      texto += p.s;
+    });
+    return texto.replace(/\s+/g, ' ').trim();
+  });
 }
 
 /**
@@ -93,7 +107,29 @@ export async function leerTexto(archivo, alProgresar = () => {}) {
     alProgresar('Leyendo la imagen…');
     return { texto: await ocr(archivo, alProgresar), metodo: 'ocr', paginas: 1 };
   }
-  throw new Error('Formato no reconocido. Usá un PDF o una imagen (JPG o PNG).');
+  if (/\.docx$/i.test(archivo.name) || archivo.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    alProgresar('Leyendo el Word…');
+    return { texto: await textoDocx(archivo), metodo: 'word', paginas: 1 };
+  }
+  if (/\.doc$/i.test(archivo.name) || archivo.type === 'application/msword') {
+    throw new Error('Es un archivo de Word antiguo (.doc) y no se puede leer. Abrilo en Word y guardalo como PDF o como .docx.');
+  }
+  throw new Error('Formato no reconocido. Usá un PDF, una imagen (JPG o PNG) o un Word (.docx).');
+}
+
+// Texto de un Word (.docx): un renglón por párrafo; las celdas de una tabla, separadas
+async function textoDocx(archivo) {
+  await cargarScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+  const zip = await window.JSZip.loadAsync(await archivo.arrayBuffer());
+  const doc = zip.file('word/document.xml');
+  if (!doc) throw new Error('El Word no tiene texto legible.');
+  const xml = await doc.async('string');
+  return xml
+    .replace(/<w:tab\/>/g, ' ').replace(/<w:br[^>]*\/>/g, '\n')
+    .replace(/<\/w:p>/g, '\n').replace(/<\/w:tc>/g, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
+    .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
 }
 
 // =====================================================================
