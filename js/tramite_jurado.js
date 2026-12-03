@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612030244';
-import { leerTexto, soloDigitos } from './lector.js?v=202612030244';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612030306';
+import { leerTexto, soloDigitos } from './lector.js?v=202612030306';
 import {
-  ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta,
-} from './tf_docs.js?v=202612030244';
+  ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta, textoEditableActaJurado,
+} from './tf_docs.js?v=202612030306';
 
 await exigirSesion();
 prepararEncabezado();
@@ -34,7 +34,7 @@ $('t-jurado').innerHTML = ROLES_JURADO.map((rol, i) => `<tr>
   <td><input type="text" id="j-dni-${i}" maxlength="15" placeholder="DNI"></td>
   <td class="celda-cv" id="j-cv-${i}"></td></tr>`).join('');
 
-const CAMPOS = ['t-programa', 't-director-dni', 't-codirector-dni', 't-nombre', 't-dni', 't-tratamiento', 't-cohorte', 't-titulo', 't-dir-cargo', 't-director', 't-codir-cargo',
+const CAMPOS = ['t-acta-texto', 't-programa', 't-director-dni', 't-codirector-dni', 't-nombre', 't-dni', 't-tratamiento', 't-cohorte', 't-titulo', 't-dir-cargo', 't-director', 't-codir-cargo',
   't-codirector', 't-fecha-acta', 't-hora-inicio', 't-hora-fin', 't-comite', 't-resolucion', 't-fecha-nota', 't-coord-cargo', 't-coordinador',
   't-res-cd', 't-fecha-res', 't-fecha-defensa', 't-obs', 't-archivo',
   ...ROLES_JURADO.flatMap((_, i) => [`j-rol-${i}`, `j-tit-${i}`, `j-nom-${i}`, `j-dni-${i}`])];
@@ -73,6 +73,7 @@ function datos() {
     })),
     resolucion_cd: v('t-res-cd'), fecha_resolucion_cd: v('t-fecha-res'), fecha_defensa: v('t-fecha-defensa'), observaciones: v('t-obs'),
     nombre_archivo: v('t-archivo') ?? nombreArchivoSugerido($('t-nombre').value),
+    acta_texto: $('t-acta-texto').value.trim() ? $('t-acta-texto').value : null,
   };
 }
 const cantidades = () => Object.fromEntries(Object.entries(archivos).map(([k, l]) => [k, l.length]));
@@ -664,6 +665,7 @@ async function abrir(id) {
     't-fecha-res': data.fecha_resolucion_cd, 't-fecha-defensa': data.fecha_defensa, 't-obs': data.observaciones, 't-archivo': data.nombre_archivo,
   };
   for (const [idCampo, v] of Object.entries(valores)) $(idCampo).value = v ?? '';
+  $('t-acta-texto').value = data.acta_texto ?? '';
   (data.jurado ?? []).slice(0, ROLES_JURADO.length).forEach((j, i) => {
     $(`j-rol-${i}`).value = j.rol ?? ROLES_JURADO[i]; $(`j-tit-${i}`).value = j.titulo ?? ''; $(`j-nom-${i}`).value = j.nombre ?? ''; $(`j-dni-${i}`).value = j.dni ?? '';
   });
@@ -680,3 +682,30 @@ if (!$('t-archivo').value.trim()) leidos.add('t-archivo');
 }));
 aplicarModelo();
 mostrarEstado();
+
+// ---------- Texto del acta editable ----------
+function mostrarActaEditada() {
+  const editada = Boolean($('t-acta-texto').value.trim());
+  $('caja-acta-texto').hidden = !editada && $('caja-acta-texto').dataset.abierta !== '1';
+  $('btn-acta-editar').textContent = editada ? 'Texto del acta editado' : 'Editar texto del acta';
+  $('acta-estado').innerHTML = editada
+    ? '<span class="alerta-campo" style="display:inline">El acta usa el texto editado. Si cambiás datos del trámite (fecha, horario, estudiantes, jurado), revisá el texto o volvé al automático.</span>'
+    : '';
+}
+$('btn-acta-editar').addEventListener('click', () => {
+  if (!$('t-acta-texto').value.trim()) $('t-acta-texto').value = textoEditableActaJurado(datos());
+  $('caja-acta-texto').dataset.abierta = '1';
+  $('caja-acta-texto').hidden = false;
+  cambiosSinGuardar = true;
+  mostrarActaEditada();
+  $('t-acta-texto').focus();
+});
+$('btn-acta-auto').addEventListener('click', () => {
+  if (!confirm('¿Descartar el texto editado y volver al texto automático del acta?')) return;
+  $('t-acta-texto').value = '';
+  $('caja-acta-texto').dataset.abierta = '0';
+  cambiosSinGuardar = true;
+  mostrarActaEditada();
+});
+$('t-acta-texto').addEventListener('input', mostrarActaEditada);
+mostrarActaEditada();

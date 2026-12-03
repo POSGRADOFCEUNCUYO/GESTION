@@ -1,9 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612030244';
-import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612030244';
-import { fechaCorta } from './tf_docs.js?v=202612030244';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612030306';
+import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612030306';
+import { fechaCorta } from './tf_docs.js?v=202612030306';
 import {
-  DOCUMENTOS_READMISION, armarNotaReadmisionDocx, armarActaReadmisionPdf, armarExpedienteReadmision, faltantesReadmision, nombreArchivoReadmision, registroDe,
-} from './tf_readmision_docs.js?v=202612030244';
+  DOCUMENTOS_READMISION, armarNotaReadmisionDocx, armarActaReadmisionPdf, armarExpedienteReadmision, faltantesReadmision, nombreArchivoReadmision, registroDe, textoEditableActaReadmision,
+} from './tf_readmision_docs.js?v=202612030306';
 
 await exigirSesion();
 prepararEncabezado();
@@ -29,7 +29,7 @@ const fechaHora = (ts) => ts ? new Date(ts).toLocaleString('es-AR', { day: '2-di
 const normal = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 function avisar(texto, tipo = 'error') { $('mensajes').innerHTML = `<div class="aviso aviso-${tipo}">${esc(texto)}</div>`; window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
-const CAMPOS = ['t-programa', 't-nombre', 't-dni', 't-tratamiento', 't-cohorte', 't-registro', 't-fecha-acta', 't-hora-inicio', 't-hora-fin', 't-comite', 't-fecha-nota', 't-coord-cargo',
+const CAMPOS = ['t-acta-texto', 't-programa', 't-nombre', 't-dni', 't-tratamiento', 't-cohorte', 't-registro', 't-fecha-acta', 't-hora-inicio', 't-hora-fin', 't-comite', 't-fecha-nota', 't-coord-cargo',
   't-coordinador', 't-res-cd', 't-fecha-res', 't-obs', 't-archivo'];
 CAMPOS.forEach((id) => $(id).addEventListener('input', (ev) => {
   if (ev.isTrusted) leidos.delete(id);
@@ -60,6 +60,7 @@ function datos() {
     fecha_nota: v('t-fecha-nota'), coordinador_cargo: v('t-coord-cargo') ?? 'Coordinador', coordinador: v('t-coordinador'),
     acta_orden: actaOrden, resolucion: v('t-res-cd'), fecha_resolucion: v('t-fecha-res'), observaciones: v('t-obs'),
     nombre_archivo: v('t-archivo') ?? nombreArchivoReadmision($('t-nombre').value),
+    acta_texto: $('t-acta-texto').value.trim() ? $('t-acta-texto').value : null,
   };
 }
 const cantidades = () => Object.fromEntries(Object.entries(archivos).map(([k, l]) => [k, l.length]));
@@ -473,6 +474,7 @@ async function abrir(id) {
     't-res-cd': data.resolucion, 't-fecha-res': data.fecha_resolucion, 't-obs': data.observaciones, 't-archivo': data.nombre_archivo,
   };
   for (const [idCampo, v] of Object.entries(valores)) $(idCampo).value = v ?? '';
+  $('t-acta-texto').value = data.acta_texto ?? '';
   actaOrden = Array.isArray(data.acta_orden) && data.acta_orden.length ? data.acta_orden : [0];
   for (const k of Object.keys(archivos)) archivos[k] = (data.archivos?.[k] ?? []).map((a) => ({ ...a }));
   cambiosSinGuardar = false;
@@ -498,3 +500,30 @@ function mostrarRegistro() {
   $('ayuda-registro').textContent = auto ? '(desde 2020 es el DNI: si lo dejás vacío, se usa el DNI)' : '(desde 2020 es el DNI)';
 }
 ['t-cohorte', 't-dni'].forEach((id) => $(id).addEventListener('input', mostrarRegistro));
+
+// ---------- Texto del acta editable ----------
+function mostrarActaEditada() {
+  const editada = Boolean($('t-acta-texto').value.trim());
+  $('caja-acta-texto').hidden = !editada && $('caja-acta-texto').dataset.abierta !== '1';
+  $('btn-acta-editar').textContent = editada ? 'Texto del acta editado' : 'Editar texto del acta';
+  $('acta-estado').innerHTML = editada
+    ? '<span class="alerta-campo" style="display:inline">El acta usa el texto editado. Si cambiás datos del trámite (fecha, horario, estudiantes, jurado), revisá el texto o volvé al automático.</span>'
+    : '';
+}
+$('btn-acta-editar').addEventListener('click', () => {
+  if (!$('t-acta-texto').value.trim()) $('t-acta-texto').value = textoEditableActaReadmision(datos(), estudiantesActa());
+  $('caja-acta-texto').dataset.abierta = '1';
+  $('caja-acta-texto').hidden = false;
+  cambiosSinGuardar = true;
+  mostrarActaEditada();
+  $('t-acta-texto').focus();
+});
+$('btn-acta-auto').addEventListener('click', () => {
+  if (!confirm('¿Descartar el texto editado y volver al texto automático del acta?')) return;
+  $('t-acta-texto').value = '';
+  $('caja-acta-texto').dataset.abierta = '0';
+  cambiosSinGuardar = true;
+  mostrarActaEditada();
+});
+$('t-acta-texto').addEventListener('input', mostrarActaEditada);
+mostrarActaEditada();

@@ -6,9 +6,9 @@
 // Textos tomados del trámite modelo (readmisión, MAGNAGRO, 2026).
 // =====================================================================
 import {
-  SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, ACTA, prepararActa,
-} from './tf_docs.js?v=202612030244';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030244';
+  SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, ACTA, prepararActa, agregarActaDesdeTexto,
+} from './tf_docs.js?v=202612030306';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030306';
 
 export const DOCUMENTOS_READMISION = [
   { clave: 'nota', titulo: 'Nota al Secretario de Posgrado (firmada)', ayuda: 'La nota que descargaste en Word, firmada (PDF o imagen).', varios: false },
@@ -74,7 +74,14 @@ export async function armarNotaReadmisionDocx(t) {
 }
 
 // ---------- Acta en PDF ----------
+// Texto del acta, listo para editar
+export function textoEditableActaReadmision(t, estudiantes) {
+  const a = textoActaReadmision(t, estudiantes);
+  return [a.p1, ...a.bloques.map((b) => b.map(([e, v]) => `    **${e}:** ${v}`).join('\n')), a.p2].join('\n\n');
+}
+
 export async function agregarActaReadmision(pdf, t, estudiantes) {
+  if (t.acta_texto?.trim()) return agregarActaDesdeTexto(pdf, t, t.acta_texto);
   const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
   const { X, TAM, IL } = ACTA;
   const a = textoActaReadmision(t, estudiantes);

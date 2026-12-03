@@ -6,9 +6,9 @@
 //   (MAGNAGRO, 2026).
 // =====================================================================
 import {
-  SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, ACTA, prepararActa,
-} from './tf_docs.js?v=202612030244';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030244';
+  SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, ACTA, prepararActa, renglonRico, agregarActaDesdeTexto, marcar,
+} from './tf_docs.js?v=202612030306';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030306';
 
 export const PIE = ['Centro Universitario – Parque General San Martín – (5500) Ciudad Mendoza-República Argentina',
   'Tel. +54 0261 4494006/9 – internos 2407 – 2498 – 2499 – 2406', 'posgrado@fce.uncu.edu.ar – http://fce.uncuyo.edu.ar/'];
@@ -88,42 +88,14 @@ export async function armarNotaProyectoDocx(t) {
 
 // ---------- Acta en PDF ----------
 // Escribe renglones con partes en negrita, partiendo las líneas por palabra
-function renglonRico(pag, partes, x, y, ancho, fuentes, tam, il) {
-  // Palabras con su fuente; se arman los renglones y cada tramo de la misma fuente se escribe entero
-  const palabras = [];
-  for (const p of partes) {
-    const f = p.b ? fuentes.negrita : fuentes.normal;
-    const t = seguro(p.t);
-    t.split(' ').forEach((w, k) => { if (w) palabras.push({ w, f, pegada: k === 0 && !/^ /.test(t) && palabras.length > 0 && !/ $/.test(palabras.at(-1)?.fin ?? ' ') }); });
-    if (palabras.length) palabras.at(-1).fin = t;
-  }
-  const esp = (f) => f.widthOfTextAtSize(' ', tam);
-  const renglones = [[]];
-  let usado = 0;
-  for (const p of palabras) {
-    const w = p.f.widthOfTextAtSize(p.w, tam);
-    const sep = renglones.at(-1).length && !p.pegada ? esp(p.f) : 0;
-    if (usado + sep + w > ancho && renglones.at(-1).length) { renglones.push([]); usado = 0; p.pegada = false; }
-    usado += (renglones.at(-1).length && !p.pegada ? esp(p.f) : 0) + w;
-    renglones.at(-1).push(p);
-  }
-  for (const r of renglones) {
-    let cx = x;
-    let k = 0;
-    while (k < r.length) {
-      const f = r[k].f;
-      let texto = '';
-      while (k < r.length && r[k].f === f) { texto += (texto && !r[k].pegada ? ' ' : '') + r[k].w; k++; }
-      if (cx > x && !r[k - texto.split(' ').length]?.pegada) cx += esp(f);
-      pag.drawText(texto, { x: cx, y, size: tam, font: f });
-      cx += f.widthOfTextAtSize(texto, tam);
-    }
-    y -= il;
-  }
-  return y;
+// Texto del acta, listo para editar
+export function textoEditableActaProyecto(t, estudiantes) {
+  const a = textoActaProyecto(t, estudiantes);
+  return [a.p1, ...a.bloques.map((b) => b.map(marcar).join('\n')), a.p2, a.fin].join('\n\n');
 }
 
 export async function agregarActaProyecto(pdf, t, estudiantes) {
+  if (t.acta_texto?.trim()) return agregarActaDesdeTexto(pdf, t, t.acta_texto);
   const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
   const { X, ANCHO, TAM, IL } = ACTA;
   const a = textoActaProyecto(t, estudiantes);

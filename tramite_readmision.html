@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612030244">
+  <link rel="stylesheet" href="css/estilos.css?v=202612030306">
 </head>
 <body>
   <header class="encabezado">
@@ -68,7 +68,15 @@
             <button type="button" class="btn btn-secundario" id="btn-acta-sumar">Sumar</button></div>
           <div class="acciones" style="justify-content:flex-start">
             <button type="button" class="btn btn-secundario" id="btn-acta">Descargar acta (PDF)</button>
+            <button type="button" class="btn btn-secundario" id="btn-acta-editar">Editar texto del acta</button>
           </div>
+          <div id="caja-acta-texto" hidden>
+            <label for="t-acta-texto">Texto del acta <span class="ayuda">(podés agregar, cambiar o borrar lo que necesites)</span></label>
+            <div class="ayuda">Una línea en blanco separa los párrafos. Lo que va entre <strong>**dos asteriscos**</strong> sale en negrita. Un renglón que empieza con espacios va con sangría. El logo, el título, la fecha y los nombres del Comité se agregan solos.</div>
+            <textarea id="t-acta-texto" rows="18" maxlength="12000" style="font-family:ui-monospace,Consolas,monospace;font-size:13px"></textarea>
+            <button type="button" class="btn-link peligro" id="btn-acta-auto">Volver al texto automático</button>
+          </div>
+          <div class="ayuda" id="acta-estado"></div>
         </section>
 
         <section class="op-paso">
@@ -119,6 +127,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/tramite_readmision.js?v=202612030244"></script>
+  <script type="module" src="js/tramite_readmision.js?v=202612030306"></script>
 </body>
 </html>

@@ -6,8 +6,8 @@
 // Textos tomados de los trámites modelo de cada tipo de carrera (nota de
 // elevación y acta del Comité): maestría (MAGNAGRO) y especialización (Esp. en Costos).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202612030244';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030244';
+import { cargarScript } from './lector.js?v=202612030306';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030306';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 export const LOGO = 'img/logo_posgrado.jpg';
@@ -286,6 +286,86 @@ export function justificado(pag, fuente, lineas, x, y, tam, ancho, interlinea) {
   return y;
 }
 
+export function renglonRico(pag, partes, x, y, ancho, fuentes, tam, il) {
+  // Palabras con su fuente; se arman los renglones y cada tramo de la misma fuente se escribe entero
+  const palabras = [];
+  for (const p of partes) {
+    const f = p.b && p.i ? (fuentes.negCurs ?? fuentes.negrita) : p.b ? fuentes.negrita : fuentes.normal;
+    const t = seguro(p.t);
+    t.split(' ').forEach((w, k) => { if (w) palabras.push({ w, f, pegada: k === 0 && !/^ /.test(t) && palabras.length > 0 && !/ $/.test(palabras.at(-1)?.fin ?? ' ') }); });
+    if (palabras.length) palabras.at(-1).fin = t;
+  }
+  const esp = (f) => f.widthOfTextAtSize(' ', tam);
+  const renglones = [[]];
+  let usado = 0;
+  for (const p of palabras) {
+    const w = p.f.widthOfTextAtSize(p.w, tam);
+    const sep = renglones.at(-1).length && !p.pegada ? esp(p.f) : 0;
+    if (usado + sep + w > ancho && renglones.at(-1).length) { renglones.push([]); usado = 0; p.pegada = false; }
+    usado += (renglones.at(-1).length && !p.pegada ? esp(p.f) : 0) + w;
+    renglones.at(-1).push(p);
+  }
+  for (const r of renglones) {
+    let cx = x;
+    let k = 0;
+    while (k < r.length) {
+      const f = r[k].f;
+      let texto = '';
+      while (k < r.length && r[k].f === f) { texto += (texto && !r[k].pegada ? ' ' : '') + r[k].w; k++; }
+      if (cx > x && !r[k - texto.split(' ').length]?.pegada) cx += esp(f);
+      pag.drawText(texto, { x: cx, y, size: tam, font: f });
+      cx += f.widthOfTextAtSize(texto, tam);
+    }
+    y -= il;
+  }
+  return y;
+}
+
+
+// ---------- Acta con texto editado ----------
+// Formato del texto: ***negrita cursiva***, **negrita**; una línea en blanco separa párrafos;
+// renglones seguidos van uno debajo del otro; un renglón que empieza con espacios va con sangría.
+export function partesMarcadas(linea) {
+  return linea.split(/(\*\*\*[^*]+?\*\*\*|\*\*[^*]+?\*\*)/).filter((x) => x !== '').map((x) => {
+    if (/^\*\*\*[\s\S]+\*\*\*$/.test(x)) return { t: x.slice(3, -3), b: true, i: true };
+    if (/^\*\*[\s\S]+\*\*$/.test(x)) return { t: x.slice(2, -2), b: true };
+    return { t: x };
+  });
+}
+// [{t, b}] → texto con marcas
+export const marcar = (partes) => partes.map((p) => (p.b ? `**${p.t.trimEnd()}**${/\s$/.test(p.t) ? ' ' : ''}` : p.t)).join('');
+
+export async function agregarActaDesdeTexto(pdf, t, texto) {
+  const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
+  const { X, ANCHO, TAM, IL } = ACTA;
+  const h = encabezado(t.fecha_acta);
+  const grupos = String(texto).replace(/\r/g, '').split(/\n\s*\n/).map((g) => g.replace(/\s+$/, '')).filter((g) => g.trim());
+  grupos.forEach((g, n) => {
+    const lineas = g.split('\n');
+    if (n) h.y -= IL * 0.6;
+    if (lineas.length === 1 && !/^\s{2,}|^\t/.test(lineas[0]) && !lineas[0].includes('**')) { parrafo(h, lineas[0].trim()); return; }
+    for (const l of lineas) {
+      lugar(h, IL);
+      const sangria = /^\s{2,}|^\t/.test(l) ? 30 : 0;
+      h.y = renglonRico(h.pag, partesMarcadas(l.trim()), X + sangria, h.y, ANCHO - sangria, f, TAM, IL);
+    }
+  });
+  h.y -= IL * 0.5;
+  firmas(h, String(t.comite_academico ?? '').split('\n').map((x) => x.trim()).filter(Boolean));
+}
+
+// Texto del acta de designación de jurado, listo para editar
+export function textoEditableActaJurado(t) {
+  if (esEspecializacion(t)) {
+    const a = textoActaEsp(t);
+    const bloque = a.bloque.flatMap(([etq, valor, lista]) => (lista ? [`    **${etq}:**`, ...lista.map((l) => `    ${l}`)] : [`    **${etq}:** ${valor}`]));
+    return [a.p1, `    ***${a.orden[0]}***${a.orden[1].replace(/^ (.*)$/, ' **$1**')}`, a.p2, bloque.join('\n')].join('\n\n');
+  }
+  const a = textoActa(t);
+  return [...a.parrafos, `**${a.subtitulo}**`, a.titulares.map((l) => `    ${l}`).join('\n'), a.suplentes.map((l) => `    ${l}`).join('\n'), a.decision, a.fin]
+    .filter((x) => x.trim()).join('\n\n');
+}
+
 // ---------- Formato común de TODAS las actas del Comité ----------
 // Logo arriba, "Acta comité académico" centrado en negrita, "Mendoza, fecha" a la derecha,
 // letra Times 12 y los nombres del Comité al pie.
@@ -337,6 +417,7 @@ export async function prepararActa(pdf) {
 
 // Acta de la Especialización
 async function agregarActaEsp(pdf, t) {
+  if (t.acta_texto?.trim()) return agregarActaDesdeTexto(pdf, t, t.acta_texto);
   const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
   const { X, TAM, IL } = ACTA;
   const a = textoActaEsp(t);
@@ -363,6 +444,7 @@ async function agregarActaEsp(pdf, t) {
 
 // Acta de las maestrías (designación de jurado)
 export async function agregarActa(pdf, t) {
+  if (t.acta_texto?.trim()) return agregarActaDesdeTexto(pdf, t, t.acta_texto);
   if (esEspecializacion(t)) return agregarActaEsp(pdf, t);
   const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
   const { X, TAM, IL } = ACTA;
