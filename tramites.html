@@ -98,6 +98,7 @@
     const detalleHoy = tipos.map(([etq], i) => (res[i][2] ? `${etq}: ${res[i][2]}` : null)).filter(Boolean).join(' · ') || 'Ninguno todavía';
     document.getElementById('contadores').innerHTML = tipos.map(([etq, , , url], i) =>
       `<a class="contador" href="${url}" title="Ver ${esc(etq.toLowerCase())} (terminados)"><div class="etq">${esc(etq)}</div><div class="val">${res[i][0] == null ? '—' : numero(res[i][0])}</div></a>`).join('')
+      + `<div class="contador" title="Todos los trámites terminados (sin borradores)"><div class="etq">Total realizados</div><div class="val">${numero(res.reduce((a, [f]) => a + (f ?? 0), 0))}</div></div>`
       + `<div class="contador" title="Trámites guardados como borrador, sin terminar"><div class="etq">Borradores</div><div class="val">${numero(borradores)}</div></div>`
       + `<div class="contador contador-hoy" title="${esc(detalleHoy)}"><div class="etq">Realizados hoy</div><div class="val">${numero(hoy)}</div></div>`;
     if (hoy) document.getElementById('contadores').insertAdjacentHTML('afterend', `<div class="sub" style="margin-top:6px">Hoy: ${esc(detalleHoy)}</div>`);
