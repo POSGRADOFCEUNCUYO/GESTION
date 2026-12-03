@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Detalle de trámites · Gestión de Posgrado FCE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202612030340">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div>
+        <a class="volver" href="tramites.html">← Trámites</a>
+        <h1>Detalle de trámites</h1>
+        <div class="sub">Todos los trámites en un solo listado: órdenes de pago, designación de jurado, aprobación de proyecto, readmisión y constancias.</div>
+      </div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+    <div class="contadores" id="contadores"></div>
+  </header>
+
+  <main>
+    <div id="mensajes"></div>
+    <div class="barra">
+      <div class="fila-btn" style="flex-wrap:wrap">
+        <input type="search" id="buscar" placeholder="Buscar por persona, DNI o detalle…" aria-label="Buscar" style="width:260px;max-width:100%">
+        <select id="f-tipo" aria-label="Tipo de trámite" style="width:auto"><option value="">Todos los trámites</option></select>
+        <select id="f-estado" aria-label="Estado" style="width:auto"><option value="">Finalizados y borradores</option><option value="fin">Finalizados</option><option value="borrador">Borradores</option></select>
+        <select id="f-carrera" aria-label="Carrera" style="width:auto"><option value="">Todas las carreras</option></select>
+        <label class="tenue" style="margin:0">Desde <input type="date" id="f-desde" style="width:auto;display:inline-block"></label>
+        <label class="tenue" style="margin:0">Hasta <input type="date" id="f-hasta" style="width:auto;display:inline-block"></label>
+      </div>
+      <button type="button" class="btn btn-secundario" id="btn-excel">Descargar Excel</button>
+    </div>
+    <div class="ayuda" style="margin:-8px 0 12px">La fecha es la de finalización (orden generada, expediente generado o constancia emitida); en los borradores, la de la última modificación.</div>
+    <div class="tabla-contenedor" id="lista"><div class="cargando">Cargando…</div></div>
+  </main>
+
+  <script type="module" src="js/tramites_detalle.js?v=202612030340"></script>
+</body>
+</html>

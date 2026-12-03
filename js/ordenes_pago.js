@@ -1,7 +1,7 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612030335';
-import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202612030335';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612030340';
+import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202612030340';
 
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612030335';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612030340';
 
 await exigirSesion();
 prepararEncabezado();

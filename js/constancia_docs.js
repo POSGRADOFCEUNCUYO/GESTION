@@ -4,9 +4,9 @@
 // justificado terminado en guiones, fecha en letras, firma de la carrera
 // y pie institucional. Textos tomados de los modelos de la carrera.
 // =====================================================================
-import { LOGO, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, partesMarcadas } from './tf_docs.js?v=202612030335';
-import { pdfLib } from './pdf_union.js?v=202612030335';
-import { PIE } from './tf_proyecto_docs.js?v=202612030335';
+import { LOGO, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, partesMarcadas } from './tf_docs.js?v=202612030340';
+import { pdfLib } from './pdf_union.js?v=202612030340';
+import { PIE } from './tf_proyecto_docs.js?v=202612030340';
 
 export const TIPOS_CONSTANCIA = {
   regular: 'Estudiante regular',

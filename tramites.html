@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612030335">
+  <link rel="stylesheet" href="css/estilos.css?v=202612030340">
 </head>
 <body>
   <header class="encabezado">
@@ -27,6 +27,11 @@
   <main>
     <section class="seccion" style="margin-top:0">
       <div class="tarjetas">
+        <a class="tarjeta" href="tramites_detalle.html">
+          <div class="tipo">Resumen</div>
+          <h3>Detalle de trámites</h3>
+          <div class="meta">Todos los trámites realizados en un solo listado, con filtros por tipo, estado, carrera y fechas, y descarga en Excel.</div>
+        </a>
         <a class="tarjeta" href="ordenes_pago.html">
           <div class="tipo">Trámite</div>
           <h3>Órdenes de pago</h3>
@@ -67,7 +72,7 @@
   </main>
 
   <script type="module">
-    import { exigirSesion, prepararEncabezado } from './js/comun.js?v=202612030335';
+    import { exigirSesion, prepararEncabezado } from './js/comun.js?v=202612030340';
     await exigirSesion();
     prepararEncabezado();
   </script>
