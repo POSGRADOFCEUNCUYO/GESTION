@@ -6,8 +6,8 @@
 // Textos tomados de los trámites modelo de cada tipo de carrera (nota de
 // elevación y acta del Comité): maestría (MAGNAGRO) y especialización (Esp. en Costos).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202612031311';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612031311';
+import { cargarScript } from './lector.js?v=202612031357';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612031357';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 export const LOGO = 'img/logo_posgrado.jpg';
@@ -335,19 +335,69 @@ export function partesMarcadas(linea) {
 // [{t, b}] → texto con marcas
 export const marcar = (partes) => partes.map((p) => (p.b ? `**${p.t.trimEnd()}**${/\s$/.test(p.t) ? ' ' : ''}` : p.t)).join('');
 
+// Párrafo justificado que admite negritas. Cada tramo de la misma letra se escribe entero y el
+// espacio entre palabras se agranda (así el visor no pisa palabras). El último renglón no se estira.
+function justificadoRico(h, partes, f, lugar) {
+  const { X, ANCHO, TAM, IL } = ACTA;
+  const { setWordSpacing } = window.PDFLib;
+  const palabras = [];
+  for (const p of partes) {
+    const fuente = p.b && p.i ? f.negCurs : p.b ? f.negrita : f.normal;
+    seguro(p.t).split(/(\s+)/).forEach((w) => {
+      if (!w) return;
+      if (/^\s+$/.test(w)) { if (palabras.length) palabras.at(-1).esp = true; return; }
+      palabras.push({ w, fuente, esp: false });
+    });
+  }
+  if (!palabras.length) { h.y -= IL; return; }
+  const esp = (fu) => fu.widthOfTextAtSize(' ', TAM);
+  const renglones = [[]];
+  let usado = 0;
+  for (const p of palabras) {
+    const r = renglones.at(-1);
+    const sep = r.length && r.at(-1).esp ? esp(r.at(-1).fuente) : 0;
+    const w = p.fuente.widthOfTextAtSize(p.w, TAM);
+    if (r.length && usado + sep + w > ANCHO) { renglones.push([p]); usado = w; } else { r.push(p); usado += sep + w; }
+  }
+  renglones.forEach((r, i) => {
+    lugar(h, IL);
+    const ultimo = i === renglones.length - 1;
+    const huecos = r.slice(0, -1).filter((p) => p.esp).length;
+    const natural = r.reduce((a, p, k) => a + p.fuente.widthOfTextAtSize(p.w, TAM) + (k < r.length - 1 && p.esp ? esp(p.fuente) : 0), 0);
+    const extra = !ultimo && huecos ? (ANCHO - natural) / huecos : 0;
+    let x = X, k = 0;
+    while (k < r.length) {
+      const fuente = r[k].fuente;
+      let texto = '', espacios = 0;
+      while (k < r.length && r[k].fuente === fuente) {
+        texto += r[k].w;
+        const sigueMismo = k + 1 < r.length && r[k + 1].fuente === fuente;
+        if (r[k].esp && sigueMismo) { texto += ' '; espacios++; }
+        k++;
+      }
+      if (extra) h.pag.pushOperators(setWordSpacing(extra));
+      h.pag.drawText(texto, { x, y: h.y, size: TAM, font: fuente });
+      if (extra) h.pag.pushOperators(setWordSpacing(0));
+      x += fuente.widthOfTextAtSize(texto, TAM) + espacios * extra;
+      if (k < r.length && r[k - 1].esp) x += esp(fuente) + extra;
+    }
+    h.y -= IL;
+  });
+}
+
 export async function agregarActaDesdeTexto(pdf, t, texto) {
-  const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
+  const { f, encabezado, firmas, lugar } = await prepararActa(pdf);
   const { X, ANCHO, TAM, IL } = ACTA;
   const h = encabezado(t.fecha_acta, t.acta_titulo);
   const grupos = String(texto).replace(/\r/g, '').split(/\n\s*\n/).map((g) => g.replace(/\s+$/, '')).filter((g) => g.trim());
   grupos.forEach((g, n) => {
     const lineas = g.split('\n');
     if (n) h.y -= IL * 0.6;
-    if (lineas.length === 1 && !/^\s{2,}|^\t/.test(lineas[0]) && !lineas[0].includes('**')) { parrafo(h, lineas[0].trim()); return; }
     for (const l of lineas) {
       lugar(h, IL);
-      const sangria = /^\s{2,}|^\t/.test(l) ? 30 : 0;
-      h.y = renglonRico(h.pag, partesMarcadas(l.trim()), X + sangria, h.y, ANCHO - sangria, f, TAM, IL);
+      // Renglón con sangría (datos, jurado): alineado a la izquierda. El resto: párrafo justificado.
+      if (/^\s{2,}|^\t/.test(l)) h.y = renglonRico(h.pag, partesMarcadas(l.trim()), X + 30, h.y, ANCHO - 30, f, TAM, IL);
+      else justificadoRico(h, partesMarcadas(l.trim()), f, lugar);
     }
   });
   h.y -= IL * 0.5;
