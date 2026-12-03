@@ -6,8 +6,8 @@
 // Textos tomados de los trámites modelo de cada tipo de carrera (nota de
 // elevación y acta del Comité): maestría (MAGNAGRO) y especialización (Esp. en Costos).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202612030343';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030343';
+import { cargarScript } from './lector.js?v=202612031311';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612031311';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 export const LOGO = 'img/logo_posgrado.jpg';
@@ -338,7 +338,7 @@ export const marcar = (partes) => partes.map((p) => (p.b ? `**${p.t.trimEnd()}**
 export async function agregarActaDesdeTexto(pdf, t, texto) {
   const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
   const { X, ANCHO, TAM, IL } = ACTA;
-  const h = encabezado(t.fecha_acta);
+  const h = encabezado(t.fecha_acta, t.acta_titulo);
   const grupos = String(texto).replace(/\r/g, '').split(/\n\s*\n/).map((g) => g.replace(/\s+$/, '')).filter((g) => g.trim());
   grupos.forEach((g, n) => {
     const lineas = g.split('\n');
@@ -367,6 +367,7 @@ export function textoEditableActaJurado(t) {
 }
 
 // ---------- Formato común de TODAS las actas del Comité ----------
+export const TITULO_ACTA = 'Acta comité académico';
 // Logo arriba, "Acta comité académico" centrado en negrita, "Mendoza, fecha" a la derecha,
 // letra Times 12 y los nombres del Comité al pie.
 export const ACTA = { X: 60, ANCHO: 475, TAM: 12, IL: 20, ALTO: 841.89 };
@@ -386,9 +387,9 @@ export async function prepararActa(pdf) {
     pag.drawImage(logo, { x: 20, y: ALTO - 25 - lh, width: lw, height: lh });
     return { pag, y: ALTO - 25 - lh - 40 };
   };
-  const encabezado = (fechaIso) => {
+  const encabezado = (fechaIso, titulo) => {
     const h = hoja();
-    const tit = 'Acta comité académico';
+    const tit = seguro(String(titulo ?? '').trim() || TITULO_ACTA);
     h.pag.drawText(tit, { x: (595.28 - f.negrita.widthOfTextAtSize(tit, TAM)) / 2, y: h.y, size: TAM, font: f.negrita });
     h.y -= 1.5 * IL;
     const fe = seguro(`Mendoza, ${fechaLarga(fechaIso) || '……………………'}`);
@@ -421,7 +422,7 @@ async function agregarActaEsp(pdf, t) {
   const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
   const { X, TAM, IL } = ACTA;
   const a = textoActaEsp(t);
-  const h = encabezado(t.fecha_acta);
+  const h = encabezado(t.fecha_acta, t.acta_titulo);
   parrafo(h, a.p1); h.y -= IL;
   h.pag.drawText(seguro(a.orden[0]), { x: X + 30, y: h.y, size: TAM, font: f.negCurs });
   h.pag.drawText(seguro(a.orden[1]), { x: X + 30 + f.negCurs.widthOfTextAtSize(seguro(a.orden[0]), TAM), y: h.y, size: TAM, font: f.negrita });
@@ -449,7 +450,7 @@ export async function agregarActa(pdf, t) {
   const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
   const { X, TAM, IL } = ACTA;
   const a = textoActa(t);
-  const h = encabezado(t.fecha_acta);
+  const h = encabezado(t.fecha_acta, t.acta_titulo);
   for (const p of a.parrafos) { parrafo(h, p); h.y -= IL * 0.5; }
   lugar(h, IL * 8);
   h.y -= IL * 0.5;
@@ -468,7 +469,7 @@ export async function agregarActa(pdf, t) {
 export async function armarActaPdf(t) {
   const { PDFDocument } = await pdfLib();
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`Acta comité académico ${fechaCorta(t.fecha_acta)}`);
+  pdf.setTitle(`${String(t.acta_titulo ?? '').trim() || 'Acta comité académico'} ${fechaCorta(t.fecha_acta)}`);
   await agregarActa(pdf, t);
   return new Blob([await pdf.save()], { type: 'application/pdf' });
 }

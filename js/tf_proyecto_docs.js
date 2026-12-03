@@ -7,8 +7,8 @@
 // =====================================================================
 import {
   SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, ACTA, prepararActa, renglonRico, agregarActaDesdeTexto, marcar,
-} from './tf_docs.js?v=202612030343';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030343';
+} from './tf_docs.js?v=202612031311';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612031311';
 
 export const PIE = ['Centro Universitario – Parque General San Martín – (5500) Ciudad Mendoza-República Argentina',
   'Tel. +54 0261 4494006/9 – internos 2407 – 2498 – 2499 – 2406', 'posgrado@fce.uncu.edu.ar – http://fce.uncuyo.edu.ar/'];
@@ -99,7 +99,7 @@ export async function agregarActaProyecto(pdf, t, estudiantes) {
   const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
   const { X, ANCHO, TAM, IL } = ACTA;
   const a = textoActaProyecto(t, estudiantes);
-  const h = encabezado(t.fecha_acta);
+  const h = encabezado(t.fecha_acta, t.acta_titulo);
   parrafo(h, a.p1); h.y -= IL;
   for (const b of a.bloques) {
     lugar(h, IL * 6);
@@ -117,7 +117,7 @@ export async function agregarActaProyecto(pdf, t, estudiantes) {
 export async function armarActaProyectoPdf(t, estudiantes) {
   const { PDFDocument } = await pdfLib();
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`Acta comité académico ${fechaCorta(t.fecha_acta)}`);
+  pdf.setTitle(`${String(t.acta_titulo ?? '').trim() || 'Acta comité académico'} ${fechaCorta(t.fecha_acta)}`);
   await agregarActaProyecto(pdf, t, estudiantes);
   return new Blob([await pdf.save()], { type: 'application/pdf' });
 }

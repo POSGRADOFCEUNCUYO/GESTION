@@ -3,7 +3,7 @@
 // módulos / asignaturas (obligaciones curriculares).
 // Los formularios se crean desde acá para usarlos en varias pantallas.
 // =====================================================================
-import { sb, esc, numero, fecha, TIPOS_PROGRAMA } from './comun.js?v=202612030343';
+import { sb, esc, numero, fecha, TIPOS_PROGRAMA } from './comun.js?v=202612031311';
 
 const $ = (id) => document.getElementById(id);
 const errorEn = (cont, e) => { cont.innerHTML = `<div class="aviso aviso-error">${esc(e?.message ?? e)}</div>`; };

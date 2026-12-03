@@ -65,6 +65,7 @@ Los scripts se aplican **en orden numérico** y una sola vez cada uno.
 | 0026_expediente_guardado | Se guarda el expediente final (PDF para SUDOCU) de cada trámite; límite de 50 MB por archivo | Sí (Storage) |
 | 0027_acta_texto_editable | Texto del acta del Comité editable en cada trámite (jurado, proyecto y readmisión) | No |
 | 0028_constancias | Constancias y certificados (estudiante regular, examen programado, calificaciones) y acreditación CONEAU por carrera | No |
+| 0029_acta_titulo | Título del acta editable en cada trámite (para agregar el número de acta) | No |
 
 ## Reglas clave
 

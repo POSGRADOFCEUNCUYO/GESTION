@@ -1,9 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612030343';
-import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612030343';
-import { fechaCorta } from './tf_docs.js?v=202612030343';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612031311';
+import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612031311';
+import { fechaCorta } from './tf_docs.js?v=202612031311';
 import {
   DOCUMENTOS_READMISION, armarNotaReadmisionDocx, armarActaReadmisionPdf, armarExpedienteReadmision, faltantesReadmision, nombreArchivoReadmision, registroDe, textoEditableActaReadmision,
-} from './tf_readmision_docs.js?v=202612030343';
+} from './tf_readmision_docs.js?v=202612031311';
 
 await exigirSesion();
 prepararEncabezado();
@@ -29,7 +29,7 @@ const fechaHora = (ts) => ts ? new Date(ts).toLocaleString('es-AR', { day: '2-di
 const normal = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 function avisar(texto, tipo = 'error') { $('mensajes').innerHTML = `<div class="aviso aviso-${tipo}">${esc(texto)}</div>`; window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
-const CAMPOS = ['t-acta-texto', 't-programa', 't-nombre', 't-dni', 't-tratamiento', 't-cohorte', 't-registro', 't-fecha-acta', 't-hora-inicio', 't-hora-fin', 't-comite', 't-fecha-nota', 't-coord-cargo',
+const CAMPOS = ['t-acta-titulo', 't-acta-texto', 't-programa', 't-nombre', 't-dni', 't-tratamiento', 't-cohorte', 't-registro', 't-fecha-acta', 't-hora-inicio', 't-hora-fin', 't-comite', 't-fecha-nota', 't-coord-cargo',
   't-coordinador', 't-res-cd', 't-fecha-res', 't-obs', 't-archivo'];
 CAMPOS.forEach((id) => $(id).addEventListener('input', (ev) => {
   if (ev.isTrusted) leidos.delete(id);
@@ -61,6 +61,7 @@ function datos() {
     acta_orden: actaOrden, resolucion: v('t-res-cd'), fecha_resolucion: v('t-fecha-res'), observaciones: v('t-obs'),
     nombre_archivo: v('t-archivo') ?? nombreArchivoReadmision($('t-nombre').value),
     acta_texto: $('t-acta-texto').value.trim() ? $('t-acta-texto').value : null,
+    acta_titulo: $('t-acta-titulo').value.trim() || null,
   };
 }
 const cantidades = () => Object.fromEntries(Object.entries(archivos).map(([k, l]) => [k, l.length]));
@@ -475,6 +476,7 @@ async function abrir(id) {
   };
   for (const [idCampo, v] of Object.entries(valores)) $(idCampo).value = v ?? '';
   $('t-acta-texto').value = data.acta_texto ?? '';
+  $('t-acta-titulo').value = data.acta_titulo ?? '';
   actaOrden = Array.isArray(data.acta_orden) && data.acta_orden.length ? data.acta_orden : [0];
   for (const k of Object.keys(archivos)) archivos[k] = (data.archivos?.[k] ?? []).map((a) => ({ ...a }));
   cambiosSinGuardar = false;

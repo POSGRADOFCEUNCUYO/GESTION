@@ -7,8 +7,8 @@
 // =====================================================================
 import {
   SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, ACTA, prepararActa, agregarActaDesdeTexto,
-} from './tf_docs.js?v=202612030343';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030343';
+} from './tf_docs.js?v=202612031311';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612031311';
 
 export const DOCUMENTOS_READMISION = [
   { clave: 'nota', titulo: 'Nota al Secretario de Posgrado (firmada)', ayuda: 'La nota que descargaste en Word, firmada (PDF o imagen).', varios: false },
@@ -85,7 +85,7 @@ export async function agregarActaReadmision(pdf, t, estudiantes) {
   const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
   const { X, TAM, IL } = ACTA;
   const a = textoActaReadmision(t, estudiantes);
-  const h = encabezado(t.fecha_acta);
+  const h = encabezado(t.fecha_acta, t.acta_titulo);
   parrafo(h, a.p1); h.y -= IL;
   for (const b of a.bloques) {
     lugar(h, IL * 5);
@@ -104,7 +104,7 @@ export async function agregarActaReadmision(pdf, t, estudiantes) {
 export async function armarActaReadmisionPdf(t, estudiantes) {
   const { PDFDocument } = await pdfLib();
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`Acta comité académico ${fechaCorta(t.fecha_acta)}`);
+  pdf.setTitle(`${String(t.acta_titulo ?? '').trim() || 'Acta comité académico'} ${fechaCorta(t.fecha_acta)}`);
   await agregarActaReadmision(pdf, t, estudiantes);
   return new Blob([await pdf.save()], { type: 'application/pdf' });
 }
