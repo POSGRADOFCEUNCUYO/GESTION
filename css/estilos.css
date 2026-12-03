@@ -476,3 +476,6 @@ button.resultado:first-child { border-top: 0; }
 .tabla-jurado td:nth-child(5) { width: 92px; }
 .tabla-jurado select { padding-left: 8px; padding-right: 22px; font-size: var(--fs-sm); }
 .tabla-jurado input { padding-left: 8px; padding-right: 8px; }
+a.contador { text-decoration: none; color: inherit; }
+a.contador:hover .etq { color: var(--accent); text-decoration: underline; }
+.contador-hoy .val { color: var(--accent); }

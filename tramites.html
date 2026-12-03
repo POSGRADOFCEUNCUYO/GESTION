@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612030335">
+  <link rel="stylesheet" href="css/estilos.css?v=202612030342">
 </head>
 <body>
   <header class="encabezado">
@@ -22,6 +22,7 @@
       </div>
       <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
     </div>
+    <div class="contadores" id="contadores" aria-label="Resumen de trámites"></div>
   </header>
 
   <main>
@@ -67,9 +68,39 @@
   </main>
 
   <script type="module">
-    import { exigirSesion, prepararEncabezado } from './js/comun.js?v=202612030335';
+    import { sb, exigirSesion, prepararEncabezado, numero, esc } from './js/comun.js?v=202612030342';
     await exigirSesion();
     prepararEncabezado();
+
+    // Resumen: trámites terminados de cada tipo y borradores pendientes
+    const contar = async (tabla, estado, igual = true) => {
+      let q = sb.from(tabla).select('id', { count: 'exact', head: true });
+      q = igual ? q.eq('estado', estado) : q.neq('estado', estado);
+      const { count, error } = await q;
+      return error ? null : count;
+    };
+    const tipos = [
+      ['Órdenes de pago', 'ordenes_pago', 'generada', 'ordenes_pago.html', 'generada_en'],
+      ['Designación de jurado', 'tramites_jurado', 'generado', 'tramites_jurado.html', 'generado_en'],
+      ['Aprobación de proyecto', 'tramites_proyecto', 'generado', 'tramites_proyecto.html', 'generado_en'],
+      ['Readmisiones', 'tramites_readmision', 'generado', 'tramites_readmision.html', 'generado_en'],
+      ['Constancias', 'constancias', 'emitida', 'constancias.html', 'emitida_en'],
+    ];
+    // Terminados hoy (desde las 00:00 de hoy, hora local)
+    const inicioHoy = new Date(); inicioHoy.setHours(0, 0, 0, 0);
+    const contarHoy = async (tabla, estado, col) => {
+      const { count, error } = await sb.from(tabla).select('id', { count: 'exact', head: true }).eq('estado', estado).gte(col, inicioHoy.toISOString());
+      return error ? null : count;
+    };
+    const res = await Promise.all(tipos.map(async ([, t, fin, , col]) => [await contar(t, fin), await contar(t, fin, false), await contarHoy(t, fin, col)]));
+    const borradores = res.reduce((a, [, b]) => a + (b ?? 0), 0);
+    const hoy = res.reduce((a, [, , h]) => a + (h ?? 0), 0);
+    const detalleHoy = tipos.map(([etq], i) => (res[i][2] ? `${etq}: ${res[i][2]}` : null)).filter(Boolean).join(' · ') || 'Ninguno todavía';
+    document.getElementById('contadores').innerHTML = tipos.map(([etq, , , url], i) =>
+      `<a class="contador" href="${url}" title="Ver ${esc(etq.toLowerCase())} (terminados)"><div class="etq">${esc(etq)}</div><div class="val">${res[i][0] == null ? '—' : numero(res[i][0])}</div></a>`).join('')
+      + `<div class="contador" title="Trámites guardados como borrador, sin terminar"><div class="etq">Borradores</div><div class="val">${numero(borradores)}</div></div>`
+      + `<div class="contador contador-hoy" title="${esc(detalleHoy)}"><div class="etq">Realizados hoy</div><div class="val">${numero(hoy)}</div></div>`;
+    if (hoy) document.getElementById('contadores').insertAdjacentHTML('afterend', `<div class="sub" style="margin-top:6px">Hoy: ${esc(detalleHoy)}</div>`);
   </script>
 </body>
 </html>
