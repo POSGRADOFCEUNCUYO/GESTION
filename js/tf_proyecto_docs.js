@@ -7,8 +7,8 @@
 // =====================================================================
 import {
   SECRETARIO, LOGO, fechaLarga, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, partir, justificado,
-} from './tf_docs.js?v=202612030051';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030051';
+} from './tf_docs.js?v=202612030054';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030054';
 
 export const PIE = ['Centro Universitario – Parque General San Martín – (5500) Ciudad Mendoza-República Argentina',
   'Tel. +54 0261 4494006/9 – internos 2407 – 2498 – 2499 – 2406', 'posgrado@fce.uncu.edu.ar – http://fce.uncuyo.edu.ar/'];
@@ -45,7 +45,7 @@ export function textoNotaProyecto(t) {
   const quienes = t.codirector ? `Proyecto, ${t.director_cargo || 'Director'} y ${coCargo(t.codirector_cargo)}` : `Proyecto y ${t.director_cargo || 'Director'}`;
   return {
     lugarFecha: `Mendoza, ${fechaLarga(t.fecha_nota) || '……………………'}`,
-    destinatario: ['Sr. Secretario de Postgrado e Investigación', 'Facultad de Ciencias Económicas', 'Universidad Nacional de Cuyo', SECRETARIO],
+    destinatario: ['Sr. Secretario de Postgrado, Investigación e Internacionalización', 'Facultad de Ciencias Económicas', 'Universidad Nacional de Cuyo', SECRETARIO],
     cuerpo: `Elevo a su consideración y para ser presentado ante el Consejo Directivo para su aprobación, el ${quienes} de Trabajo Final de Maestría propuestos por ${t.tratamiento || 'la maestranda'} ${nombreNatural(t.estudiante_nombre) || '…'}. Corresponde a la cohorte ${t.cohorte || '…'} de la ${t.carrera || '…'}.`,
     bloque: bloqueEstudiante(t),
     firma: [t.coordinador || '', `${t.coordinador_cargo || 'Coordinador'} ${t.codigo || ''}`.trim(), 'FCE-UNCUYO'],
