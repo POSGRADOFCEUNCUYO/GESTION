@@ -135,6 +135,28 @@ async function textoDocx(archivo) {
 // =====================================================================
 // Validaciones (dígitos verificadores)
 // =====================================================================
+// DNI argentino (frente y/o dorso, leído con OCR). Devuelve { nombre: 'APELLIDO, Nombres', dni }
+export function datosDni(texto) {
+  const r = {};
+  const cap = (x) => x.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).trim();
+  const limpio = (x) => String(x ?? '').replace(/[^\p{L}\s'-]/gu, ' ').replace(/\s+/g, ' ').trim();
+  // Dorso: zona de lectura mecánica "IDARG12345678<…" y "APELLIDO<<NOMBRE<NOMBRE"
+  const sinEsp = texto.toUpperCase().replace(/\s/g, '');
+  const m1 = sinEsp.match(/IDARG(\d{7,8})/);
+  if (m1) r.dni = m1[1];
+  const m3 = texto.toUpperCase().match(/([A-ZÑ]{2,}(?:<[A-ZÑ]{2,})*)<<([A-ZÑ]{2,}(?:<{1,2}[A-ZÑ]{2,})*)/);
+  if (m3) r.nombre = `${m3[1].replace(/</g, ' ')}, ${cap(m3[2].replace(/<+/g, ' '))}`;
+  // Frente: "Apellido / Surname", "Nombre / Name", "Documento / Document"
+  const tras = (re) => { const m = texto.match(re); return m ? limpio(m[1]) : ''; };
+  const ap = tras(/Apellido\s*\/?\s*Surname[^\n]*\n\s*([^\n]+)/i);
+  const no = tras(/Nombre\s*\/?\s*Name[^\n]*\n\s*([^\n]+)/i);
+  if (ap && no && !r.nombre) r.nombre = `${ap.toUpperCase()}, ${cap(no)}`;
+  const nro = texto.match(/Documento\s*\/?\s*Document[^\d]{0,40}(\d{1,2}[.\s]?\d{3}[.\s]?\d{3})/i)?.[1];
+  if (nro && !r.dni) r.dni = soloDigitos(nro);
+  if (!r.dni) { const m = texto.match(/\b\d{2}\.\d{3}\.\d{3}\b/); if (m) r.dni = soloDigitos(m[0]); }
+  return r;
+}
+
 export function soloDigitos(s) { return String(s ?? '').replace(/\D/g, ''); }
 
 export function cuitValido(cuit) {

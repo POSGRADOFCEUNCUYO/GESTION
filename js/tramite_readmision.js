@@ -1,9 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612030124';
-import { leerTexto, soloDigitos } from './lector.js?v=202612030124';
-import { fechaCorta } from './tf_docs.js?v=202612030124';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612030229';
+import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612030229';
+import { fechaCorta } from './tf_docs.js?v=202612030229';
 import {
   DOCUMENTOS_READMISION, armarNotaReadmisionDocx, armarActaReadmisionPdf, armarExpedienteReadmision, faltantesReadmision, nombreArchivoReadmision, registroDe,
-} from './tf_readmision_docs.js?v=202612030124';
+} from './tf_readmision_docs.js?v=202612030229';
 
 await exigirSesion();
 prepararEncabezado();
@@ -146,7 +146,12 @@ function extraer(texto) {
   const reAl = /Estudiante\s*:\s*(.+?)\s+(?:DNI\s*:?\s*([\d.]{7,11})\s*)?Cohorte\s*:\s*(\d{4}\s*[–-]\s*\d{4})(?:\s*Registro\s*:\s*([\d.]+))?(?:\s*DNI\s*:?\s*([\d.]{7,11}))?/gi;
   const bloques = [...plano.matchAll(reAl)];
   const dniActual = soloDigitos($('t-dni').value);
-  const b = bloques.find((m) => soloDigitos(m[2] ?? m[5]) === dniActual) ?? bloques[0];
+  const apActual = normal(String($('t-nombre').value).split(',')[0]).trim();
+  let b = bloques.find((m) => soloDigitos(m[2] ?? m[5]) === dniActual)
+    ?? bloques.find((m) => apActual.length > 2 && normal(m[1]).includes(apActual));
+  if (!b && bloques.length === 1) b = bloques[0];
+  // Acta con varios estudiantes y todavía no se sabe cuál: no se adivina
+  if (!b && bloques.length > 1) d.aviso = `El acta tiene ${bloques.length} estudiantes (${bloques.map((m) => m[1].trim()).join('; ')}). Cargá primero el DNI del estudiante de este trámite y volvé a arrastrar el acta.`;
   if (b) {
     d.nombre = apellidoPrimero(b[1].trim());
     d.dni = soloDigitos(b[2] ?? b[5]) || undefined;
@@ -156,11 +161,21 @@ function extraer(texto) {
   // Nota del estudiante: "…readmisión al Posgrado …, cohorte 2022-2023"
   const coh = plano.match(/cohorte\s*(\d{4}\s*[–-]\s*\d{4})/i)?.[1];
   if (coh) d.cohorte ??= coh.replace(/\s/g, '').replace('–', '-');
+  // Nota del estudiante: el nombre está en la firma, después del saludo final
+  const lineas = texto.split('\n').map((l) => l.trim()).filter(Boolean);
+  const iSaludo = lineas.findIndex((l) => /atentamente|cordialmente|Sin otro particular/i.test(l));
+  const firma = iSaludo >= 0 ? lineas.slice(iSaludo + 1).find((l) => /^[\p{L}' ]{6,60}$/u.test(l) && l.split(' ').length >= 2 && l.split(' ').length <= 6) : null;
+  if (firma && /readmisi[oó]n/i.test(texto)) d.firma = apellidoPrimero(firma);
   // Certificado / historia académica de Guaraní, DNI
-  const nom = texto.match(/Apellido y Nombre:?\s*([^\n]+)/i)?.[1]?.trim();
+  const nom = texto.match(/Apellido y Nombre:?\s*([^\n]+)/i)?.[1]?.replace(/\s+TIPO Y N.*$/i, '').trim();
   if (nom && /\p{L}{3}/u.test(nom)) d.nombre ??= nombreFormal(nom);
-  const doc = texto.match(/(?:Documento|IDENTIFICACI[OÓ]N):?\s*(?:DNI)?\s*([\d.]{7,11})/i)?.[1];
+  const doc = texto.match(/(?:Documento|IDENTIFICACI[OÓ]N):?\s*(?:DNI)?\s*:?\s*([\d.]{7,11})/i)?.[1];
   if (doc) d.dni ??= soloDigitos(doc);
+  // DNI (frente o dorso)
+  if (/Surname|IDARG|REP[UÚ]BLICA ARGENTINA|Registro Nacional de las Personas|<</i.test(texto)) {
+    const dni = datosDni(texto);
+    d.nombre ??= dni.nombre; d.dni ??= dni.dni;
+  }
   d.carrera = buscarCarrera(texto);
   return d;
 }
@@ -168,9 +183,10 @@ function extraer(texto) {
 function aplicar(d) {
   const usados = [];
   if (d.carrera && !$('t-programa').value) { $('t-programa').value = d.carrera.id; completarDesdeCarrera(true); cargarOtrosTramites().then(dibujarActa); usados.push(['Carrera', d.carrera.codigo]); }
-  const pares = [['t-nombre', 'Estudiante', d.nombre], ['t-dni', 'DNI', d.dni], ['t-cohorte', 'Cohorte', d.cohorte], ['t-registro', 'N° de registro', d.nro_registro]];
+  const pares = [['t-nombre', 'Estudiante', d.nombre ?? d.firma], ['t-dni', 'DNI', d.dni], ['t-cohorte', 'Cohorte', d.cohorte], ['t-registro', 'N° de registro', d.nro_registro]];
   for (const [id, etq, v] of pares) if (proponer(id, v)) usados.push([etq, v]);
   if (usados.length) { cambiosSinGuardar = true; mostrarFaltan(); dibujarActa(); }
+  if (d.aviso) usados.push(['Atención', d.aviso]);
   return usados;
 }
 
