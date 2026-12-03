@@ -6,8 +6,8 @@
 // Textos tomados de los trámites modelo de cada tipo de carrera (nota de
 // elevación y acta del Comité): maestría (MAGNAGRO) y especialización (Esp. en Costos).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202612030233';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030233';
+import { cargarScript } from './lector.js?v=202612030244';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030244';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 export const LOGO = 'img/logo_posgrado.jpg';
@@ -286,102 +286,101 @@ export function justificado(pag, fuente, lineas, x, y, tam, ancho, interlinea) {
   return y;
 }
 
-// Acta de la Especialización (Times, como el modelo)
-async function agregarActaEsp(pdf, t) {
+// ---------- Formato común de TODAS las actas del Comité ----------
+// Logo arriba, "Acta comité académico" centrado en negrita, "Mendoza, fecha" a la derecha,
+// letra Times 12 y los nombres del Comité al pie.
+export const ACTA = { X: 60, ANCHO: 475, TAM: 12, IL: 20, ALTO: 841.89 };
+
+export async function prepararActa(pdf) {
   const { StandardFonts } = window.PDFLib;
-  const normal = await pdf.embedFont(StandardFonts.TimesRoman);
-  const negrita = await pdf.embedFont(StandardFonts.TimesRomanBold);
-  const negCurs = await pdf.embedFont(StandardFonts.TimesRomanBoldItalic);
-  const logo = await pdf.embedJpg(await (await fetch(LOGO)).arrayBuffer());
-  const a = textoActaEsp(t);
-  const pag = pdf.addPage([595.28, 841.89]);
-  const X = 85, ANCHO = 425, TAM = 11.5, IL = 18, SANG = 30;
-  const lw = 280, lh = lw * logo.height / logo.width;
-  pag.drawImage(logo, { x: (595.28 - lw) / 2, y: 841.89 - 40 - lh, width: lw, height: lh });
-  let y = 841.89 - 40 - lh - 30;
-  const centradoSub = (txt) => {
-    const s = seguro(txt); const w = negrita.widthOfTextAtSize(s, TAM); const x = (595.28 - w) / 2;
-    pag.drawText(s, { x, y, size: TAM, font: negrita });
-    pag.drawLine({ start: { x, y: y - 2 }, end: { x: x + w, y: y - 2 }, thickness: 0.7 });
-    y -= IL;
+  const f = {
+    normal: await pdf.embedFont(StandardFonts.TimesRoman),
+    negrita: await pdf.embedFont(StandardFonts.TimesRomanBold),
+    negCurs: await pdf.embedFont(StandardFonts.TimesRomanBoldItalic),
   };
-  centradoSub(a.titulo); centradoSub(a.fecha);
-  y -= 16;
-  y = justificado(pag, normal, partir(normal, a.p1, TAM, ANCHO), X, y, TAM, ANCHO, IL); y -= 26;
-  pag.drawText(seguro(a.orden[0]), { x: X + SANG, y, size: TAM, font: negCurs });
-  pag.drawText(seguro(a.orden[1]), { x: X + SANG + negCurs.widthOfTextAtSize(seguro(a.orden[0]), TAM), y, size: TAM, font: negrita });
-  y -= IL + 22;
-  y = justificado(pag, normal, partir(normal, a.p2, TAM, ANCHO), X, y, TAM, ANCHO, IL); y -= 14;
-  for (const [etq, valor, lista] of a.bloque) {
-    const e = seguro(`${etq}: `);
-    pag.drawText(e, { x: X + SANG, y, size: TAM, font: negrita });
-    if (lista) {
-      y -= IL + 2;
-      for (const l of lista) { pag.drawText(seguro(l), { x: X + SANG, y, size: TAM, font: normal }); y -= IL + 2; }
-    } else {
-      const ew = negrita.widthOfTextAtSize(e, TAM);
-      const lineas = partir(normal, valor, TAM, ANCHO - SANG - ew);
-      lineas.forEach((l, i) => { pag.drawText(l, { x: X + SANG + (i ? 0 : ew), y, size: TAM, font: normal }); y -= IL; });
-      y -= 2;
+  const logo = await pdf.embedJpg(await (await fetch(LOGO)).arrayBuffer());
+  const { X, ANCHO, TAM, IL, ALTO } = ACTA;
+  const hoja = () => {
+    const pag = pdf.addPage([595.28, ALTO]);
+    const lw = 250, lh = lw * logo.height / logo.width;
+    pag.drawImage(logo, { x: 20, y: ALTO - 25 - lh, width: lw, height: lh });
+    return { pag, y: ALTO - 25 - lh - 40 };
+  };
+  const encabezado = (fechaIso) => {
+    const h = hoja();
+    const tit = 'Acta comité académico';
+    h.pag.drawText(tit, { x: (595.28 - f.negrita.widthOfTextAtSize(tit, TAM)) / 2, y: h.y, size: TAM, font: f.negrita });
+    h.y -= 1.5 * IL;
+    const fe = seguro(`Mendoza, ${fechaLarga(fechaIso) || '……………………'}`);
+    h.pag.drawText(fe, { x: X + ANCHO - f.normal.widthOfTextAtSize(fe, TAM), y: h.y, size: TAM, font: f.normal });
+    h.y -= 2 * IL;
+    return h;
+  };
+  // Nombres del Comité al pie (sin firmas), de a tres por renglón
+  const firmas = (h, comite) => {
+    if (h.y - IL * (3 + 1.5 * Math.ceil(comite.length / 3)) < 60) Object.assign(h, hoja());
+    h.y -= IL * 3;
+    const col = ANCHO / 3;
+    for (let i = 0; i < comite.length; i += 3) {
+      comite.slice(i, i + 3).forEach((nom, k) => {
+        const s = seguro(nom); const tam = f.normal.widthOfTextAtSize(s, 11) > col - 6 ? 9.5 : 11;
+        h.pag.drawText(s, { x: X + col * k, y: h.y, size: tam, font: f.normal });
+      });
+      h.y -= IL * 1.5;
     }
-  }
-  // Miembros del Comité al pie (sin firmas), de a tres por renglón
-  y = Math.min(y - 60, 120);
-  for (let i = 0; i < a.comite.length; i += 3) {
-    const grupo = a.comite.slice(i, i + 3);
-    const col = (ANCHO + 40) / grupo.length;
-    grupo.forEach((n, k) => {
-      const s = seguro(n); const tam = normal.widthOfTextAtSize(s, 9) > col - 6 ? 8 : 9;
-      pag.drawText(s, { x: X - 20 + col * k + (col - normal.widthOfTextAtSize(s, tam)) / 2, y, size: tam, font: normal });
-    });
-    y -= 22;
-  }
+  };
+  // Si no entra lo que sigue, pasa a una hoja nueva
+  const lugar = (h, alto) => { if (h.y - alto < 60) Object.assign(h, hoja()); };
+  const parrafo = (h, texto) => { lugar(h, IL * 2); h.y = justificado(h.pag, f.normal, partir(f.normal, texto, TAM, ANCHO), X, h.y, TAM, ANCHO, IL); };
+  return { f, hoja, encabezado, firmas, lugar, parrafo };
 }
 
+// Acta de la Especialización
+async function agregarActaEsp(pdf, t) {
+  const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
+  const { X, TAM, IL } = ACTA;
+  const a = textoActaEsp(t);
+  const h = encabezado(t.fecha_acta);
+  parrafo(h, a.p1); h.y -= IL;
+  h.pag.drawText(seguro(a.orden[0]), { x: X + 30, y: h.y, size: TAM, font: f.negCurs });
+  h.pag.drawText(seguro(a.orden[1]), { x: X + 30 + f.negCurs.widthOfTextAtSize(seguro(a.orden[0]), TAM), y: h.y, size: TAM, font: f.negrita });
+  h.y -= IL * 2;
+  parrafo(h, a.p2); h.y -= IL * 0.6;
+  for (const [etq, valor, lista] of a.bloque) {
+    lugar(h, IL * 2);
+    const e = seguro(`${etq}: `);
+    h.pag.drawText(e, { x: X + 30, y: h.y, size: TAM, font: f.negrita });
+    if (lista) {
+      h.y -= IL;
+      for (const l of lista) { lugar(h, IL); h.pag.drawText(seguro(l), { x: X + 30, y: h.y, size: TAM, font: f.normal }); h.y -= IL; }
+    } else {
+      const ew = f.negrita.widthOfTextAtSize(e, TAM);
+      partir(f.normal, valor, TAM, ACTA.ANCHO - 30 - ew).forEach((l, i) => { h.pag.drawText(l, { x: X + 30 + (i ? 0 : ew), y: h.y, size: TAM, font: f.normal }); h.y -= IL; });
+    }
+  }
+  firmas(h, a.comite);
+}
+
+// Acta de las maestrías (designación de jurado)
 export async function agregarActa(pdf, t) {
   if (esEspecializacion(t)) return agregarActaEsp(pdf, t);
-  const { StandardFonts, rgb } = window.PDFLib;
-  const normal = await pdf.embedFont(StandardFonts.Helvetica);
-  const negrita = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const logo = await pdf.embedJpg(await (await fetch(LOGO)).arrayBuffer());
+  const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
+  const { X, TAM, IL } = ACTA;
   const a = textoActa(t);
-  const pag = pdf.addPage([595.28, 841.89]);
-  const X = 70, ANCHO = 455, TAM = 11, IL = 17;
-
-  const lw = 290, lh = lw * logo.height / logo.width;
-  pag.drawImage(logo, { x: (595.28 - lw) / 2, y: 841.89 - 40 - lh, width: lw, height: lh });
-  let y = 841.89 - 40 - lh - 34;
-  const tit = seguro(a.titulo);
-  pag.drawText(tit, { x: (595.28 - normal.widthOfTextAtSize(tit, TAM)) / 2, y, size: TAM, font: normal });
-  y -= 30;
-  for (const p of a.parrafos) { y = justificado(pag, normal, partir(normal, p, TAM, ANCHO), X, y, TAM, ANCHO, IL); y -= 9; }
-  y -= 4;
-  pag.drawText(seguro(a.subtitulo), { x: X, y, size: TAM, font: negrita }); y -= IL + 8;
-  for (const l of a.titulares) { pag.drawText(seguro(l), { x: X + 36, y, size: TAM, font: normal }); y -= IL; }
-  y -= 10;
-  for (const l of a.suplentes) { pag.drawText(seguro(l), { x: X + 36, y, size: TAM, font: normal }); y -= IL; }
-  y -= 14;
-  y = justificado(pag, normal, partir(normal, a.decision, TAM, ANCHO), X, y, TAM, ANCHO, IL);
-  y -= 34;
-  pag.drawText(seguro(a.fin), { x: X, y, size: TAM, font: normal });
-
-  // Miembros del Comité (sin firmas), de a tres por renglón
-  y -= 110;
-  for (let i = 0; i < a.comite.length; i += 3) {
-    const grupo = a.comite.slice(i, i + 3);
-    const col = ANCHO / grupo.length;
-    grupo.forEach((n, k) => {
-      const s = seguro(n); const tam = normal.widthOfTextAtSize(s, TAM) > col - 6 ? 9.5 : TAM;
-      pag.drawText(s, { x: X + col * k + (col - normal.widthOfTextAtSize(s, tam)) / 2, y, size: tam, font: normal });
-    });
-    y -= 30;
-  }
-
-  // Pie institucional
-  const pie = ['Centro Universitario – Parque General San Martín – (5500) Ciudad Mendoza-República Argentina',
-    'Tel. +54 0261 4494006/9 – internos 2407 – 2498 – 2499 – 2406', 'posgrado@fce.uncu.edu.ar – http://fce.uncuyo.edu.ar/'];
-  pag.drawLine({ start: { x: X, y: 70 }, end: { x: X + ANCHO, y: 70 }, thickness: 1, color: rgb(0, 0, 0) });
-  pie.forEach((l, i) => pag.drawText(seguro(l), { x: X, y: 60 - i * 10, size: 8, font: normal, color: i === 2 ? rgb(0.02, 0.27, 0.68) : rgb(0, 0, 0) }));
+  const h = encabezado(t.fecha_acta);
+  for (const p of a.parrafos) { parrafo(h, p); h.y -= IL * 0.5; }
+  lugar(h, IL * 8);
+  h.y -= IL * 0.5;
+  h.pag.drawText(seguro(a.subtitulo), { x: X, y: h.y, size: TAM, font: f.negrita }); h.y -= IL * 1.3;
+  for (const l of a.titulares) { h.pag.drawText(seguro(l), { x: X + 36, y: h.y, size: TAM, font: f.normal }); h.y -= IL; }
+  h.y -= IL * 0.5;
+  for (const l of a.suplentes) { h.pag.drawText(seguro(l), { x: X + 36, y: h.y, size: TAM, font: f.normal }); h.y -= IL; }
+  h.y -= IL * 0.7;
+  parrafo(h, a.decision); h.y -= IL;
+  lugar(h, IL);
+  h.pag.drawText(seguro(a.fin), { x: X, y: h.y, size: TAM, font: f.normal });
+  h.y -= IL;
+  firmas(h, a.comite);
 }
 
 export async function armarActaPdf(t) {

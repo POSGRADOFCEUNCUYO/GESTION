@@ -6,9 +6,9 @@
 //   (MAGNAGRO, 2026).
 // =====================================================================
 import {
-  SECRETARIO, LOGO, fechaLarga, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, partir, justificado,
-} from './tf_docs.js?v=202612030233';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030233';
+  SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, ACTA, prepararActa,
+} from './tf_docs.js?v=202612030244';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030244';
 
 export const PIE = ['Centro Universitario – Parque General San Martín – (5500) Ciudad Mendoza-República Argentina',
   'Tel. +54 0261 4494006/9 – internos 2407 – 2498 – 2499 – 2406', 'posgrado@fce.uncu.edu.ar – http://fce.uncuyo.edu.ar/'];
@@ -124,53 +124,28 @@ function renglonRico(pag, partes, x, y, ancho, fuentes, tam, il) {
 }
 
 export async function agregarActaProyecto(pdf, t, estudiantes) {
-  const { StandardFonts } = window.PDFLib;
-  const fuentes = { normal: await pdf.embedFont(StandardFonts.TimesRoman), negrita: await pdf.embedFont(StandardFonts.TimesRomanBold) };
-  const logo = await pdf.embedJpg(await (await fetch(LOGO)).arrayBuffer());
+  const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
+  const { X, ANCHO, TAM, IL } = ACTA;
   const a = textoActaProyecto(t, estudiantes);
-  const X = 60, ANCHO = 475, TAM = 12, IL = 20, ALTO = 841.89;
-  let pag, y;
-  const nuevaHoja = () => {
-    pag = pdf.addPage([595.28, ALTO]);
-    const lw = 250, lh = lw * logo.height / logo.width;
-    pag.drawImage(logo, { x: 20, y: ALTO - 25 - lh, width: lw, height: lh });
-    y = ALTO - 25 - lh - 40;
-  };
-  const lugar = (alto) => { if (y - alto < 60) nuevaHoja(); };
-  nuevaHoja();
-  const tit = 'Acta comité académico';
-  pag.drawText(tit, { x: (595.28 - fuentes.negrita.widthOfTextAtSize(tit, TAM)) / 2, y, size: TAM, font: fuentes.negrita });
-  y -= 1.5 * IL;
-  const f = seguro(a.fecha);
-  pag.drawText(f, { x: X + ANCHO - fuentes.normal.widthOfTextAtSize(f, TAM), y, size: TAM, font: fuentes.normal });
-  y -= 2 * IL;
-  y = justificado(pag, fuentes.normal, partir(fuentes.normal, a.p1, TAM, ANCHO), X, y, TAM, ANCHO, IL) - IL;
+  const h = encabezado(t.fecha_acta);
+  parrafo(h, a.p1); h.y -= IL;
   for (const b of a.bloques) {
-    lugar(IL * 6);
-    y -= IL * 0.6;
-    for (const r of b) y = renglonRico(pag, r, X, y, ANCHO, fuentes, TAM, IL);
+    lugar(h, IL * 6);
+    h.y -= IL * 0.6;
+    for (const r of b) h.y = renglonRico(h.pag, r, X, h.y, ANCHO, f, TAM, IL);
   }
-  y -= IL * 0.6;
-  lugar(IL * 7);
-  y = justificado(pag, fuentes.normal, partir(fuentes.normal, a.p2, TAM, ANCHO), X, y, TAM, ANCHO, IL) - 6;
-  pag.drawText(seguro(a.fin), { x: X, y, size: TAM, font: fuentes.normal });
-  y -= IL * 3;
-  lugar(IL * 2 * Math.ceil(a.comite.length / 3));
-  for (let i = 0; i < a.comite.length; i += 3) {
-    const g = a.comite.slice(i, i + 3);
-    const col = ANCHO / 3;
-    g.forEach((nom, k) => {
-      const s = seguro(nom); const tam = fuentes.normal.widthOfTextAtSize(s, 11) > col - 6 ? 9.5 : 11;
-      pag.drawText(s, { x: X + col * k, y, size: tam, font: fuentes.normal });
-    });
-    y -= IL * 1.5;
-  }
+  h.y -= IL * 0.6;
+  parrafo(h, a.p2); h.y -= 6;
+  lugar(h, IL);
+  h.pag.drawText(seguro(a.fin), { x: X, y: h.y, size: TAM, font: f.normal });
+  h.y -= IL;
+  firmas(h, a.comite);
 }
 
 export async function armarActaProyectoPdf(t, estudiantes) {
   const { PDFDocument } = await pdfLib();
   const pdf = await PDFDocument.create();
-  pdf.setTitle('Acta comité académico · Proyecto de Trabajo Final');
+  pdf.setTitle(`Acta comité académico ${fechaCorta(t.fecha_acta)}`);
   await agregarActaProyecto(pdf, t, estudiantes);
   return new Blob([await pdf.save()], { type: 'application/pdf' });
 }

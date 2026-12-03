@@ -6,9 +6,9 @@
 // Textos tomados del trámite modelo (readmisión, MAGNAGRO, 2026).
 // =====================================================================
 import {
-  SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, partir, justificado,
-} from './tf_docs.js?v=202612030233';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030233';
+  SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, ACTA, prepararActa,
+} from './tf_docs.js?v=202612030244';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612030244';
 
 export const DOCUMENTOS_READMISION = [
   { clave: 'nota', titulo: 'Nota al Secretario de Posgrado (firmada)', ayuda: 'La nota que descargaste en Word, firmada (PDF o imagen).', varios: false },
@@ -75,38 +75,23 @@ export async function armarNotaReadmisionDocx(t) {
 
 // ---------- Acta en PDF ----------
 export async function agregarActaReadmision(pdf, t, estudiantes) {
-  const { StandardFonts } = window.PDFLib;
-  const normal = await pdf.embedFont(StandardFonts.TimesRoman);
-  const negrita = await pdf.embedFont(StandardFonts.TimesRomanBold);
+  const { f, encabezado, firmas, lugar, parrafo } = await prepararActa(pdf);
+  const { X, TAM, IL } = ACTA;
   const a = textoActaReadmision(t, estudiantes);
-  const X = 80, ANCHO = 440, TAM = 12, IL = 20, ALTO = 841.89;
-  let pag = pdf.addPage([595.28, ALTO]);
-  let y = ALTO - 70;
-  const lugar = (alto) => { if (y - alto < 60) { pag = pdf.addPage([595.28, ALTO]); y = ALTO - 70; } };
-  const tit = seguro(a.titulo);
-  pag.drawText(tit, { x: (595.28 - negrita.widthOfTextAtSize(tit, TAM)) / 2, y, size: TAM, font: negrita });
-  y -= IL * 2;
-  y = justificado(pag, normal, partir(normal, a.p1, TAM, ANCHO), X, y, TAM, ANCHO, IL) - IL;
+  const h = encabezado(t.fecha_acta);
+  parrafo(h, a.p1); h.y -= IL;
   for (const b of a.bloques) {
-    lugar(IL * 5);
+    lugar(h, IL * 5);
     for (const [e, v] of b) {
       const et = seguro(`${e}: `);
-      pag.drawText(et, { x: X + 22, y, size: TAM, font: negrita });
-      pag.drawText(seguro(v), { x: X + 22 + negrita.widthOfTextAtSize(et, TAM), y, size: TAM, font: normal });
-      y -= IL;
+      h.pag.drawText(et, { x: X + 22, y: h.y, size: TAM, font: f.negrita });
+      h.pag.drawText(seguro(v), { x: X + 22 + f.negrita.widthOfTextAtSize(et, TAM), y: h.y, size: TAM, font: f.normal });
+      h.y -= IL;
     }
-    y -= IL * 0.7;
+    h.y -= IL * 0.7;
   }
-  lugar(IL * 6);
-  y = justificado(pag, normal, partir(normal, a.p2, TAM, ANCHO), X, y, TAM, ANCHO, IL) - IL * 3;
-  lugar(IL * 2 * Math.ceil(a.comite.length / 3));
-  for (let i = 0; i < a.comite.length; i += 3) {
-    a.comite.slice(i, i + 3).forEach((nom, k) => {
-      const s = seguro(nom); const tam = normal.widthOfTextAtSize(s, 9) > ANCHO / 3 - 6 ? 8 : 9;
-      pag.drawText(s, { x: X + (ANCHO / 3) * k, y, size: tam, font: normal });
-    });
-    y -= IL * 2;
-  }
+  parrafo(h, a.p2);
+  firmas(h, a.comite);
 }
 
 export async function armarActaReadmisionPdf(t, estudiantes) {
