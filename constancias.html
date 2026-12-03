@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Constancias y certificados · Gestión de Posgrado FCE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202612030335">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div>
+        <a class="volver" href="tramites.html">← Trámites</a>
+        <h1>Constancias y certificados</h1>
+        <div class="sub">Estudiante regular, examen programado y calificaciones. Registro de constancias emitidas y borradores.</div>
+      </div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+    <div class="contadores" id="contadores"></div>
+  </header>
+
+  <main>
+    <div id="mensajes"></div>
+    <div class="barra">
+      <div class="fila-btn" style="flex-wrap:wrap">
+        <input type="search" id="buscar" placeholder="Buscar por estudiante, DNI o carrera…" aria-label="Buscar" style="width:320px;max-width:100%">
+        <select id="filtro-tipo" aria-label="Filtrar por tipo" style="width:auto">
+          <option value="">Todos los tipos</option>
+          <option value="regular">Estudiante regular</option>
+          <option value="examen">Examen programado</option>
+          <option value="calificaciones">Calificaciones</option>
+        </select>
+        <select id="filtro" aria-label="Filtrar por estado" style="width:auto">
+          <option value="">Todos</option>
+          <option value="borrador">Borradores</option>
+          <option value="emitida">Emitidas</option>
+        </select>
+      </div>
+      <div class="fila-btn"><button type="button" class="btn btn-secundario" id="btn-excel">Descargar Excel</button><a class="btn btn-primario" href="constancia.html">Nueva constancia</a></div>
+    </div>
+    <div class="tabla-contenedor" id="lista"><div class="cargando">Cargando…</div></div>
+  </main>
+
+  <script type="module" src="js/constancias.js?v=202612030335"></script>
+</body>
+</html>

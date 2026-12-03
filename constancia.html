@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Constancia · Gestión de Posgrado FCE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202612030335">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div>
+        <a class="volver" href="constancias.html">← Constancias y certificados</a>
+        <h1>Constancia</h1>
+        <div class="sub" id="estado-tramite"></div>
+        <div class="sub">Cargá los datos, revisá el texto y descargá la constancia en PDF o Word. Las emitidas quedan registradas.</div>
+      </div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="mensajes"></div>
+    <div class="op-grilla">
+      <form id="form-co" novalidate>
+        <section class="op-paso">
+          <h2>1. Tipo y carrera</h2>
+          <div class="fila-2">
+            <div><label for="c-tipo">Tipo de constancia *</label>
+              <select id="c-tipo"><option value="regular">Estudiante regular</option><option value="examen">Examen programado</option><option value="calificaciones">Calificaciones</option></select></div>
+            <div><label for="c-programa">Carrera *</label><select id="c-programa"><option value="">— Elegí la carrera —</option></select></div>
+          </div>
+          <div class="ayuda" id="c-acreditacion"></div>
+        </section>
+
+        <section class="op-paso">
+          <h2>2. Estudiante</h2>
+          <label class="zona-archivo" id="zona-datos">
+            <input type="file" id="arch-datos" accept=".pdf,image/*,.docx,.doc" multiple>
+            <strong>Arrastrá archivos con datos del estudiante (opcional)</strong>
+            <span class="ayuda">DNI, certificado de Guaraní, nota o constancia anterior (PDF, imagen o Word .docx). Se leen para completar los datos y <strong>no se guardan</strong>.</span>
+          </label>
+          <div class="archivo-cargado" id="estado-datos"></div>
+          <label for="c-buscar">Buscar estudiante en el sistema <span class="ayuda">(completa nombre, DNI, cohorte y, en calificaciones, las notas)</span></label>
+          <input type="search" id="c-buscar" placeholder="Apellido, nombre o DNI" autocomplete="off">
+          <div class="resultados" id="c-resultados" role="list"></div>
+          <div class="fila-2">
+            <div><label for="c-nombre">Apellido y nombre *</label><input type="text" id="c-nombre" maxlength="150" placeholder="APELLIDO, Nombre"></div>
+            <div><label for="c-dni">DNI *</label><input type="text" id="c-dni" maxlength="15" placeholder="Sin puntos"></div>
+          </div>
+          <div class="fila-2">
+            <div><label for="c-tratamiento">Se nombra como <span class="ayuda">(título o tratamiento)</span></label>
+              <input type="text" id="c-tratamiento" maxlength="40" list="lista-tratamientos" placeholder="la Lic.">
+              <datalist id="lista-tratamientos"><option value="el Ing."><option value="la Ing."><option value="el Lic."><option value="la Lic."><option value="el Cr."><option value="la Cra."><option value="el Profesional"><option value="la Profesional"><option value="el Sr."><option value="la Sra."></datalist></div>
+            <div><label for="c-cohorte">Cohorte</label><input type="text" id="c-cohorte" maxlength="20" placeholder="2026/2028"></div>
+          </div>
+        </section>
+
+        <section class="op-paso" id="caja-examen" hidden>
+          <h2>3. Examen</h2>
+          <div class="fila-2">
+            <div><label for="c-examen-fecha">Fecha del examen *</label><input type="date" id="c-examen-fecha"></div>
+            <div><label for="c-examen-detalle">Examen de *</label><input type="text" id="c-examen-detalle" maxlength="150" placeholder="la Micromaestría 3"></div>
+          </div>
+        </section>
+
+        <section class="op-paso" id="caja-calif" hidden>
+          <h2>3. Calificaciones</h2>
+          <label class="check"><input type="checkbox" id="c-horas"> Mostrar la carga horaria</label>
+          <div class="ayuda">Las notas se toman del sistema al elegir el estudiante. Podés corregir, agregar o quitar renglones. Una asignatura sin nota queda en blanco.</div>
+          <table class="tabla-jurado tabla-materias">
+            <thead><tr><th>Asignatura / módulo</th><th>Horas</th><th>Nota</th><th></th></tr></thead>
+            <tbody id="c-materias"></tbody>
+          </table>
+          <div class="acciones" style="justify-content:flex-start">
+            <button type="button" class="btn btn-secundario" id="btn-notas">Volver a cargar las notas del sistema</button>
+            <button type="button" class="btn btn-secundario" id="btn-renglon">Agregar renglón</button>
+            <button type="button" class="btn btn-secundario" id="btn-titulo">Agregar título de módulo</button>
+          </div>
+        </section>
+
+        <section class="op-paso">
+          <h2 id="tit-emision">4. Emisión y firma</h2>
+          <div class="fila-3">
+            <div><label for="c-fecha">Fecha de emisión *</label><input type="date" id="c-fecha"></div>
+            <div><label for="c-coord-cargo">Firma como</label><input type="text" id="c-coord-cargo" maxlength="40"></div>
+            <div><label for="c-coordinador">Quién firma *</label><input type="text" id="c-coordinador" maxlength="150" placeholder="Mgter. Nombre Apellido"></div>
+          </div>
+          <div class="acciones" style="justify-content:flex-start">
+            <button type="button" class="btn btn-secundario" id="btn-texto-editar">Editar texto de la constancia</button>
+          </div>
+          <div id="caja-texto" hidden>
+            <label for="c-texto">Texto de la constancia <span class="ayuda">(podés agregar, cambiar o borrar lo que necesites)</span></label>
+            <div class="ayuda">Una línea en blanco separa los párrafos. Lo que va entre <strong>**dos asteriscos**</strong> sale en negrita. El renglón <strong>[TABLA DE CALIFICACIONES]</strong> indica dónde va la tabla. El logo, la firma y el pie se agregan solos.</div>
+            <textarea id="c-texto" rows="12" maxlength="12000" style="font-family:ui-monospace,Consolas,monospace;font-size:13px"></textarea>
+            <button type="button" class="btn-link peligro" id="btn-texto-auto">Volver al texto automático</button>
+          </div>
+          <div class="ayuda" id="texto-estado"></div>
+        </section>
+
+        <section class="op-paso">
+          <label for="c-obs">Observaciones <span class="ayuda">(internas, no salen en la constancia)</span></label>
+          <textarea id="c-obs" rows="2" maxlength="1000"></textarea>
+          <div id="c-faltan"></div>
+          <div class="acciones">
+            <button type="button" class="btn btn-secundario" id="btn-guardar">Guardar borrador</button>
+            <button type="button" class="btn btn-secundario" id="btn-previa">Vista previa</button>
+            <button type="button" class="btn btn-secundario" id="btn-word">Descargar Word</button>
+            <button type="submit" class="btn btn-primario" id="btn-emitir">Emitir y descargar PDF</button>
+          </div>
+        </section>
+      </form>
+
+      <section aria-label="Vista previa">
+        <div class="vista-vacia" id="vista-vacia">La vista previa de la constancia aparece acá.</div>
+        <iframe class="vista-previa" id="vista" title="Vista previa de la constancia" hidden></iframe>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="js/constancia.js?v=202612030335"></script>
+</body>
+</html>

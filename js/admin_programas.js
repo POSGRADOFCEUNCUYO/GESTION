@@ -3,7 +3,7 @@
 // módulos / asignaturas (obligaciones curriculares).
 // Los formularios se crean desde acá para usarlos en varias pantallas.
 // =====================================================================
-import { sb, esc, numero, fecha, TIPOS_PROGRAMA } from './comun.js?v=202612030306';
+import { sb, esc, numero, fecha, TIPOS_PROGRAMA } from './comun.js?v=202612030335';
 
 const $ = (id) => document.getElementById(id);
 const errorEn = (cont, e) => { cont.innerHTML = `<div class="aviso aviso-error">${esc(e?.message ?? e)}</div>`; };
@@ -47,13 +47,15 @@ export async function abrirFormPrograma(prog = null, alGuardar = () => {}) {
       </div>
       <label class="check"><input type="checkbox" id="p-activo"> Activo (se muestra en el dashboard)</label>
       <fieldset class="grupo-campos">
-        <legend>Para los trámites de Trabajo Final</legend>
+        <legend>Para los trámites y constancias</legend>
         <label for="p-comite">Miembros del Comité Académico <span class="ayuda">(uno por renglón, con título: Mgter. …)</span></label>
         <textarea id="p-comite" rows="3" maxlength="600"></textarea>
         <div class="fila-2">
           <div><label for="p-coord-cargo">Cargo de quien firma</label><input type="text" id="p-coord-cargo" maxlength="40" placeholder="Coordinador"></div>
           <div><label for="p-coord">Coordinador/a <span class="ayuda">(con título)</span></label><input type="text" id="p-coord" maxlength="150" placeholder="Mgter. …"></div>
         </div>
+        <label for="p-acreditacion">Acreditación CONEAU vigente <span class="ayuda">(sale en las constancias, ej.: RESFC-2025-479-APN-CONEAU#MCH)</span></label>
+        <input type="text" id="p-acreditacion" maxlength="120">
         <label for="p-res-comite">El Comité fue creado por <span class="ayuda">(tal como va en el acta, ej.: la resolución 0140 del año 2018 del Consejo Directivo · RC23.0166 D)</span></label>
         <input type="text" id="p-res-comite" maxlength="200">
       </fieldset>
@@ -77,6 +79,7 @@ export async function abrirFormPrograma(prog = null, alGuardar = () => {}) {
   $('p-coord-cargo').value = prog?.coordinador_cargo ?? 'Coordinador';
   $('p-coord').value = prog?.coordinador ?? '';
   $('p-res-comite').value = prog?.resolucion_comite ?? '';
+  $('p-acreditacion').value = prog?.acreditacion ?? '';
 
   d.querySelector('form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -84,7 +87,7 @@ export async function abrirFormPrograma(prog = null, alGuardar = () => {}) {
       codigo: val('p-codigo'), tipo: $('p-tipo').value, nombre: val('p-nombre'),
       plazo_meses: num('p-plazo'), max_recuperatorios: num('p-recup'), escala_tf_id: num('p-escala'),
       activo: $('p-activo').checked, observaciones: val('p-obs'),
-      comite_academico: val('p-comite'), coordinador_cargo: val('p-coord-cargo'), coordinador: val('p-coord'), resolucion_comite: val('p-res-comite'),
+      comite_academico: val('p-comite'), coordinador_cargo: val('p-coord-cargo'), coordinador: val('p-coord'), resolucion_comite: val('p-res-comite'), acreditacion: val('p-acreditacion'),
     };
     if (!datos.codigo || !datos.nombre) return errorEn($('p-error'), 'Completá el código y el nombre.');
     if (!(datos.plazo_meses > 0)) return errorEn($('p-error'), 'El plazo debe ser un número de meses mayor que 0.');
