@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612040239';
-import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612040239';
+import { sb, exigirSesion, prepararEncabezado, esc, numero } from './comun.js?v=202612041904';
+import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612041904';
 import {
   TIPOS_CONSTANCIA, MARCA_TABLA, textoConstancia, armarConstanciaPdf, armarConstanciaDocx, nombreArchivoConstancia, faltantesConstancia,
-} from './constancia_docs.js?v=202612040239';
+} from './constancia_docs.js?v=202612041904';
 
 await exigirSesion();
 prepararEncabezado();
@@ -160,6 +160,8 @@ async function cargarNotas(forzar = false) {
   }
   materias = lista;
   dibujarMaterias();
+  const conNota = lista.filter((m) => !m.titulo && m.nota).length;
+  $('c-notas-estado').innerHTML = `<div class="aviso aviso-ok" style="margin:8px 0">Se cargaron las notas del sistema (${esc(insc.programa_codigo)} · ${esc(insc.cohorte_nombre)}): ${numero(conNota)} con nota de ${numero(lista.filter((m) => !m.titulo).length)} asignaturas. Revisalas antes de emitir.</div>`;
   cambiosSinGuardar = true;
 }
 
@@ -185,6 +187,12 @@ async function vincularPorDni(dni) {
   await elegirEstudiante(r);
   return r;
 }
+
+// Si se escribe a mano el DNI de un estudiante que está en el sistema, se lo elige solo (y se cargan sus notas)
+$('c-dni').addEventListener('change', async () => {
+  const r = await vincularPorDni(soloDigitos($('c-dni').value));
+  if (r && $('c-tipo').value !== 'calificaciones') avisar(`Se encontró en el sistema: ${r.apellido_nombre} (${r.programa_codigo} · ${r.cohorte_nombre}).`, 'ok');
+});
 
 // ---------- Buscar estudiante en el sistema ----------
 let espera = null, ultima = '';

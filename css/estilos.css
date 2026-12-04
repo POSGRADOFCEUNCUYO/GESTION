@@ -329,6 +329,9 @@ table.grilla { border-collapse: separate; border-spacing: 0; width: max-content;
 .grilla tr td.c-pendiente { background: var(--surface); color: var(--pend); }
 .grilla tr td.c-noaplica, .grilla tr td.c-otroplan { background: var(--surface-2); }
 .grilla td.otro-plan-fila { text-align: left; background: var(--surface-2); color: var(--text-muted); font-size: var(--fs-sm); }
+/* Estudiantes que abandonaron: renglón en rojo */
+.grilla .fila-abandono td.col-fija, .grilla .fila-abandono td.col-plan { background: var(--st-baja-bg); }
+.fila-abandono td.col-nombre .nombre, .fila-abandono td.col-nombre .doc { color: var(--st-baja); }
 .fila-historica td { opacity: .5; }
 .fila-historica td.col-nombre { opacity: 1; }
 .fila-historica td.col-nombre .nombre, .fila-historica td.col-nombre .doc { opacity: .55; }

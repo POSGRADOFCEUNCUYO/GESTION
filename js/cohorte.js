@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612040239';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612040239';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612041904';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612041904';
 
 await exigirSesion();
 prepararEncabezado();
@@ -255,7 +255,7 @@ function dibujar() {
         ${puedeEditar ? `data-nota="${i.inscripcion_id}:${o.id}"` : ''}>${contenidoCelda(o, x, puedeEditar)}</td>`;
     }).join('');
 
-    return `<tr class="${hist ? 'fila-historica' : ''}">
+    return `<tr class="${hist ? 'fila-historica' : ''} ${!hist && i.estado === 'abandono' ? 'fila-abandono' : ''}">
       <td class="col-fija col-nombre">
         <a href="estudiante.html?id=${encodeURIComponent(i.estudiante_id)}" class="nombre">${esc(i.apellido_nombre)}</a>
         <div class="doc">${esc(i.tipo_documento ?? '')} ${esc(i.nro_documento ?? '')}</div>

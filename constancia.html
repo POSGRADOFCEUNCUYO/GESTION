@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612040239">
+  <link rel="stylesheet" href="css/estilos.css?v=202612041904">
 </head>
 <body>
   <header class="encabezado">
@@ -71,7 +71,8 @@
         <section class="op-paso" id="caja-calif" hidden>
           <h2>3. Calificaciones</h2>
           <label class="check"><input type="checkbox" id="c-horas"> Mostrar la carga horaria</label>
-          <div class="ayuda">Las notas se toman del sistema al elegir el estudiante. Podés corregir, agregar o quitar renglones. Una asignatura sin nota queda en blanco.</div>
+          <div class="ayuda">Si el estudiante está en el sistema (lo buscás, escribís su DNI o arrastrás un archivo con su DNI), las notas se cargan solas. Podés corregir, agregar o quitar renglones. Una asignatura sin nota queda en blanco.</div>
+          <div id="c-notas-estado"></div>
           <table class="tabla-jurado tabla-materias">
             <thead><tr><th>Asignatura / módulo</th><th>Horas</th><th>Nota</th><th></th></tr></thead>
             <tbody id="c-materias"></tbody>
@@ -122,6 +123,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/constancia.js?v=202612040239"></script>
+  <script type="module" src="js/constancia.js?v=202612041904"></script>
 </body>
 </html>
