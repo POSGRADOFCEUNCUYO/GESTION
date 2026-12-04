@@ -1,6 +1,6 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612031357';
-import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo } from './lector.js?v=202612031357';
-import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202612031357';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612040239';
+import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo } from './lector.js?v=202612040239';
+import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202612040239';
 
 await exigirSesion();
 prepararEncabezado();

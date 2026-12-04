@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612031357';
-import { leerTexto, soloDigitos } from './lector.js?v=202612031357';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612040239';
+import { leerTexto, soloDigitos } from './lector.js?v=202612040239';
 import {
   ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta, textoEditableActaJurado,
-} from './tf_docs.js?v=202612031357';
+} from './tf_docs.js?v=202612040239';
 
 await exigirSesion();
 prepararEncabezado();
@@ -124,6 +124,30 @@ function aplicarModelo() {
   dibujarDocumentos();
 }
 
+// Elige un estudiante del sistema: completa sus datos (y, si corresponde, las notas)
+async function elegirEstudiante(r) {
+    estudianteId = r.estudiante_id;
+    $('t-nombre').value = r.apellido_nombre ?? ''; $('t-dni').value = r.documento ?? ''; $('t-cohorte').value = (r.cohorte_nombre ?? '').replace('-', '/');
+    const p = programas.find((x) => x.codigo === r.programa_codigo);
+    if (p && !$('t-programa').value) { $('t-programa').value = p.id; completarDesdeCarrera(true); }
+    const { data: tf } = await sb.from('trabajos_finales').select('titulo, director, codirector').eq('estudiante_id', r.estudiante_id).maybeSingle();
+    if (tf) { proponer('t-titulo', tf.titulo); proponer('t-director', tf.director); proponer('t-codirector', tf.codirector); }
+    $('t-resultados').innerHTML = ''; $('t-buscar').value = '';
+    cambiosSinGuardar = true; mostrarFaltan();
+}
+
+// Si un archivo trae un DNI que está en el sistema, se elige ese estudiante solo
+async function vincularPorDni(dni) {
+  if (!dni || estudianteId) return null;
+  const { data } = await sb.rpc('buscar_estudiantes', { p_texto: dni, p_limite: 10 });
+  const filas = (data ?? []).filter((r) => String(r.documento ?? '').replace(/\D/g, '') === dni);
+  const ids = [...new Set(filas.map((r) => r.estudiante_id))];
+  if (ids.length !== 1) return null;
+  const r = filas.find((x) => x.es_vigente) ?? filas[0];
+  await elegirEstudiante(r);
+  return r;
+}
+
 // ---------- Buscar estudiante en el sistema ----------
 let espera = null, ultima = '';
 $('t-buscar').addEventListener('input', () => {
@@ -139,15 +163,7 @@ $('t-buscar').addEventListener('input', () => {
       : '<div class="resultado tenue">No se encontraron estudiantes. Cargá los datos a mano.</div>';
     $('t-resultados').onclick = async (ev) => {
       const b = ev.target.closest('[data-i]'); if (!b) return;
-      const r = data[Number(b.dataset.i)];
-      estudianteId = r.estudiante_id;
-      $('t-nombre').value = r.apellido_nombre ?? ''; $('t-dni').value = r.documento ?? ''; $('t-cohorte').value = (r.cohorte_nombre ?? '').replace('-', '/');
-      const p = programas.find((x) => x.codigo === r.programa_codigo);
-      if (p && !$('t-programa').value) { $('t-programa').value = p.id; completarDesdeCarrera(true); }
-      const { data: tf } = await sb.from('trabajos_finales').select('titulo, director, codirector').eq('estudiante_id', r.estudiante_id).maybeSingle();
-      if (tf) { proponer('t-titulo', tf.titulo); proponer('t-director', tf.director); proponer('t-codirector', tf.codirector); }
-      $('t-resultados').innerHTML = ''; $('t-buscar').value = '';
-      cambiosSinGuardar = true; mostrarFaltan();
+      await elegirEstudiante(data[Number(b.dataset.i)]);
     };
   }, 250);
 });
@@ -312,6 +328,8 @@ async function leerYProponer(clave, archivo, estado) {
         const { texto, metodo } = await leerTexto(archivo, (m) => { $('estado-datos').innerHTML = `<div class="cargando" style="padding:4px 0">${esc(m)}</div>`; });
         const extraido = extraer(texto);
         const usados = aplicar(extraido);
+        const enSistema = await vincularPorDni(soloDigitos($('t-dni').value));
+        if (enSistema) usados.push(['Encontrado en el sistema', `${enSistema.apellido_nombre} (${enSistema.programa_codigo} · ${enSistema.cohorte_nombre})`]);
         const encontro = Object.entries(extraido).some(([k, v]) => k !== 'aviso' && v && (typeof v !== 'object' || Array.isArray(v) ? (Array.isArray(v) ? v.length : true) : true));
         bloques.push(`<div><span class="nombre-archivo">${esc(archivo.name)}</span> <span class="leido">${metodo === 'ocr' ? 'leído con OCR (revisá con atención)' : 'leído'}</span></div>
           ${usados.length ? `<ul class="ayuda" style="margin:4px 0 0 18px;padding:0">${usados.map(([k, v]) => `<li>${esc(k)}: <strong>${esc(v)}</strong></li>`).join('')}</ul>`

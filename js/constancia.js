@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612031357';
-import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612031357';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612040239';
+import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612040239';
 import {
   TIPOS_CONSTANCIA, MARCA_TABLA, textoConstancia, armarConstanciaPdf, armarConstanciaDocx, nombreArchivoConstancia, faltantesConstancia,
-} from './constancia_docs.js?v=202612031357';
+} from './constancia_docs.js?v=202612040239';
 
 await exigirSesion();
 prepararEncabezado();
@@ -163,6 +163,29 @@ async function cargarNotas(forzar = false) {
   cambiosSinGuardar = true;
 }
 
+// Elige un estudiante del sistema: completa sus datos (y, si corresponde, las notas)
+async function elegirEstudiante(r) {
+    estudianteId = r.estudiante_id;
+    $('c-nombre').value = r.apellido_nombre ?? ''; $('c-dni').value = r.documento ?? ''; $('c-cohorte').value = (r.cohorte_nombre ?? '').replace('-', '/');
+    const p = programas.find((x) => x.codigo === r.programa_codigo);
+    if (p) { $('c-programa').value = p.id; completarDesdeCarrera(true); }
+    $('c-resultados').innerHTML = ''; $('c-buscar').value = '';
+    if ($('c-tipo').value === 'calificaciones') await cargarNotas();
+    cambiosSinGuardar = true; mostrarFaltan();
+}
+
+// Si un archivo trae un DNI que está en el sistema, se elige ese estudiante solo
+async function vincularPorDni(dni) {
+  if (!dni || estudianteId) return null;
+  const { data } = await sb.rpc('buscar_estudiantes', { p_texto: dni, p_limite: 10 });
+  const filas = (data ?? []).filter((r) => String(r.documento ?? '').replace(/\D/g, '') === dni);
+  const ids = [...new Set(filas.map((r) => r.estudiante_id))];
+  if (ids.length !== 1) return null;
+  const r = filas.find((x) => x.es_vigente) ?? filas[0];
+  await elegirEstudiante(r);
+  return r;
+}
+
 // ---------- Buscar estudiante en el sistema ----------
 let espera = null, ultima = '';
 $('c-buscar').addEventListener('input', () => {
@@ -178,14 +201,7 @@ $('c-buscar').addEventListener('input', () => {
       : '<div class="resultado tenue">No se encontraron estudiantes. Cargá los datos a mano.</div>';
     $('c-resultados').onclick = async (ev) => {
       const b = ev.target.closest('[data-i]'); if (!b) return;
-      const r = data[Number(b.dataset.i)];
-      estudianteId = r.estudiante_id;
-      $('c-nombre').value = r.apellido_nombre ?? ''; $('c-dni').value = r.documento ?? ''; $('c-cohorte').value = (r.cohorte_nombre ?? '').replace('-', '/');
-      const p = programas.find((x) => x.codigo === r.programa_codigo);
-      if (p) { $('c-programa').value = p.id; completarDesdeCarrera(true); }
-      $('c-resultados').innerHTML = ''; $('c-buscar').value = '';
-      if ($('c-tipo').value === 'calificaciones') await cargarNotas();
-      cambiosSinGuardar = true; mostrarFaltan();
+      await elegirEstudiante(data[Number(b.dataset.i)]);
     };
   }, 250);
 });
@@ -196,12 +212,27 @@ function nombreFormal(s) {
   const nom = resto.join(',').trim().toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
   return nom ? `${ap.trim().toUpperCase()}, ${nom}` : ap.trim();
 }
+// "Ana María PÉREZ" → "PÉREZ, Ana María" (apellido en mayúsculas al final); "PÉREZ, Ana" queda igual
+function apellidoPrimero(s) {
+  if (String(s).includes(',')) return nombreFormal(s);
+  const p = String(s).trim().split(/\s+/);
+  let k = p.length;
+  while (k > 0 && p[k - 1] === p[k - 1].toUpperCase() && /\p{L}{2}/u.test(p[k - 1])) k--;
+  return k > 0 && k < p.length ? `${p.slice(k).join(' ')}, ${p.slice(0, k).join(' ')}` : String(s).trim();
+}
 function extraer(texto) {
   const d = {};
   const nom = texto.match(/Apellido y Nombre:?\s*([^\n]+)/i)?.[1]?.replace(/\s+TIPO Y N.*$/i, '').trim();
   if (nom && /\p{L}{3}/u.test(nom)) d.nombre = nombreFormal(nom);
   const doc = texto.match(/(?:Documento|IDENTIFICACI[OÓ]N|D\.?N\.?I\.?\s*N?[°º.]*):?\s*(?:DNI)?\s*:?\s*([\d.]{7,11})/i)?.[1];
   if (doc) d.dni = soloDigitos(doc);
+  // Constancia anterior: "Se deja constancia que el Lic. Nombre APELLIDO, D.N.I. …" o "…del desempeño académico de la Profesional …"
+  const plano = texto.replace(/\s+/g, ' ');
+  const mc = plano.match(/constancia (?:que|del desempe[ñn]o acad[ée]mico de)\s+(el|la)\s+((?:(?:Ing|Lic|Cr|Cra|Cdor|Cdora|Dr|Dra|Mgter|Mg|Prof|Arq|Abog|Sr|Sra|Esp)\.\s*)*|Profesional\s+)?(.+?),?\s+D\.?\s?N\.?\s?I/i);
+  if (mc) {
+    d.nombre ??= apellidoPrimero(mc[3].trim());
+    if (mc[2]?.trim()) d.tratamiento = `${mc[1].toLowerCase()} ${mc[2].trim()}`;
+  }
   const coh = texto.replace(/\s+/g, ' ').match(/Cohorte:?\s*(\d{4}\s*[–\-/]\s*\d{4})/i)?.[1];
   if (coh) d.cohorte = coh.replace(/\s/g, '').replace('–', '-');
   if (/Surname|IDARG|REP[UÚ]BLICA ARGENTINA|Registro Nacional de las Personas|<</i.test(texto)) {
@@ -223,7 +254,9 @@ function extraer(texto) {
         const d = extraer(texto);
         const usados = [];
         if (d.carrera && !$('c-programa').value) { $('c-programa').value = d.carrera.id; completarDesdeCarrera(true); usados.push(['Carrera', d.carrera.codigo]); }
-        for (const [id, etq, v] of [['c-nombre', 'Estudiante', d.nombre], ['c-dni', 'DNI', d.dni], ['c-cohorte', 'Cohorte', d.cohorte]]) if (proponer(id, v)) usados.push([etq, v]);
+        for (const [id, etq, v] of [['c-nombre', 'Estudiante', d.nombre], ['c-dni', 'DNI', d.dni], ['c-cohorte', 'Cohorte', d.cohorte], ['c-tratamiento', 'Se nombra como', d.tratamiento]]) if (proponer(id, v)) usados.push([etq, v]);
+        const enSistema = await vincularPorDni(soloDigitos($('c-dni').value));
+        if (enSistema) usados.push(['Encontrado en el sistema', `${enSistema.apellido_nombre} (${enSistema.programa_codigo} · ${enSistema.cohorte_nombre})${$('c-tipo').value === 'calificaciones' ? ' · notas cargadas' : ''}`]);
         const encontro = Boolean(d.nombre || d.dni || d.cohorte || d.carrera);
         bloques.push(`<div><span class="nombre-archivo">${esc(archivo.name)}</span> <span class="leido">${metodo === 'ocr' ? 'leído con OCR (revisá con atención)' : 'leído'}</span></div>
           ${usados.length ? `<ul class="ayuda" style="margin:4px 0 0 18px;padding:0">${usados.map(([k, v]) => `<li>${esc(k)}: <strong>${esc(v)}</strong></li>`).join('')}</ul>`
