@@ -442,6 +442,9 @@ details.texto-leido pre { white-space: pre-wrap; max-height: 220px; overflow: au
 .op-paso { margin-top: var(--space-4); }
 .op-paso:first-child { margin-top: 0; }
 .op-paso h2 { font-size: var(--fs-base); margin-bottom: var(--space-1); }
+.correo { border-top: 1px solid var(--border); margin-top: var(--space-3); padding-top: var(--space-2); }
+.correo-tit { font-size: var(--fs-sm, .9rem); font-weight: 600; margin: 0 0 4px; }
+.correo textarea { font-family: inherit; }
 @media (max-width: 900px) { .op-grilla { grid-template-columns: 1fr; } .vista-previa, .vista-vacia { height: 60vh; } }
 
 /* ---------- Trámite de Trabajo Final: designación de jurado ---------- */

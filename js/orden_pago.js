@@ -1,6 +1,7 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612100128';
-import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo } from './lector.js?v=202612100128';
-import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202612100128';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612101247';
+import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo } from './lector.js?v=202612101247';
+import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202612101247';
+import { SECRETARIO } from './tf_docs.js?v=202612101247';
 
 await exigirSesion();
 prepararEncabezado();
@@ -37,7 +38,52 @@ function proponer(id, valor) {
 CAMPOS.forEach((id) => $(id).addEventListener('input', (ev) => {
   if (ev.isTrusted) leidos.delete(id);
   cambiosSinGuardar = true;
+  actualizarCorreos();
 }));
+
+// ---------- Correos (al director/coordinador y al Secretario) ----------
+let programas = [];                      // {codigo, nombre, coordinador, coordinador_cargo}
+const correoEditado = { 1: false, 2: false };
+function armarCorreos(d) {
+  const p = programas.find((x) => x.codigo.toLowerCase() === d.posgrado.toLowerCase());
+  const comprobante = [d.tipo ? tipoTitulo(d.tipo) : '', d.numero].filter(Boolean).join(' ');
+  const importe = d.importe != null ? `$${formatoImporte(d.importe)}` : '[importe]';
+  const beneficiario = d.nombre || '[beneficiario]';
+  const datos = `a favor de ${beneficiario}${d.cuit ? `, CUIT ${d.cuit}` : ''}, correspondiente a ${comprobante ? `la ${comprobante}` : '[comprobante]'} por un importe de ${importe}`
+    + `${d.detalle ? `, en concepto de: ${d.detalle}` : ''}${d.posgrado ? ` (${d.posgrado})` : ''}`;
+  const ref = [beneficiario, comprobante, d.posgrado].filter(Boolean).join(' – ');
+  const femenino = /a$/i.test(p?.coordinador_cargo?.trim() ?? '');
+  const saludo = p?.coordinador ? `${femenino ? 'Estimada' : 'Estimado'} ${p.coordinador}:` : 'Estimado/a [director/a o coordinador/a del programa]:';
+  return {
+    1: { asunto: `Autorización de orden de pago – ${ref}`,
+      texto: `${saludo}\n\nLe envío para su autorización la orden de pago ${datos}.\n\nAdjunto la orden de pago y el comprobante. Quedo a la espera de su conformidad para continuar con el trámite.\n\nSaludos cordiales,\n` },
+    2: { asunto: `Orden de pago – ${ref}`,
+      texto: `Sr. Secretario de Posgrado, Investigación e Internacionalización\n${SECRETARIO}:\n\nMe dirijo a usted para remitirle la orden de pago ${datos}.\n\nAdjunto la orden de pago y el comprobante.\n\nSaludos cordiales,\n` },
+  };
+}
+function actualizarCorreos(forzar = null) {
+  const c = armarCorreos(datosFormulario());
+  for (const n of [1, 2]) {
+    if (forzar === n) correoEditado[n] = false;
+    if (correoEditado[n]) continue;
+    $(`c${n}-asunto`).value = c[n].asunto; $(`c${n}-texto`).value = c[n].texto;
+  }
+}
+for (const n of [1, 2]) [`c${n}-asunto`, `c${n}-texto`].forEach((id) => $(id).addEventListener('input', () => { correoEditado[n] = true; }));
+$('caja-correos').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-copiar],[data-abrir],[data-rearmar]'); if (!b) return;
+  const n = Number(b.dataset.copiar ?? b.dataset.abrir ?? b.dataset.rearmar);
+  const aviso = document.querySelector(`[data-aviso="${n}"]`);
+  if (b.dataset.rearmar) { actualizarCorreos(n); aviso.textContent = 'Armado de nuevo con los datos de la orden.'; return; }
+  const asunto = $(`c${n}-asunto`).value; const texto = $(`c${n}-texto`).value;
+  if (b.dataset.copiar) {
+    try { await navigator.clipboard.writeText(`Asunto: ${asunto}\n\n${texto}`); aviso.textContent = 'Copiado. Pegalo en tu correo.'; }
+    catch { aviso.textContent = 'No se pudo copiar: seleccioná el texto y copialo a mano.'; }
+    return;
+  }
+  location.href = `mailto:?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(texto)}`;
+  aviso.textContent = 'Se abrió tu programa de correo. Adjuntá la orden de pago en PDF.';
+});
 window.addEventListener('beforeunload', (ev) => { if (cambiosSinGuardar) { ev.preventDefault(); ev.returnValue = ''; } });
 
 function validar() {
@@ -334,9 +380,10 @@ let posgradosConocidos = [];
 const normal = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 async function cargarPosgrados() {
   const [{ data: progs }, { data: previos }] = await Promise.all([
-    sb.from('programas').select('codigo, nombre'),
+    sb.from('programas').select('codigo, nombre, coordinador, coordinador_cargo'),
     sb.from('ordenes_pago').select('posgrado').not('posgrado', 'is', null),
   ]);
+  programas = progs ?? [];
   const lista = [];
   for (const p of progs ?? []) {
     lista.push({ buscar: p.codigo, valor: p.codigo, origen: `programa ${p.codigo}` });
@@ -362,3 +409,4 @@ await cargarPosgrados();
 $('f-fecha').value = hoyISO();
 if (ordenId) await abrirOrden(ordenId);
 mostrarEstado();
+actualizarCorreos();

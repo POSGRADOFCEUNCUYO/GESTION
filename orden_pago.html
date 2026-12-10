@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612100128">
+  <link rel="stylesheet" href="css/estilos.css?v=202612101247">
 </head>
 <body>
   <header class="encabezado">
@@ -78,6 +78,33 @@
             <button type="submit" class="btn btn-primario" id="btn-generar">Generar orden de pago (PDF)</button>
           </div>
         </section>
+
+        <section class="op-paso" id="caja-correos">
+          <h2>4. Correos</h2>
+          <div class="ayuda">Se arman solos con los datos de la orden. Podés modificarlos antes de copiarlos. Acordate de adjuntar la orden de pago en PDF.</div>
+          <div class="correo" data-correo="1">
+            <h3 class="correo-tit">Al director/a o coordinador/a del programa (para que autorice)</h3>
+            <label for="c1-asunto">Asunto</label><input type="text" id="c1-asunto">
+            <label for="c1-texto">Texto</label><textarea id="c1-texto" rows="12"></textarea>
+            <div class="acciones" style="justify-content:flex-start">
+              <button type="button" class="btn btn-secundario" data-copiar="1">Copiar</button>
+              <button type="button" class="btn btn-secundario" data-abrir="1">Abrir en el correo</button>
+              <button type="button" class="btn-link" data-rearmar="1">Volver a armar</button>
+              <span class="ayuda" data-aviso="1"></span>
+            </div>
+          </div>
+          <div class="correo" data-correo="2">
+            <h3 class="correo-tit">Al Secretario de Posgrado, Investigación e Internacionalización</h3>
+            <label for="c2-asunto">Asunto</label><input type="text" id="c2-asunto">
+            <label for="c2-texto">Texto</label><textarea id="c2-texto" rows="12"></textarea>
+            <div class="acciones" style="justify-content:flex-start">
+              <button type="button" class="btn btn-secundario" data-copiar="2">Copiar</button>
+              <button type="button" class="btn btn-secundario" data-abrir="2">Abrir en el correo</button>
+              <button type="button" class="btn-link" data-rearmar="2">Volver a armar</button>
+              <span class="ayuda" data-aviso="2"></span>
+            </div>
+          </div>
+        </section>
       </form>
 
       <section aria-label="Vista previa">
@@ -87,6 +114,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/orden_pago.js?v=202612100128"></script>
+  <script type="module" src="js/orden_pago.js?v=202612101247"></script>
 </body>
 </html>
