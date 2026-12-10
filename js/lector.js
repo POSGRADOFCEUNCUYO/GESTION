@@ -287,7 +287,9 @@ export function aNumero(s) {
   let v = String(s ?? '').trim();
   if (!v) return null;
   // "425.000,50" o "425000,00" -> 425000.5 ; "425,000.50" -> 425000.5
+  v = v.replace(/^\$\s*/, '');
   if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ''); // "2.550.075" (puntos de miles, sin decimales)
   else v = v.replace(/,/g, '');
   const n = Number(v);
   return Number.isFinite(n) ? n : null;

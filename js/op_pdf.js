@@ -2,15 +2,16 @@
 // Armado del PDF de la orden de pago: nota de pago (formato del modelo)
 // + páginas de la factura. Se usa desde la orden y desde el listado.
 // =====================================================================
-import { cargarScript, formatoCuit, soloDigitos } from './lector.js?v=202612100124';
-import { agregarArchivo } from './pdf_union.js?v=202612100124';
+import { cargarScript, formatoCuit, soloDigitos } from './lector.js?v=202612100128';
+import { agregarArchivo } from './pdf_union.js?v=202612100128';
 
 const URL_PDFLIB = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 export function formatoImporte(n) {
-  // Igual que la nota modelo: "$425000" (sin separador de miles); con centavos: "425000,50"
-  return Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ',');
+  // Punto para los miles y coma para los decimales: 2550075 → "2.550.075,00"
+  const [ent, dec] = Math.abs(n).toFixed(2).split('.');
+  return `${n < 0 ? '-' : ''}${ent.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${dec}`;
 }
 export function fechaLarga(iso) {
   const [a, m, d] = iso.split('-').map(Number);
