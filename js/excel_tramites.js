@@ -2,7 +2,7 @@
 // Descarga en Excel del detalle de los trámites (lo que se ve en el listado).
 // columnas: [[título, (fila) => valor, ancho?], …]
 // =====================================================================
-import { xlsx } from './importar.js?v=202612101247';
+import { xlsx } from './importar.js?v=202612101443';
 
 // aaaa-mm-dd o fecha/hora → dd/mm/aaaa
 export function fechaExcel(v) {

@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612101247';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612101247';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612101443';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612101443';
 
 await exigirSesion();
 prepararEncabezado();
@@ -265,7 +265,7 @@ function dibujar() {
       <td class="col-fija col-estado">
         ${chipEstado(i.estado)}
         ${i.cumple_requisitos ? '<div class="cumple">✓ Cumple requisitos para egresar</div>' : ''}
-        ${i.es_vigente && i.estado !== 'egresado' && i.alcance === 'carrera' ? `<div class="vence ${i.dias_para_vencer < 90 ? 'urgente' : ''}">Vence ${fecha(i.fecha_vencimiento)}</div>` : ''}
+        ${i.es_vigente && i.estado !== 'egresado' && i.alcance === 'carrera' ? `<div class="vence">Inscripción ${fecha(i.fecha_inscripcion)}</div><div class="vence ${i.dias_para_vencer < 90 ? 'urgente' : ''}">Vence ${fecha(i.fecha_vencimiento)}</div>` : ''}
         ${i.alcance === 'micromaestrias' ? '<div class="vence">Solo micromaestrías</div>' : ''}
         ${i.estado === 'egresado' && i.fecha_egreso ? `<div class="vence">Egresó ${fecha(i.fecha_egreso)}</div>` : ''}
         <div class="botonera">${botones.join('')}</div>
