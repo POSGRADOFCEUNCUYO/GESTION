@@ -223,6 +223,42 @@ export function datosFactura(texto) {
     }
     if (items.length) r.detalleFactura = items.join('; ');
   }
+  return Object.assign(datosFacturaOtroFormato(t), r);
+}
+
+// Facturas que no siguen el modelo de AFIP (por ejemplo, las que emiten sistemas como SAP):
+// "C.U.I.T.: 30-…", "NRO: B-0071-00006384", "FECHA: dd/mm/aaaa", "TOTAL A PAGAR … $ 2.550.075,00",
+// detalle debajo de "Cant. Descripción". Solo completa lo que el modelo de AFIP no encontró.
+function datosFacturaOtroFormato(t) {
+  const r = {};
+  const lineas = t.split('\n');
+  // El emisor está arriba; el cliente empieza en el renglón que dice "Cliente", "Señor/es" o "Sr./es"
+  const iCli = lineas.findIndex((l) => /\bCliente\b|Se[ñn]or(?:es)?\s*:|\bSr(?:es)?\.?\s*\(?es\)?\s*:/i.test(l));
+  const arriba = (iCli > 0 ? lineas.slice(0, iCli) : lineas).join('\n');
+  const etiquetaCuit = /C\.?\s?U\.?\s?I\.?\s?T\.?\s*(?:N[°º]\s*)?:?\s*(\d{2}[\s.-]?\d{8}[\s.-]?\d)(?!\d)/gi;
+  const cuit = [...arriba.matchAll(etiquetaCuit)].map((m) => soloDigitos(m[1])).find(cuitValido);
+  if (cuit) r.cuit = formatoCuit(cuit);
+  const orden = t.match(/a (?:la )?orden de\s+([^\n]+)/i)?.[1]?.split(/,|\s+C\.?\s?U\.?\s?I\.?\s?[TL]\b/i)[0];
+  const antesDomicilio = lineas[lineas.findIndex((l) => /^\s*Domicilio Comercial/i.test(l)) - 1];
+  const nombre = orden ?? antesDomicilio;
+  if (nombre && /\p{L}{3}/u.test(nombre) && !/:/.test(nombre)) r.nombre = limpiar(nombre).replace(/[\s,;]+$/, '');
+  const nro = t.match(/\bN(?:RO|ro|[°º])\.?\s*:?\s*(?:[ABCEM]\s*-?\s*)?(\d{4,5})\s*-\s*(\d{8})\b/);
+  if (nro) { r.puntoVenta = nro[1]; r.numero = nro[2]; }
+  const fecha = t.match(/\bFECHA(?: DE EMISI[OÓ]N)?\s*:?\s*(\d{2}\/\d{2}\/\d{4})/i);
+  if (fecha) r.fechaEmision = fecha[1];
+  const total = t.match(/TOTAL A PAGAR[\s\S]{0,400}?\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/i) ?? t.match(/\bTOTAL\s*:?\s*\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/i);
+  if (total) r.importe = aNumero(total[1]);
+  const iEnc = lineas.findIndex((l) => /\bCant(?:idad|\.)?\s+Descripci[oó]n/i.test(l) || /\bDescripci[oó]n\b.*\bCant/i.test(l));
+  if (iEnc >= 0) {
+    const items = [];
+    for (const l of lineas.slice(iEnc + 1)) {
+      if (/Total (Exento|Gravado|Neto)|TOTAL A PAGAR|Sub\s*total|CAE/i.test(l)) break;
+      // "30 DESAYUNO CHANDON 17.355,37 …": cantidad + descripción hasta el primer importe
+      const m = l.match(/^\s*(\d+(?:[.,]\d+)?)\s+(.*?)\s+\d{1,3}(?:\.\d{3})*,\d{2}\b/);
+      if (m && /\p{L}{2}/u.test(m[2])) items.push(limpiar(`${m[1]} ${m[2]}`));
+    }
+    if (items.length) r.detalleFactura = items.join('; ');
+  }
   return r;
 }
 
@@ -259,5 +295,7 @@ export function aNumero(s) {
 
 /** "PEREZ JUAN CARLOS" -> "Perez Juan Carlos" */
 export function tipoTitulo(s) {
-  return limpiar(s).toLowerCase().replace(/(^|[\s\-'])([a-záéíóúñü])/g, (m, a, b) => a + b.toUpperCase());
+  return limpiar(s).toLowerCase().replace(/(^|[\s\-'])([a-záéíóúñü])/g, (m, a, b) => a + b.toUpperCase())
+    // siglas societarias: "S.a." → "S.A.", "S.r.l." → "S.R.L."
+    .replace(/(^|\s)((?:[a-zA-Z]\.){2,})(?=\s|$)/g, (m, a, b) => a + b.toUpperCase());
 }
