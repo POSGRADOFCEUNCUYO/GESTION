@@ -1,16 +1,20 @@
 // =====================================================================
 // Preinscripción pública (sin usuario ni clave).
-//   ?e=CÓDIGO  → enlace de la carrera: se crea la postulación al guardar.
-//   ?p=CÓDIGO  → enlace personal: se vuelve a la propia postulación.
+//   ?e=CÓDIGO  → enlace único (el de la web): "Empezar" crea la postulación;
+//                "Continuar" vuelve a ella con documento + código de acceso.
+//   ?p=CÓDIGO  → enlace personal (lo puede mandar la Secretaría): vuelve directo.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612111904';
-import { CORREO_PREINSC_URL } from './config.js?v=202612111904';
+import { sb, esc } from './comun.js?v=202612112124';
+import { CORREO_PREINSC_URL } from './config.js?v=202612112124';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const codigoEnlace = params.get('e');
-let token = params.get('p');
+const CLAVE_SESION = 'preinsc_token';
+let token = params.get('p') || leerSesion();
+function leerSesion() { try { return sessionStorage.getItem(CLAVE_SESION); } catch { return null; } }
+function guardarSesion(t) { try { if (t) sessionStorage.setItem(CLAVE_SESION, t); else sessionStorage.removeItem(CLAVE_SESION); } catch { /* sin almacenamiento */ } }
 let datos = null;            // lo que devuelve la base
 let cambios = false;
 
@@ -26,11 +30,10 @@ const TIPOS = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const MAX = 10 * 1024 * 1024;
 
 const mensajeError = (e) => (e?.message ?? String(e)).replace(/^.*?ERROR:\s*/, '');
-const enlacePersonal = () => `${location.origin}${location.pathname}?p=${token}`;
 const tamano = (b) => (b == null ? '' : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`);
 
 function fallar(texto) {
-  $('cargando').hidden = true; $('contenido').hidden = true;
+  $('cargando').hidden = true; $('contenido').hidden = true; $('inicio').hidden = true;
   $('error').hidden = false;
   $('error').innerHTML = `<div class="aviso aviso-error">${esc(texto)}</div>`;
 }
@@ -112,13 +115,13 @@ $('form-datos').addEventListener('submit', async (ev) => {
       if (!d.apellido || !d.nro_documento || !d.email) throw new Error('Para empezar, completá al menos apellido, número de documento y correo electrónico.');
       const { data, error } = await sb.rpc('preinsc_crear', { p_enlace: codigoEnlace, p_datos: d });
       if (error) throw error;
-      token = data.token;
-      history.replaceState(null, '', `?p=${token}`);
+      token = data.token; guardarSesion(token);
       cambios = false;
       await recargar();
-      mostrarEnlace();
+      mostrarCodigo();
       enviarCorreo(true);
       $('aviso-guardar').textContent = 'Guardado. Ya podés subir la documentación.';
+      $('caja-codigo').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else {
       const { data, error } = await sb.rpc('preinsc_guardar', { p_token: token, p_datos: d });
       if (error) throw error;
@@ -131,30 +134,35 @@ $('form-datos').addEventListener('submit', async (ev) => {
   } finally { b.disabled = Boolean(datos && !datos.abierta); }
 });
 
-// ---------- Enlace personal ----------
-function mostrarEnlace() {
-  $('caja-enlace').hidden = !token;
-  if (token) $('mi-enlace').value = enlacePersonal();
+// ---------- Código de acceso ----------
+function mostrarCodigo() {
+  $('caja-codigo').hidden = !token || !datos?.codigo_acceso;
+  $('mi-codigo').textContent = datos?.codigo_acceso ?? '';
 }
 $('btn-copiar').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(enlacePersonal()); $('aviso-enlace').textContent = 'Enlace copiado.'; }
-  catch { $('mi-enlace').select(); $('aviso-enlace').textContent = 'Copialo con Ctrl + C.'; }
+  try { await navigator.clipboard.writeText(datos.codigo_acceso); $('aviso-enlace').textContent = 'Código copiado.'; }
+  catch { $('aviso-enlace').textContent = 'Anotalo: ' + datos.codigo_acceso; }
 });
 $('btn-correo').addEventListener('click', () => enviarCorreo(false));
+$('btn-salir-post').addEventListener('click', () => {
+  if (cambios && !confirm('Hay cambios sin guardar. ¿Salir igual?')) return;
+  cambios = false; guardarSesion(null);
+  location.href = codigoEnlace ? `${location.pathname}?e=${codigoEnlace}` : location.pathname;
+});
 
 // El correo lo envía un Google Apps Script con la cuenta de la Secretaría de Posgrado.
 // Solo se manda al correo ya guardado en la postulación (lo controla la base).
 async function enviarCorreo(automatico) {
   if (!CORREO_PREINSC_URL) {
-    if (!automatico) $('aviso-enlace').textContent = 'El envío por correo todavía no está activado: copiá el enlace y guardalo.';
+    if (!automatico) $('aviso-enlace').textContent = 'El envío por correo todavía no está activado: anotá tu código y guardalo.';
     return;
   }
-  if (!datos?.email) { if (!automatico) $('aviso-enlace').textContent = 'Cargá tu correo y guardá para poder enviarte el enlace.'; return; }
+  if (!datos?.email) { if (!automatico) $('aviso-enlace').textContent = 'Cargá tu correo y guardá para poder enviarte el código.'; return; }
   try {
-    await fetch(CORREO_PREINSC_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ token }) });
-    $('aviso-enlace').textContent = `Te enviamos el enlace a ${datos.email}. Si no llega en unos minutos, revisá la carpeta de correo no deseado.`;
+    await fetch(CORREO_PREINSC_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion: 'codigo', token }) });
+    $('aviso-enlace').textContent = `Te enviamos el código a ${datos.email}. Si no llega en unos minutos, revisá la carpeta de correo no deseado.`;
   } catch {
-    if (!automatico) $('aviso-enlace').textContent = 'No se pudo enviar el correo. Copiá el enlace y guardalo.';
+    if (!automatico) $('aviso-enlace').textContent = 'No se pudo enviar el correo. Anotá tu código y guardalo.';
   }
 }
 
@@ -217,11 +225,45 @@ $('docs').addEventListener('click', async (ev) => {
   datos = data; dibujarDocs(); mostrarEstado();
 });
 
+// ---------- Empezar / Continuar (enlace único) ----------
+$('op-empezar').addEventListener('click', () => {
+  $('inicio').hidden = true; $('contenido').hidden = false;
+  window.scrollTo({ top: 0 });
+});
+$('op-continuar').addEventListener('click', () => {
+  $('op-continuar').classList.add('activa'); $('form-continuar').hidden = false; $('c-doc').focus();
+});
+$('form-continuar').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const b = $('btn-entrar'); b.disabled = true; $('aviso-continuar').innerHTML = '';
+  try {
+    const { data, error } = await sb.rpc('preinsc_entrar', { p_documento: $('c-doc').value, p_codigo: $('c-codigo').value.trim() });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    token = data.token; guardarSesion(token);
+    await recargar(); mostrarCodigo();
+    $('inicio').hidden = true; $('contenido').hidden = false; window.scrollTo({ top: 0 });
+  } catch (e) {
+    $('aviso-continuar').innerHTML = `<div class="aviso aviso-error" style="margin-top:var(--space-2)">${esc(mensajeError(e))}</div>`;
+  } finally { b.disabled = false; }
+});
+$('btn-olvide').addEventListener('click', async () => {
+  const doc = $('c-doc').value.trim();
+  const aviso = $('aviso-continuar');
+  if (!CORREO_PREINSC_URL) {
+    aviso.innerHTML = '<div class="aviso aviso-alerta" style="margin-top:var(--space-2)">Pedí tu código a la Secretaría de Posgrado, indicando tu nombre y número de documento.</div>';
+    return;
+  }
+  if (!doc) { aviso.innerHTML = '<div class="aviso aviso-alerta" style="margin-top:var(--space-2)">Escribí tu número de documento y volvé a tocar “Olvidé mi código”.</div>'; return; }
+  try { await fetch(CORREO_PREINSC_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion: 'recordar', documento: doc }) }); } catch { /* el aviso es el mismo */ }
+  aviso.innerHTML = '<div class="aviso aviso-ok" style="margin-top:var(--space-2)">Si ese documento tiene una postulación, te enviamos el código al correo que registraste. Revisá también la carpeta de correo no deseado.</div>';
+});
+
 // ---------- Inicio ----------
 async function recargar() {
   const { data, error } = await sb.rpc('preinsc_ver', { p_token: token });
   if (error) throw error;
-  if (!data) throw new Error('El enlace personal no es válido. Revisá que esté completo o pedilo a la Secretaría de Posgrado.');
+  if (!data) { guardarSesion(null); throw new Error('No se encontró la postulación. Entrá de nuevo con tu documento y tu código de acceso.'); }
   datos = data;
   mostrarCabecera(data); cargarFormulario(); mostrarEstado(); dibujarDocs();
 }
@@ -229,18 +271,19 @@ async function recargar() {
 try {
   if (token) {
     await recargar();
-    mostrarEnlace();
+    mostrarCodigo();
+    $('cargando').hidden = true; $('contenido').hidden = false;
   } else if (codigoEnlace) {
     const { data, error } = await sb.rpc('preinsc_enlace', { p_token: codigoEnlace });
     if (error) throw error;
     if (!data) throw new Error('El enlace de inscripción no es válido. Revisá que esté completo.');
     mostrarCabecera(data);
-    if (!data.abierta) throw new Error(`La preinscripción a ${data.carrera} está cerrada.`);
+    if (!data.abierta) throw new Error(data.carrera ? `La preinscripción a ${data.carrera} está cerrada.` : 'La preinscripción está cerrada.');
     cargarFormulario(); mostrarEstado(); dibujarDocs();
+    $('cargando').hidden = true; $('inicio').hidden = false;
   } else {
-    throw new Error('Para preinscribirte necesitás el enlace que te envió la Secretaría de Posgrado.');
+    throw new Error('Para preinscribirte entrá por el enlace publicado en la web de la Facultad.');
   }
-  $('cargando').hidden = true; $('contenido').hidden = false;
 } catch (e) {
   fallar(mensajeError(e));
 }

@@ -528,3 +528,11 @@ a.contador:hover .etq { color: var(--accent); text-decoration: underline; }
 .grilla-det { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-2) var(--space-3); margin-top: var(--space-2); font-size: var(--fs-sm); }
 .etq-det { font-size: var(--fs-xs); color: var(--text-muted); }
 .doc-det { border-top: 1px solid var(--border); padding: 8px 0; font-size: var(--fs-sm); }
+.pub-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-bottom: var(--space-3); }
+.pub-opcion { text-align: left; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: var(--space-3); cursor: pointer; font: inherit; color: inherit; display: flex; flex-direction: column; gap: 4px; transition: border-color .15s ease-out; }
+.pub-opcion:hover, .pub-opcion.activa { border-color: var(--accent); }
+.pub-opcion strong { font-size: var(--fs-base); }
+.pub-opcion span { font-size: var(--fs-sm); color: var(--text-muted); }
+.pub-codigo { border-color: var(--accent); }
+.pub-codigo-num { font-size: 2rem; font-weight: 700; letter-spacing: .25em; font-variant-numeric: tabular-nums; color: var(--accent); margin: 4px 0; }
+@media (max-width: 600px) { .pub-opciones { grid-template-columns: 1fr; } }

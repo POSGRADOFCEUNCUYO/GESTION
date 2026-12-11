@@ -1,8 +1,8 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612111904';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612111904';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612112124';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612112124';
 
 await exigirSesion();
 prepararEncabezado();
@@ -114,10 +114,11 @@ function verDetalle(p) {
         ${l.length ? l.map((a) => `<div><button type="button" class="btn-link" data-abrir="${esc(a.ruta)}" data-nombre="${esc(a.nombre)}">${esc(a.nombre)}</button>
           <span class="ayuda">${a.tam ? `${Math.max(1, Math.round(a.tam / 1024))} KB · ` : ''}${fechaHora(a.subido_en)}</span></div>`).join('') : '<div class="tenue">No subió este documento.</div>'}</div>`;
     }).join('')}
-    <h3 style="margin-top:var(--space-3);font-size:var(--fs-base)">Enlace personal del postulante</h3>
-    <div class="ayuda">Si lo perdió, copiáselo y mandáselo vos.</div>
-    <div class="fila-btn" style="margin-top:6px"><input type="text" readonly value="${esc(urlPublica(`p=${p.token}`))}" id="det-enlace" style="font-family:ui-monospace,Consolas,monospace;font-size:13px">
-      <button type="button" class="btn btn-secundario" data-copiar="det-enlace">Copiar</button></div>
+    <h3 style="margin-top:var(--space-3);font-size:var(--fs-base)">Código de acceso del postulante</h3>
+    <div class="ayuda">Con su número de documento y este código vuelve a su postulación (“Continuar mi postulación”). Si lo perdió, dáselo vos.</div>
+    <div class="fila-btn" style="margin-top:6px;align-items:center"><span class="pub-codigo-num" style="font-size:1.4rem" id="det-codigo">${esc(p.codigo_acceso ?? '')}</span>
+      <input type="hidden" id="det-codigo-txt" value="${esc(p.codigo_acceso ?? '')}">
+      <button type="button" class="btn btn-secundario" data-copiar="det-codigo-txt">Copiar</button></div>
     <div class="acciones" style="flex-wrap:wrap">
       <button type="button" class="btn-link peligro" data-eliminar="${p.id}" style="margin-right:auto">Eliminar postulación y archivos</button>
       ${p.revision === 'rechazada' ? `<button type="button" class="btn btn-secundario" data-reabrir="${p.id}">Volver a pendiente</button>` : ''}

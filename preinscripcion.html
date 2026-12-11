@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612111904">
+  <link rel="stylesheet" href="css/estilos.css?v=202612112124">
 </head>
 <body class="pagina-publica">
   <header class="pub-encabezado">
@@ -25,16 +25,36 @@
     <div id="cargando" class="cargando">Cargando…</div>
     <div id="error" hidden></div>
 
+    <div id="inicio" hidden>
+      <div class="pub-opciones">
+        <button type="button" class="pub-opcion" id="op-empezar"><strong>Empezar mi postulación</strong><span>Es la primera vez que entro.</span></button>
+        <button type="button" class="pub-opcion" id="op-continuar"><strong>Continuar mi postulación</strong><span>Ya empecé y tengo mi código de acceso.</span></button>
+      </div>
+      <form class="pub-caja" id="form-continuar" hidden novalidate>
+        <h2>Continuar mi postulación</h2>
+        <div class="fila-2">
+          <div><label for="c-doc">Número de documento</label><input type="text" id="c-doc" maxlength="20" autocomplete="off"></div>
+          <div><label for="c-codigo">Código de acceso</label><input type="text" id="c-codigo" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="6 números"></div>
+        </div>
+        <div class="acciones" style="justify-content:flex-start">
+          <button type="submit" class="btn btn-primario" id="btn-entrar">Entrar</button>
+          <button type="button" class="btn-link" id="btn-olvide">Olvidé mi código</button>
+        </div>
+        <div id="aviso-continuar"></div>
+      </form>
+    </div>
+
     <div id="contenido" hidden>
       <div id="estado-postulacion"></div>
 
-      <section class="pub-caja" id="caja-enlace" hidden>
-        <h2>Tu enlace personal</h2>
-        <p class="ayuda">Guardalo: con este enlace volvés a tu postulación para completarla cuando quieras. No lo compartas.</p>
-        <div class="pub-enlace"><input type="text" id="mi-enlace" readonly></div>
+      <section class="pub-caja pub-codigo" id="caja-codigo" hidden>
+        <h2>Tu código de acceso</h2>
+        <div class="pub-codigo-num" id="mi-codigo"></div>
+        <p class="ayuda">Anotalo y guardalo. Para volver a tu postulación, entrá por el mismo enlace, tocá <strong>“Continuar mi postulación”</strong> y escribí tu número de documento y este código.</p>
         <div class="acciones" style="justify-content:flex-start">
-          <button type="button" class="btn btn-secundario" id="btn-copiar">Copiar mi enlace</button>
-          <button type="button" class="btn btn-secundario" id="btn-correo">Enviarme el enlace por correo</button>
+          <button type="button" class="btn btn-secundario" id="btn-copiar">Copiar código</button>
+          <button type="button" class="btn btn-secundario" id="btn-correo">Enviarme el código por correo</button>
+          <button type="button" class="btn-link" id="btn-salir-post">Salir</button>
           <span class="ayuda" id="aviso-enlace"></span>
         </div>
       </section>
@@ -46,7 +66,7 @@
           <select id="d-programa_id"><option value="">Elegí la carrera…</option></select>
         </div>
         <h2 id="tit-datos">1. Datos personales</h2>
-        <p class="ayuda">Podés completar de a poco: tocá “Guardar” y seguí otro día con tu enlace personal.</p>
+        <p class="ayuda">Podés completar de a poco: tocá “Guardar” y seguí otro día con tu código de acceso.</p>
         <div class="fila-2">
           <div><label for="d-apellido">Apellido</label><input type="text" id="d-apellido" maxlength="100" autocomplete="family-name"></div>
           <div><label for="d-nombre">Nombre</label><input type="text" id="d-nombre" maxlength="100" autocomplete="given-name"></div>
@@ -96,6 +116,6 @@
     <p class="pub-pie">Consultas: Secretaría de Posgrado, Investigación e Internacionalización · Facultad de Ciencias Económicas · Universidad Nacional de Cuyo.</p>
   </main>
 
-  <script type="module" src="js/preinscripcion.js?v=202612111904"></script>
+  <script type="module" src="js/preinscripcion.js?v=202612112124"></script>
 </body>
 </html>
