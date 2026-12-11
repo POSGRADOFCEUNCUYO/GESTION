@@ -323,3 +323,8 @@ create policy "preinsc_admin_lee" on storage.objects
   for select to authenticated using (bucket_id = 'preinscripciones' and public.es_admin());
 create policy "preinsc_admin_borra" on storage.objects
   for delete to authenticated using (bucket_id = 'preinscripciones' and public.es_admin());
+
+-- Revisión del asesor de seguridad: ruta de búsqueda fija y sin ejecución directa del disparador
+alter function public.preinsc_txt(jsonb, text, int) set search_path = public;
+alter function public.preinsc_calcular_faltantes(public.preinscripciones) set search_path = public;
+revoke all on function public.tg_preinsc_completada() from public, anon, authenticated;
