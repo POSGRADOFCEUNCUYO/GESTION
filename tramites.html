@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612111854">
+  <link rel="stylesheet" href="css/estilos.css?v=202612111904">
 </head>
 <body>
   <header class="encabezado">
@@ -17,6 +17,7 @@
         <nav class="secciones" aria-label="Secciones del sistema">
           <a href="dashboard.html">Gestión de Posgrado</a>
           <h1><a href="tramites.html" aria-current="page">Trámites</a></h1>
+          <a class="seccion-tab" href="preinscripciones.html">Preinscripciones</a>
         </nav>
         <div class="sub">Facultad de Ciencias Económicas · UNCUYO</div>
       </div>
@@ -68,7 +69,7 @@
   </main>
 
   <script type="module">
-    import { sb, exigirSesion, prepararEncabezado, numero, esc } from './js/comun.js?v=202612111854';
+    import { sb, exigirSesion, prepararEncabezado, numero, esc } from './js/comun.js?v=202612111904';
     await exigirSesion();
     prepararEncabezado();
 

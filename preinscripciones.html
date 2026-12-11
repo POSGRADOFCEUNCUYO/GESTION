@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Preinscripciones · Gestión de Posgrado FCE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202612111904">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div>
+        <nav class="secciones" aria-label="Secciones del sistema">
+          <a href="dashboard.html">Gestión de Posgrado</a>
+          <a class="seccion-tab" href="tramites.html">Trámites</a>
+          <h1><a href="preinscripciones.html" aria-current="page">Preinscripciones</a></h1>
+        </nav>
+        <div class="sub">Postulaciones en línea a las carreras: documentación, estado y aceptación.</div>
+      </div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+    <div class="contadores" id="contadores" aria-label="Resumen de postulaciones"></div>
+  </header>
+
+  <main>
+    <div id="mensajes"></div>
+
+    <section class="seccion" style="margin-top:0">
+      <div class="barra">
+        <div class="fila-btn" style="flex-wrap:wrap">
+          <input type="search" id="buscar" placeholder="Buscar por apellido, nombre, documento o correo…" aria-label="Buscar" style="width:300px;max-width:100%">
+          <select id="f-carrera" aria-label="Filtrar por carrera" style="width:auto"><option value="">Todas las carreras</option></select>
+          <select id="f-estado" aria-label="Filtrar por estado" style="width:auto">
+            <option value="">Todos los estados</option>
+            <option value="completa">Completas (pendientes de revisión)</option>
+            <option value="incompleta">Incompletas</option>
+            <option value="aceptada">Aceptadas</option>
+            <option value="rechazada">Rechazadas</option>
+          </select>
+        </div>
+        <div class="fila-btn"><button type="button" class="btn btn-secundario" id="btn-excel">Descargar Excel</button></div>
+      </div>
+      <div class="tabla-contenedor" id="lista"><div class="cargando">Cargando…</div></div>
+    </section>
+
+    <section class="seccion">
+      <div class="barra">
+        <div>
+          <h2 style="font-size:var(--fs-base)">Enlaces de preinscripción</h2>
+          <div class="ayuda">Cada enlace tiene un código imposible de adivinar: solo entra quien lo recibe. Desactivalo cuando cierre la inscripción.</div>
+        </div>
+        <div class="fila-btn"><button type="button" class="btn btn-primario" id="btn-nuevo-enlace">Nuevo enlace</button></div>
+      </div>
+      <div class="tabla-contenedor" id="enlaces"><div class="cargando">Cargando…</div></div>
+    </section>
+  </main>
+
+  <!-- Nuevo / editar enlace -->
+  <dialog id="dlg-enlace">
+    <form id="form-enlace" method="dialog" novalidate>
+      <h2 id="enl-titulo-dlg">Nuevo enlace de preinscripción</h2>
+      <div id="enl-error"></div>
+      <label for="enl-titulo">Nombre de la convocatoria <span class="ayuda">(lo ve el interesado)</span></label>
+      <input type="text" id="enl-titulo" maxlength="120" placeholder="Ej.: Convocatoria 2027">
+      <label for="enl-carrera">Carrera</label>
+      <select id="enl-carrera"><option value="">El interesado elige la carrera (lista desplegable)</option></select>
+      <label for="enl-vence">Último día para postularse <span class="ayuda">(vacío = sin fecha límite)</span></label>
+      <input type="date" id="enl-vence">
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn btn-primario" id="enl-guardar">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Detalle de una postulación -->
+  <dialog id="dlg-detalle" class="dlg-ancho">
+    <div class="dlg-cuerpo" id="detalle"></div>
+  </dialog>
+
+  <!-- Aceptar: inscribir en una cohorte -->
+  <dialog id="dlg-aceptar">
+    <form id="form-aceptar" method="dialog" novalidate>
+      <h2>Aceptar postulación e inscribir</h2>
+      <div class="sub-dlg" id="ac-quien"></div>
+      <div id="ac-error"></div>
+      <label for="ac-cohorte">Cohorte *</label>
+      <select id="ac-cohorte"></select>
+      <div class="fila-2">
+        <div><label for="ac-fecha">Fecha de inscripción *</label><input type="date" id="ac-fecha">
+          <div class="ayuda">Desde esta fecha se cuenta el plazo de la carrera.</div></div>
+        <div><label for="ac-alcance">Se inscribe a</label>
+          <select id="ac-alcance"><option value="carrera">La carrera completa</option><option value="micromaestrias">Solo micromaestrías</option></select></div>
+      </div>
+      <div class="ayuda" style="margin-top:var(--space-2)">Se crea (o se usa, si ya existe con ese documento) la ficha del estudiante con los datos de la postulación, se lo inscribe en la cohorte y se marca su documentación como entregada.</div>
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn btn-primario" id="ac-guardar">Aceptar e inscribir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/preinscripciones.js?v=202612111904"></script>
+</body>
+</html>

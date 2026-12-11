@@ -1,9 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612111854';
-import { leerTexto, soloDigitos } from './lector.js?v=202612111854';
-import { fechaCorta } from './tf_docs.js?v=202612111854';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612111904';
+import { leerTexto, soloDigitos } from './lector.js?v=202612111904';
+import { fechaCorta } from './tf_docs.js?v=202612111904';
 import {
   DOCUMENTOS_PROYECTO, armarNotaProyectoDocx, armarActaProyectoPdf, armarExpedienteProyecto, faltantesProyecto, nombreArchivoProyecto, textoEditableActaProyecto,
-} from './tf_proyecto_docs.js?v=202612111854';
+} from './tf_proyecto_docs.js?v=202612111904';
 
 await exigirSesion();
 prepararEncabezado();

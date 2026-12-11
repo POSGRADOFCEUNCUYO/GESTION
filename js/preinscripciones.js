@@ -1,0 +1,344 @@
+// =====================================================================
+// Preinscripciones: postulaciones en línea (revisión) y enlaces.
+// =====================================================================
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612111904';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612111904';
+
+await exigirSesion();
+prepararEncabezado();
+
+const $ = (id) => document.getElementById(id);
+const CARPETA = 'preinscripciones';
+const DOCS = [['dni', 'DNI o pasaporte'], ['partida', 'Partida de nacimiento'], ['titulo', 'Diploma del título de grado'], ['analitico', 'Analítico de egreso de grado']];
+let postulaciones = [];
+let enlaces = [];
+let programas = new Map();
+let ultimasFilas = [];
+
+const sinTildes = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const soloAlfanum = (s) => String(s ?? '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+function avisar(texto, tipo = 'error') { $('mensajes').innerHTML = `<div class="aviso aviso-${tipo}">${esc(texto)}</div>`; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+const fechaHora = (ts) => ts ? new Date(ts).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+const urlPublica = (q) => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}preinscripcion.html?${q}`;
+const nombreDe = (p) => [p.apellido, p.nombre].filter(Boolean).join(', ') || '(sin nombre todavía)';
+const carreraDe = (p) => programas.get(p.programa_id);
+const completa = (p) => (p.faltantes ?? []).length === 0;
+const estadoDe = (p) => (p.revision !== 'pendiente' ? p.revision : completa(p) ? 'completa' : 'incompleta');
+const ESTADO = {
+  completa: ['Completa', 'chip-ok'], incompleta: ['Incompleta', 'chip-falta'],
+  aceptada: ['Aceptada', 'est-activo'], rechazada: ['Rechazada', 'est-baja'],
+};
+const chip = (p) => { const [t, c] = ESTADO[estadoDe(p)]; return `<span class="chip ${c}">${esc(t)}</span>`; };
+const archivosDe = (p) => DOCS.flatMap(([k]) => (p.archivos?.[k] ?? []).map((a) => ({ ...a, tipoDoc: k })));
+
+// ---------- Carga ----------
+async function cargar() {
+  const [{ data: progs, error: e1 }, { data: posts, error: e2 }, { data: enls, error: e3 }] = await Promise.all([
+    sb.from('programas').select('id, codigo, nombre, tipo').order('nombre'),
+    sb.from('preinscripciones').select('*').order('creado_en', { ascending: false }),
+    sb.from('preinscripcion_enlaces').select('*').order('creado_en', { ascending: false }),
+  ]);
+  if (e1 || e2 || e3) return mostrarError($('lista'), e1 || e2 || e3);
+  programas = new Map(progs.map((p) => [p.id, p]));
+  postulaciones = posts; enlaces = enls;
+  if ($('f-carrera').options.length === 1) {
+    $('f-carrera').insertAdjacentHTML('beforeend', progs.filter((p) => ['maestria', 'especializacion', 'doctorado'].includes(p.tipo))
+      .map((p) => `<option value="${p.id}">${esc(p.codigo)}</option>`).join(''));
+    $('enl-carrera').insertAdjacentHTML('beforeend', progs.filter((p) => ['maestria', 'especializacion', 'doctorado'].includes(p.tipo))
+      .map((p) => `<option value="${p.id}">Solo ${esc(p.nombre)}</option>`).join(''));
+  }
+  contadores(); dibujar(); dibujarEnlaces();
+}
+
+function contadores() {
+  const pend = postulaciones.filter((p) => p.revision === 'pendiente');
+  const c = [['Postulaciones', postulaciones.length], ['Completas', pend.filter(completa).length, 'ok'],
+    ['Incompletas', pend.filter((p) => !completa(p)).length, 'falta'],
+    ['Aceptadas', postulaciones.filter((p) => p.revision === 'aceptada').length], ['Rechazadas', postulaciones.filter((p) => p.revision === 'rechazada').length]];
+  const porCarrera = [...programas.values()].map((pr) => [pr.codigo, pend.filter((p) => p.programa_id === pr.id)])
+    .filter(([, l]) => l.length).map(([cod, l]) => [`${cod} (completas / total)`, `${l.filter(completa).length} / ${l.length}`]);
+  $('contadores').innerHTML = [...c, ...porCarrera].map(([e, v, cl]) =>
+    `<div class="contador ${cl ? `contador-${cl}` : ''}"><div class="etq">${esc(e)}</div><div class="val">${typeof v === 'number' ? numero(v) : esc(v)}</div></div>`).join('');
+}
+
+// ---------- Lista de postulaciones ----------
+function dibujar() {
+  const q = sinTildes($('buscar').value.trim());
+  const car = $('f-carrera').value; const est = $('f-estado').value;
+  const filas = postulaciones
+    .filter((p) => !car || String(p.programa_id) === car)
+    .filter((p) => !est || estadoDe(p) === est)
+    .filter((p) => !q || sinTildes(`${p.apellido} ${p.nombre} ${p.nro_documento} ${p.email}`).includes(q));
+  ultimasFilas = filas;
+  if (!postulaciones.length) { $('lista').innerHTML = '<div class="vacio">Todavía no hay postulaciones. Creá un enlace abajo y envialo a los interesados.</div>'; return; }
+  if (!filas.length) { $('lista').innerHTML = '<div class="vacio">Ninguna postulación coincide con el filtro.</div>'; return; }
+  $('lista').innerHTML = `<table>
+    <thead><tr><th>Estado</th><th>Postulante</th><th>Carrera</th><th>Contacto</th><th>Documentación</th><th>Fechas</th><th></th></tr></thead>
+    <tbody>${filas.map((p) => {
+      const falta = p.faltantes ?? [];
+      return `<tr>
+        <td>${chip(p)}${p.revision === 'pendiente' && falta.length ? `<div class="alerta-campo">Falta: ${esc(falta.join(', '))}</div>` : ''}</td>
+        <td><strong>${esc(nombreDe(p))}</strong>${p.nro_documento ? `<div class="doc">${esc(p.tipo_documento ?? 'Doc.')} ${esc(p.nro_documento)}</div>` : ''}</td>
+        <td>${esc(carreraDe(p)?.codigo ?? '—')}</td>
+        <td class="doc">${esc(p.email ?? '')}${p.telefono ? `<br>${esc(p.telefono)}` : ''}</td>
+        <td class="doc">${DOCS.map(([k, n]) => `<div class="${(p.archivos?.[k] ?? []).length ? 'n-ok' : 'tenue'}" style="font-size:var(--fs-xs)">${(p.archivos?.[k] ?? []).length ? '✓' : '○'} ${esc(n)}</div>`).join('')}</td>
+        <td class="doc" style="white-space:nowrap">Inició ${fecha(p.creado_en)}${p.completada_en ? `<br>Completa ${fecha(p.completada_en)}` : ''}${p.revisada_en ? `<br>Revisada ${fecha(p.revisada_en)}` : ''}</td>
+        <td style="white-space:nowrap">
+          <button type="button" class="btn-link" data-ver="${p.id}">Ver</button>
+          ${p.revision === 'pendiente' ? `<button type="button" class="btn-link" data-aceptar="${p.id}" style="margin-left:10px">Aceptar</button>` : ''}
+        </td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+['buscar', 'f-carrera', 'f-estado'].forEach((id) => $(id).addEventListener('input', dibujar));
+
+// ---------- Detalle ----------
+function verDetalle(p) {
+  const d = (k, v) => `<div><div class="etq-det">${esc(k)}</div><div>${esc(v ?? '—') || '—'}</div></div>`;
+  $('detalle').innerHTML = `
+    <div class="barra" style="margin:0 0 var(--space-2)"><div><h2>${esc(nombreDe(p))}</h2><div class="sub-dlg">${esc(carreraDe(p)?.nombre ?? '')}</div></div>
+      <div>${chip(p)}</div></div>
+    ${p.revision === 'pendiente' && (p.faltantes ?? []).length ? `<div class="aviso aviso-alerta">Falta: ${esc(p.faltantes.join(', '))}</div>` : ''}
+    ${p.revision_obs ? `<div class="aviso">Observación: ${esc(p.revision_obs)}</div>` : ''}
+    <div class="grilla-det">
+      ${d('Tipo y número de documento', [p.tipo_documento, p.nro_documento].filter(Boolean).join(' '))}
+      ${d('Fecha de nacimiento', p.fecha_nacimiento ? fecha(p.fecha_nacimiento) : null)}
+      ${d('Nacionalidad', p.nacionalidad)}${d('Correo electrónico', p.email)}${d('Teléfono', p.telefono)}${d('Domicilio', p.domicilio)}
+      ${d('Título de grado', p.titulo_grado)}${d('Universidad de egreso', p.universidad_egreso)}${d('Año de egreso', p.anio_egreso)}
+      ${d('Consentimiento Ley 25.326', p.consentimiento ? `Sí (${fechaHora(p.consentimiento_en)})` : 'No')}
+      ${d('Inició', fechaHora(p.creado_en))}${d('Completa desde', p.completada_en ? fechaHora(p.completada_en) : 'Todavía no')}
+    </div>
+    <h3 style="margin-top:var(--space-3);font-size:var(--fs-base)">Documentación</h3>
+    ${DOCS.map(([k, n]) => {
+      const l = p.archivos?.[k] ?? [];
+      return `<div class="doc-det"><strong class="${l.length ? 'n-ok' : ''}">${l.length ? '✓' : '○'} ${esc(n)}</strong>
+        ${l.length ? l.map((a) => `<div><button type="button" class="btn-link" data-abrir="${esc(a.ruta)}" data-nombre="${esc(a.nombre)}">${esc(a.nombre)}</button>
+          <span class="ayuda">${a.tam ? `${Math.max(1, Math.round(a.tam / 1024))} KB · ` : ''}${fechaHora(a.subido_en)}</span></div>`).join('') : '<div class="tenue">No subió este documento.</div>'}</div>`;
+    }).join('')}
+    <h3 style="margin-top:var(--space-3);font-size:var(--fs-base)">Enlace personal del postulante</h3>
+    <div class="ayuda">Si lo perdió, copiáselo y mandáselo vos.</div>
+    <div class="fila-btn" style="margin-top:6px"><input type="text" readonly value="${esc(urlPublica(`p=${p.token}`))}" id="det-enlace" style="font-family:ui-monospace,Consolas,monospace;font-size:13px">
+      <button type="button" class="btn btn-secundario" data-copiar="det-enlace">Copiar</button></div>
+    <div class="acciones" style="flex-wrap:wrap">
+      <button type="button" class="btn-link peligro" data-eliminar="${p.id}" style="margin-right:auto">Eliminar postulación y archivos</button>
+      ${p.revision === 'rechazada' ? `<button type="button" class="btn btn-secundario" data-reabrir="${p.id}">Volver a pendiente</button>` : ''}
+      ${p.revision === 'pendiente' ? `<button type="button" class="btn btn-secundario" data-rechazar="${p.id}">Rechazar</button>
+        <button type="button" class="btn btn-primario" data-aceptar="${p.id}">Aceptar e inscribir…</button>` : ''}
+      ${p.revision === 'aceptada' && p.estudiante_id ? `<a class="btn btn-secundario" href="estudiante.html?id=${p.estudiante_id}">Ver ficha del estudiante</a>` : ''}
+      <button type="button" class="btn btn-secundario" data-cerrar>Cerrar</button>
+    </div>`;
+  if (!$('dlg-detalle').open) $('dlg-detalle').showModal();
+}
+
+async function abrirArchivo(ruta, nombre) {
+  const { data, error } = await sb.storage.from(CARPETA).download(ruta);
+  if (error) return avisar(`No se pudo abrir “${nombre}”: ${error.message}`);
+  const url = URL.createObjectURL(data);
+  window.open(url, '_blank', 'noopener');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+// Borra todos los archivos de la carpeta del postulante (también los que quitó)
+async function borrarArchivos(token) {
+  const rutas = [];
+  for (const [k] of DOCS) {
+    const { data, error } = await sb.storage.from(CARPETA).list(`${token}/${k}`, { limit: 100 });
+    if (error) throw error;
+    rutas.push(...(data ?? []).filter((o) => o.name && o.id).map((o) => `${token}/${k}/${o.name}`));
+  }
+  if (rutas.length) {
+    const { error } = await sb.storage.from(CARPETA).remove(rutas);
+    if (error) throw error;
+  }
+  return rutas.length;
+}
+
+async function revisar(p, cambios) {
+  const { error } = await sb.from('preinscripciones').update({ ...cambios, revisada_en: cambios.revision === 'pendiente' ? null : new Date().toISOString() }).eq('id', p.id);
+  if (error) throw error;
+  await cargar();
+  const nuevo = postulaciones.find((x) => x.id === p.id);
+  if (nuevo && $('dlg-detalle').open) verDetalle(nuevo);
+}
+
+document.body.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-ver],[data-aceptar],[data-rechazar],[data-reabrir],[data-eliminar],[data-abrir],[data-copiar],[data-cerrar],[data-enl-editar],[data-enl-activo],[data-enl-copiar]');
+  if (!b) return;
+  const buscar = (k) => postulaciones.find((x) => x.id === Number(b.dataset[k]));
+  try {
+    if (b.dataset.cerrar !== undefined) { b.closest('dialog')?.close(); return; }
+    if (b.dataset.ver) return verDetalle(buscar('ver'));
+    if (b.dataset.abrir) return abrirArchivo(b.dataset.abrir, b.dataset.nombre);
+    if (b.dataset.copiar) { const i = $(b.dataset.copiar); await navigator.clipboard.writeText(i.value).catch(() => i.select()); b.textContent = 'Copiado'; return; }
+    if (b.dataset.aceptar) return abrirAceptar(buscar('aceptar'));
+    if (b.dataset.rechazar) {
+      const p = buscar('rechazar');
+      const obs = prompt(`Rechazar la postulación de ${nombreDe(p)}.\nMotivo (opcional, queda registrado):`);
+      if (obs === null) return;
+      return await revisar(p, { revision: 'rechazada', revision_obs: obs.trim() || null });
+    }
+    if (b.dataset.reabrir) return await revisar(buscar('reabrir'), { revision: 'pendiente', revision_obs: null });
+    if (b.dataset.eliminar) {
+      const p = buscar('eliminar');
+      if (!confirm(`¿Eliminar la postulación de ${nombreDe(p)} y todos sus archivos?\nNo se puede deshacer.`)) return;
+      b.disabled = true;
+      const n = await borrarArchivos(p.token);
+      const { error } = await sb.from('preinscripciones').delete().eq('id', p.id);
+      if (error) throw error;
+      $('dlg-detalle').close();
+      avisar(`Postulación eliminada (${n === 1 ? '1 archivo borrado' : `${n} archivos borrados`}).`, 'ok');
+      return await cargar();
+    }
+    if (b.dataset.enlCopiar) { const e = enlaces.find((x) => x.id === Number(b.dataset.enlCopiar)); await navigator.clipboard.writeText(urlPublica(`e=${e.token}`)); b.textContent = 'Copiado'; return; }
+    if (b.dataset.enlActivo) {
+      const e = enlaces.find((x) => x.id === Number(b.dataset.enlActivo));
+      const { error } = await sb.from('preinscripcion_enlaces').update({ activo: !e.activo }).eq('id', e.id);
+      if (error) throw error;
+      return await cargar();
+    }
+    if (b.dataset.enlEditar) return abrirEnlace(enlaces.find((x) => x.id === Number(b.dataset.enlEditar)));
+  } catch (e) { avisar(e.message ?? String(e)); b.disabled = false; }
+});
+
+// ---------- Aceptar e inscribir ----------
+let aceptando = null;
+let cohortes = [];
+async function abrirAceptar(p) {
+  aceptando = p;
+  $('ac-error').innerHTML = '';
+  $('ac-quien').textContent = `${nombreDe(p)} · ${carreraDe(p)?.nombre ?? ''}`;
+  if (!completa(p) && !confirm(`La postulación está incompleta (falta: ${p.faltantes.join(', ')}).\n¿Aceptarla igual?`)) return;
+  const { data, error } = await sb.from('cohortes').select('id, nombre, fecha_inicio, plan_id').eq('programa_id', p.programa_id).order('fecha_inicio', { ascending: false, nullsFirst: false });
+  if (error) return avisar(error.message);
+  cohortes = data;
+  if (!cohortes.length) return avisar(`${carreraDe(p)?.codigo ?? 'La carrera'} no tiene cohortes creadas. Creá la cohorte primero (en la carrera) y volvé a aceptar.`);
+  $('ac-cohorte').innerHTML = cohortes.map((c) => `<option value="${c.id}">${esc(c.nombre)}${c.fecha_inicio ? ` (inicio ${fecha(c.fecha_inicio)})` : ''}</option>`).join('');
+  ponerFecha();
+  $('dlg-detalle').close();
+  $('dlg-aceptar').showModal();
+}
+function ponerFecha() {
+  const c = cohortes.find((x) => x.id === Number($('ac-cohorte').value));
+  $('ac-fecha').value = c?.fecha_inicio ?? new Date().toISOString().slice(0, 10);
+}
+$('ac-cohorte').addEventListener('change', ponerFecha);
+
+$('form-aceptar').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const p = aceptando; const btn = $('ac-guardar');
+  const cohorteId = Number($('ac-cohorte').value); const fechaIns = $('ac-fecha').value;
+  if (!cohorteId || !fechaIns) { $('ac-error').innerHTML = '<div class="aviso aviso-error">Elegí la cohorte y la fecha de inscripción.</div>'; return; }
+  btn.disabled = true;
+  try {
+    // 1) Estudiante: si ya existe con ese documento se usa (y se completan sus datos vacíos); si no, se crea.
+    const datos = {
+      apellido: p.apellido, nombre: p.nombre, tipo_documento: p.tipo_documento, nro_documento: p.nro_documento,
+      fecha_nacimiento: p.fecha_nacimiento, nacionalidad: p.nacionalidad, email: p.email, telefono: p.telefono,
+      domicilio: p.domicilio, titulo_grado: p.titulo_grado, universidad_egreso: p.universidad_egreso, anio_egreso: p.anio_egreso,
+    };
+    let estudianteId = null;
+    if (p.nro_documento) {
+      const { data: cand, error } = await sb.from('estudiantes').select('*').not('nro_documento', 'is', null);
+      if (error) throw error;
+      const ex = cand.find((c) => soloAlfanum(c.nro_documento) === soloAlfanum(p.nro_documento));
+      if (ex) {
+        if (!confirm(`Ya existe un estudiante con ese documento: ${ex.apellido}, ${ex.nombre ?? ''}.\nSe inscribe a esa persona y se completan solo los datos que tenga vacíos. ¿Continuar?`)) { btn.disabled = false; return; }
+        estudianteId = ex.id;
+        const vacios = Object.fromEntries(Object.entries(datos).filter(([k, v]) => v != null && v !== '' && (ex[k] == null || ex[k] === '')));
+        if (Object.keys(vacios).length) {
+          const { error: eu } = await sb.from('estudiantes').update(vacios).eq('id', ex.id);
+          if (eu) throw eu;
+        }
+      }
+    }
+    if (!estudianteId) {
+      const { data, error } = await sb.from('estudiantes').insert(datos).select('id').single();
+      if (error) throw error;
+      estudianteId = data.id;
+    }
+    // 2) Inscripción en la cohorte
+    const { data: ins, error: e2 } = await sb.from('inscripciones').insert({
+      estudiante_id: estudianteId, cohorte_id: cohorteId, fecha_inscripcion: fechaIns, alcance: $('ac-alcance').value,
+    }).select('id').single();
+    if (e2) {
+      if (e2.code === '23505') throw new Error('Esta persona ya tiene una inscripción vigente en esta carrera. Si abandonó o fue dada de baja, usá “Readmisión” en la cohorte.');
+      throw e2;
+    }
+    // 3) Documentación entregada (la que subió)
+    const hoy = new Date().toISOString().slice(0, 10);
+    const docs = DOCS.filter(([k]) => (p.archivos?.[k] ?? []).length).map(([k]) => ({ estudiante_id: estudianteId, tipo_codigo: k, entregado: true, fecha_entrega: hoy, observaciones: 'Presentada en la preinscripción en línea' }));
+    if (docs.length) {
+      const { error: e3 } = await sb.from('documentacion').upsert(docs, { onConflict: 'estudiante_id,tipo_codigo' });
+      if (e3) throw e3;
+    }
+    // 4) Postulación aceptada
+    await revisar(p, { revision: 'aceptada', estudiante_id: estudianteId, inscripcion_id: ins.id });
+    $('dlg-aceptar').close();
+    avisar(`${nombreDe(p)} quedó inscripto/a en ${cohortes.find((c) => c.id === cohorteId)?.nombre ?? 'la cohorte'}.`, 'ok');
+  } catch (e) {
+    $('ac-error').innerHTML = `<div class="aviso aviso-error">${esc(e.message ?? String(e))}</div>`;
+  } finally { btn.disabled = false; }
+});
+
+// ---------- Enlaces ----------
+function dibujarEnlaces() {
+  if (!enlaces.length) { $('enlaces').innerHTML = '<div class="vacio">No hay enlaces. Creá uno con “Nuevo enlace”.</div>'; return; }
+  const hoy = new Date().toISOString().slice(0, 10);
+  $('enlaces').innerHTML = `<table>
+    <thead><tr><th>Estado</th><th>Convocatoria</th><th>Carrera</th><th>Hasta</th><th>Postulaciones</th><th>Enlace</th><th></th></tr></thead>
+    <tbody>${enlaces.map((e) => {
+      const vencido = e.vence && e.vence < hoy;
+      const abierto = e.activo && !vencido;
+      const n = postulaciones.filter((p) => p.enlace_id === e.id).length;
+      return `<tr>
+        <td>${abierto ? '<span class="chip est-activo">Abierto</span>' : `<span class="chip est-baja">${vencido && e.activo ? 'Vencido' : 'Cerrado'}</span>`}</td>
+        <td>${esc(e.titulo ?? '—')}</td>
+        <td>${e.programa_id ? esc(programas.get(e.programa_id)?.codigo ?? '') : '<span class="tenue">El interesado elige</span>'}</td>
+        <td>${e.vence ? fecha(e.vence) : '<span class="tenue">Sin fecha</span>'}</td>
+        <td>${numero(n)}</td>
+        <td class="doc" style="max-width:280px;word-break:break-all">${esc(urlPublica(`e=${e.token}`))}</td>
+        <td style="white-space:nowrap">
+          <button type="button" class="btn-link" data-enl-copiar="${e.id}">Copiar enlace</button>
+          <button type="button" class="btn-link" data-enl-editar="${e.id}" style="margin-left:10px">Editar</button>
+          <button type="button" class="btn-link ${e.activo ? 'peligro' : ''}" data-enl-activo="${e.id}" style="margin-left:10px">${e.activo ? 'Cerrar' : 'Abrir'}</button>
+        </td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+let enlaceEditando = null;
+function abrirEnlace(e = null) {
+  enlaceEditando = e;
+  $('enl-titulo-dlg').textContent = e ? 'Editar enlace' : 'Nuevo enlace de preinscripción';
+  $('enl-titulo').value = e?.titulo ?? ''; $('enl-carrera').value = e?.programa_id ?? ''; $('enl-vence').value = e?.vence ?? '';
+  $('enl-error').innerHTML = '';
+  $('dlg-enlace').showModal();
+}
+$('btn-nuevo-enlace').addEventListener('click', () => abrirEnlace());
+$('form-enlace').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const fila = { titulo: $('enl-titulo').value.trim() || null, programa_id: Number($('enl-carrera').value) || null, vence: $('enl-vence').value || null };
+  if (!fila.titulo) { $('enl-error').innerHTML = '<div class="aviso aviso-error">Poné un nombre a la convocatoria (por ejemplo “Convocatoria 2027”).</div>'; return; }
+  const q = enlaceEditando ? sb.from('preinscripcion_enlaces').update(fila).eq('id', enlaceEditando.id) : sb.from('preinscripcion_enlaces').insert(fila);
+  const { error } = await q;
+  if (error) { $('enl-error').innerHTML = `<div class="aviso aviso-error">${esc(error.message)}</div>`; return; }
+  $('dlg-enlace').close();
+  await cargar();
+});
+
+// ---------- Excel ----------
+$('btn-excel').addEventListener('click', async () => {
+  if (!ultimasFilas.length) return avisar('No hay postulaciones para descargar con el filtro actual.');
+  try {
+    await descargarExcel({ hoja: 'Preinscripciones', archivo: 'Preinscripciones', filas: ultimasFilas, columnas: [
+      ['Estado', (p) => ESTADO[estadoDe(p)][0], 12], ['Carrera', (p) => carreraDe(p)?.codigo, 14],
+      ['Apellido', (p) => p.apellido, 20], ['Nombre', (p) => p.nombre, 22], ['Tipo doc.', (p) => p.tipo_documento, 10], ['N.º documento', (p) => p.nro_documento, 14],
+      ['Fecha de nacimiento', (p) => fechaExcel(p.fecha_nacimiento), 12], ['Nacionalidad', (p) => p.nacionalidad, 14], ['Correo', (p) => p.email, 28], ['Teléfono', (p) => p.telefono, 16],
+      ['Domicilio', (p) => p.domicilio, 30], ['Título de grado', (p) => p.titulo_grado, 30], ['Universidad', (p) => p.universidad_egreso, 30], ['Año de egreso', (p) => p.anio_egreso, 8],
+      ...DOCS.map(([k, n]) => [n, (p) => ((p.archivos?.[k] ?? []).length ? 'Sí' : 'No'), 12]),
+      ['Falta', (p) => (p.revision === 'pendiente' ? (p.faltantes ?? []).join(', ') : ''), 40],
+      ['Inició', (p) => fechaExcel(p.creado_en), 11], ['Completa desde', (p) => fechaExcel(p.completada_en), 11], ['Revisada', (p) => fechaExcel(p.revisada_en), 11],
+      ['Observación', (p) => p.revision_obs, 30],
+    ] });
+  } catch (e) { avisar(e.message ?? String(e)); }
+});
+
+await cargar();
