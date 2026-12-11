@@ -5,8 +5,8 @@
 //   ?p=CÓDIGO  → enlace personal (lo puede mandar la Secretaría): vuelve directo.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612112124';
-import { CORREO_PREINSC_URL } from './config.js?v=202612112124';
+import { sb, esc } from './comun.js?v=202612112220';
+import { CORREO_PREINSC_URL } from './config.js?v=202612112220';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -126,7 +126,7 @@ $('form-datos').addEventListener('submit', async (ev) => {
       const { data, error } = await sb.rpc('preinsc_guardar', { p_token: token, p_datos: d });
       if (error) throw error;
       datos = data; cambios = false;
-      cargarFormulario(); mostrarEstado();
+      cargarFormulario(); mostrarEstado(); mostrarEntrevista();
       $('aviso-guardar').textContent = 'Guardado.';
     }
   } catch (e) {
@@ -165,6 +165,35 @@ async function enviarCorreo(automatico) {
     if (!automatico) $('aviso-enlace').textContent = 'No se pudo enviar el correo. Anotá tu código y guardalo.';
   }
 }
+
+// ---------- Entrevista de ingreso ----------
+function mostrarEntrevista() {
+  $('caja-entrevista').hidden = !token || !datos;
+  if (!datos) return;
+  const sol = datos.entrevista_solicitada_en;
+  const cuando = sol ? new Date(sol).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) + ' h' : '';
+  $('entrevista-cuerpo').innerHTML = sol
+    ? `<div class="pub-entrevista-ok">✓ Solicitaste la entrevista de ingreso el ${esc(cuando)}</div>
+       <p class="ayuda">El director/a o coordinador/a de la carrera se va a comunicar con vos al correo o teléfono que cargaste.</p>`
+    : `<p class="ayuda">Si querés, pedí una entrevista con el director/a o coordinador/a de ${esc(datos.carrera ?? 'la carrera')}. Le llega un aviso con tus datos de contacto.</p>
+       ${datos.abierta ? `<div class="acciones" style="justify-content:flex-start"><button type="button" class="btn btn-primario" id="btn-entrevista">Solicitar entrevista de ingreso</button></div>` : ''}`;
+  $('entrevista-cuerpo').insertAdjacentHTML('beforeend', '<div id="aviso-entrevista"></div>');
+}
+$('caja-entrevista').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('#btn-entrevista'); if (!b) return;
+  if (cambios && !confirm('Tenés cambios sin guardar en tus datos. ¿Solicitar la entrevista igual? (se usan los datos ya guardados)')) return;
+  b.disabled = true;
+  try {
+    const { data, error } = await sb.rpc('preinsc_solicitar_entrevista', { p_token: token });
+    if (error) throw error;
+    datos = data;
+    if (CORREO_PREINSC_URL) { try { await fetch(CORREO_PREINSC_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion: 'entrevista', token }) }); } catch { /* queda registrada igual */ } }
+    mostrarEntrevista();
+  } catch (e) {
+    b.disabled = false;
+    $('aviso-entrevista').innerHTML = `<div class="aviso aviso-error" style="margin-top:var(--space-2)">${esc(mensajeError(e))}</div>`;
+  }
+});
 
 // ---------- Documentación ----------
 function dibujarDocs() {
@@ -265,7 +294,7 @@ async function recargar() {
   if (error) throw error;
   if (!data) { guardarSesion(null); throw new Error('No se encontró la postulación. Entrá de nuevo con tu documento y tu código de acceso.'); }
   datos = data;
-  mostrarCabecera(data); cargarFormulario(); mostrarEstado(); dibujarDocs();
+  mostrarCabecera(data); cargarFormulario(); mostrarEstado(); dibujarDocs(); mostrarEntrevista();
 }
 
 try {

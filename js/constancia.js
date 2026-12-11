@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc, numero } from './comun.js?v=202612112124';
-import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612112124';
+import { sb, exigirSesion, prepararEncabezado, esc, numero } from './comun.js?v=202612112220';
+import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612112220';
 import {
   TIPOS_CONSTANCIA, MARCA_TABLA, textoConstancia, armarConstanciaPdf, armarConstanciaDocx, nombreArchivoConstancia, faltantesConstancia,
-} from './constancia_docs.js?v=202612112124';
+} from './constancia_docs.js?v=202612112220';
 
 await exigirSesion();
 prepararEncabezado();

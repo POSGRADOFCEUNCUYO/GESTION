@@ -1,8 +1,8 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612112124';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612112124';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612112220';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612112220';
 
 await exigirSesion();
 prepararEncabezado();
@@ -54,6 +54,7 @@ function contadores() {
   const pend = postulaciones.filter((p) => p.revision === 'pendiente');
   const c = [['Postulaciones', postulaciones.length], ['Completas', pend.filter(completa).length, 'ok'],
     ['Incompletas', pend.filter((p) => !completa(p)).length, 'falta'],
+    ['Pidieron entrevista', postulaciones.filter((p) => p.entrevista_solicitada_en).length],
     ['Aceptadas', postulaciones.filter((p) => p.revision === 'aceptada').length], ['Rechazadas', postulaciones.filter((p) => p.revision === 'rechazada').length]];
   const porCarrera = [...programas.values()].map((pr) => [pr.codigo, pend.filter((p) => p.programa_id === pr.id)])
     .filter(([, l]) => l.length).map(([cod, l]) => [`${cod} (completas / total)`, `${l.filter(completa).length} / ${l.length}`]);
@@ -82,7 +83,7 @@ function dibujar() {
         <td>${esc(carreraDe(p)?.codigo ?? '—')}</td>
         <td class="doc">${esc(p.email ?? '')}${p.telefono ? `<br>${esc(p.telefono)}` : ''}</td>
         <td class="doc">${DOCS.map(([k, n]) => `<div class="${(p.archivos?.[k] ?? []).length ? 'n-ok' : 'tenue'}" style="font-size:var(--fs-xs)">${(p.archivos?.[k] ?? []).length ? '✓' : '○'} ${esc(n)}</div>`).join('')}</td>
-        <td class="doc" style="white-space:nowrap">Inició ${fecha(p.creado_en)}${p.completada_en ? `<br>Completa ${fecha(p.completada_en)}` : ''}${p.revisada_en ? `<br>Revisada ${fecha(p.revisada_en)}` : ''}</td>
+        <td class="doc" style="white-space:nowrap">Inició ${fecha(p.creado_en)}${p.completada_en ? `<br>Completa ${fecha(p.completada_en)}` : ''}${p.revisada_en ? `<br>Revisada ${fecha(p.revisada_en)}` : ''}${p.entrevista_solicitada_en ? `<br><strong class="txt-acento">Pidió entrevista ${fecha(p.entrevista_solicitada_en)}</strong>` : ''}</td>
         <td style="white-space:nowrap">
           <button type="button" class="btn-link" data-ver="${p.id}">Ver</button>
           ${p.revision === 'pendiente' ? `<button type="button" class="btn-link" data-aceptar="${p.id}" style="margin-left:10px">Aceptar</button>` : ''}
@@ -106,6 +107,7 @@ function verDetalle(p) {
       ${d('Título de grado', p.titulo_grado)}${d('Universidad de egreso', p.universidad_egreso)}${d('Año de egreso', p.anio_egreso)}
       ${d('Consentimiento Ley 25.326', p.consentimiento ? `Sí (${fechaHora(p.consentimiento_en)})` : 'No')}
       ${d('Inició', fechaHora(p.creado_en))}${d('Completa desde', p.completada_en ? fechaHora(p.completada_en) : 'Todavía no')}
+      ${d('Entrevista de ingreso', p.entrevista_solicitada_en ? `Solicitada el ${fechaHora(p.entrevista_solicitada_en)}${p.entrevista_notificada_en ? ` · aviso enviado al director/a el ${fechaHora(p.entrevista_notificada_en)}` : ' · aviso por correo pendiente'}` : 'No la solicitó')}
     </div>
     <h3 style="margin-top:var(--space-3);font-size:var(--fs-base)">Documentación</h3>
     ${DOCS.map(([k, n]) => {
@@ -336,6 +338,7 @@ $('btn-excel').addEventListener('click', async () => {
       ['Domicilio', (p) => p.domicilio, 30], ['Título de grado', (p) => p.titulo_grado, 30], ['Universidad', (p) => p.universidad_egreso, 30], ['Año de egreso', (p) => p.anio_egreso, 8],
       ...DOCS.map(([k, n]) => [n, (p) => ((p.archivos?.[k] ?? []).length ? 'Sí' : 'No'), 12]),
       ['Falta', (p) => (p.revision === 'pendiente' ? (p.faltantes ?? []).join(', ') : ''), 40],
+      ['Entrevista solicitada', (p) => fechaExcel(p.entrevista_solicitada_en), 12],
       ['Inició', (p) => fechaExcel(p.creado_en), 11], ['Completa desde', (p) => fechaExcel(p.completada_en), 11], ['Revisada', (p) => fechaExcel(p.revisada_en), 11],
       ['Observación', (p) => p.revision_obs, 30],
     ] });
