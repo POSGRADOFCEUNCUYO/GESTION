@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Preinscripción · Posgrado FCE UNCUYO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/estilos.css?v=202612101443">
+</head>
+<body class="pagina-publica">
+  <header class="pub-encabezado">
+    <img src="img/logo_posgrado.jpg" alt="Posgrado FCE UNCUYO" class="pub-logo">
+    <div>
+      <p class="pub-institucion">Dirección de Posgrado · Facultad de Ciencias Económicas · UNCUYO</p>
+      <h1 id="pub-carrera">Preinscripción</h1>
+      <p class="pub-convocatoria" id="pub-convocatoria"></p>
+    </div>
+  </header>
+
+  <main class="pub-main">
+    <div id="cargando" class="cargando">Cargando…</div>
+    <div id="error" hidden></div>
+
+    <div id="contenido" hidden>
+      <div id="estado-postulacion"></div>
+
+      <section class="pub-caja" id="caja-enlace" hidden>
+        <h2>Tu enlace personal</h2>
+        <p class="ayuda">Guardalo: con este enlace volvés a tu postulación para completarla cuando quieras. No lo compartas.</p>
+        <div class="pub-enlace"><input type="text" id="mi-enlace" readonly></div>
+        <div class="acciones" style="justify-content:flex-start">
+          <button type="button" class="btn btn-secundario" id="btn-copiar">Copiar mi enlace</button>
+          <button type="button" class="btn btn-secundario" id="btn-correo">Enviarme el enlace por correo</button>
+          <span class="ayuda" id="aviso-enlace"></span>
+        </div>
+      </section>
+
+      <form id="form-datos" class="pub-caja" novalidate>
+        <h2>1. Datos personales</h2>
+        <p class="ayuda">Podés completar de a poco: tocá “Guardar” y seguí otro día con tu enlace personal.</p>
+        <div class="fila-2">
+          <div><label for="d-apellido">Apellido</label><input type="text" id="d-apellido" maxlength="100" autocomplete="family-name"></div>
+          <div><label for="d-nombre">Nombre</label><input type="text" id="d-nombre" maxlength="100" autocomplete="given-name"></div>
+        </div>
+        <div class="fila-2">
+          <div><label for="d-tipo_documento">Tipo de documento</label>
+            <select id="d-tipo_documento"><option value="">Elegí…</option><option value="DNI">DNI</option><option value="Pasaporte">Pasaporte (extranjeros)</option></select></div>
+          <div><label for="d-nro_documento">Número de documento</label><input type="text" id="d-nro_documento" maxlength="20" inputmode="text"></div>
+        </div>
+        <div class="fila-2">
+          <div><label for="d-fecha_nacimiento">Fecha de nacimiento</label><input type="date" id="d-fecha_nacimiento" min="1930-01-01"></div>
+          <div><label for="d-nacionalidad">Nacionalidad</label><input type="text" id="d-nacionalidad" maxlength="60"></div>
+        </div>
+        <div class="fila-2">
+          <div><label for="d-email">Correo electrónico</label><input type="email" id="d-email" maxlength="120" autocomplete="email"><div id="v-email"></div></div>
+          <div><label for="d-telefono">Teléfono</label><input type="tel" id="d-telefono" maxlength="40" autocomplete="tel"></div>
+        </div>
+        <label for="d-domicilio">Domicilio</label><input type="text" id="d-domicilio" maxlength="200" autocomplete="street-address" placeholder="Calle, número, localidad, provincia">
+
+        <h2 class="pub-sub">Formación de grado</h2>
+        <label for="d-titulo_grado">Título de grado</label><input type="text" id="d-titulo_grado" maxlength="200" placeholder="Ej.: Contador Público Nacional">
+        <div class="fila-2">
+          <div><label for="d-universidad_egreso">Universidad de egreso</label><input type="text" id="d-universidad_egreso" maxlength="200"></div>
+          <div><label for="d-anio_egreso">Año de egreso</label><input type="text" id="d-anio_egreso" maxlength="4" inputmode="numeric" placeholder="aaaa"></div>
+        </div>
+
+        <label class="check pub-consentimiento"><input type="checkbox" id="d-consentimiento">
+          <span>Acepto que la Facultad de Ciencias Económicas de la UNCUYO use mis datos personales y la documentación que presento solo para gestionar mi postulación e inscripción al posgrado, conforme a la Ley 25.326 de Protección de Datos Personales. Puedo pedir acceso, rectificación o supresión de mis datos a la Dirección de Posgrado.</span></label>
+
+        <!-- campo trampa contra envíos automáticos (las personas no lo ven) -->
+        <div class="pub-trampa" aria-hidden="true"><label for="d-web">No completar</label><input type="text" id="d-web" tabindex="-1" autocomplete="off"></div>
+
+        <div class="acciones" style="justify-content:flex-start">
+          <button type="submit" class="btn btn-primario" id="btn-guardar">Guardar</button>
+          <span class="ayuda" id="aviso-guardar"></span>
+        </div>
+      </form>
+
+      <section class="pub-caja" id="caja-docs">
+        <h2>2. Documentación</h2>
+        <p class="ayuda">PDF o imagen (JPG, PNG), hasta 10 MB por archivo. Si un documento tiene varias hojas, podés subir varios archivos.</p>
+        <div id="docs-bloqueo" class="aviso aviso-alerta" hidden>Primero completá tus datos y tocá “Guardar”. Después vas a poder subir la documentación.</div>
+        <div id="docs"></div>
+      </section>
+    </div>
+
+    <p class="pub-pie">Consultas: Dirección de Posgrado · Facultad de Ciencias Económicas · Universidad Nacional de Cuyo.</p>
+  </main>
+
+  <script type="module" src="js/preinscripcion.js?v=202612101443"></script>
+</body>
+</html>
