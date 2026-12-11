@@ -4,8 +4,8 @@
 //   ?p=CÓDIGO  → enlace personal: se vuelve a la propia postulación.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612111837';
-import { CORREO_PREINSC_URL } from './config.js?v=202612111837';
+import { sb, esc } from './comun.js?v=202612111854';
+import { CORREO_PREINSC_URL } from './config.js?v=202612111854';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -35,8 +35,17 @@ function fallar(texto) {
   $('error').innerHTML = `<div class="aviso aviso-error">${esc(texto)}</div>`;
 }
 
+let eligeCarrera = false;
 function mostrarCabecera(info) {
-  $('pub-carrera').textContent = info.carrera ?? 'Preinscripción';
+  eligeCarrera = Boolean(info.elige_carrera);
+  if (eligeCarrera) {
+    $('caja-carrera').hidden = false;
+    $('tit-datos').textContent = '2. Datos personales'; $('tit-docs').textContent = '3. Documentación';
+    $('d-programa_id').innerHTML = '<option value="">Elegí la carrera…</option>'
+      + (info.carreras ?? []).map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+    if (info.programa_id) $('d-programa_id').value = String(info.programa_id);
+  }
+  $('pub-carrera').textContent = info.carrera ?? 'Preinscripción a carreras de posgrado';
   $('pub-convocatoria').textContent = ['Preinscripción', info.convocatoria].filter(Boolean).join(' · ');
   document.title = `Preinscripción · ${info.carrera_codigo ?? 'Posgrado'} · FCE UNCUYO`;
 }
@@ -60,8 +69,8 @@ function mostrarEstado() {
       ? (datos.revision === 'aceptada' ? '✓ Tu postulación fue aceptada' : 'Tu postulación fue revisada')
       : completa ? '✓ Postulación completa: cumpliste con todos los requisitos'
         : (() => { const n = lista.filter(([, ok]) => !ok).length; return `Postulación incompleta: ${n === 1 ? 'falta 1 requisito' : `faltan ${n} requisitos`}`; })()}</div>
-    ${revisada ? '<div class="ayuda">Ya no se puede modificar. Ante cualquier duda, escribí a la Dirección de Posgrado.</div>'
-      : completa ? '<div class="ayuda">La Dirección de Posgrado va a revisar tu documentación y se va a comunicar con vos.</div>' : ''}
+    ${revisada ? '<div class="ayuda">Ya no se puede modificar. Ante cualquier duda, escribí a la Secretaría de Posgrado.</div>'
+      : completa ? '<div class="ayuda">La Secretaría de Posgrado va a revisar tu documentación y se va a comunicar con vos.</div>' : ''}
     <ul class="pub-requisitos">${lista.map(([n, ok, det]) => `<li class="${ok ? 'ok' : 'falta'}"><span class="marca-req">${ok ? '✓' : '○'}</span> ${esc(n)}${!ok && det ? `<span class="ayuda"> — falta: ${esc(det)}</span>` : ''}</li>`).join('')}</ul>
   </div>`;
 }
@@ -77,6 +86,7 @@ function cargarFormulario() {
 function leerFormulario() {
   const d = Object.fromEntries(CAMPOS.map((c) => [c, $(`d-${c}`).value.trim()]));
   d.consentimiento = $('d-consentimiento').checked;
+  if (eligeCarrera) d.programa_id = $('d-programa_id').value;
   return d;
 }
 function validarEmail() {
@@ -84,6 +94,10 @@ function validarEmail() {
   $('v-email').innerHTML = !v || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? '' : '<div class="alerta-campo">Revisá el correo: no parece válido.</div>';
 }
 $('d-email').addEventListener('input', validarEmail);
+$('d-programa_id').addEventListener('change', () => {
+  const o = $('d-programa_id').selectedOptions[0];
+  $('pub-carrera').textContent = o?.value ? o.textContent : 'Preinscripción a carreras de posgrado';
+});
 $('form-datos').addEventListener('input', () => { cambios = true; $('aviso-guardar').textContent = 'Hay cambios sin guardar.'; });
 window.addEventListener('beforeunload', (ev) => { if (cambios) { ev.preventDefault(); ev.returnValue = ''; } });
 
@@ -94,6 +108,7 @@ $('form-datos').addEventListener('submit', async (ev) => {
   try {
     const d = leerFormulario();
     if (!token) {
+      if (eligeCarrera && !d.programa_id) throw new Error('Elegí la carrera a la que te postulás.');
       if (!d.apellido || !d.nro_documento || !d.email) throw new Error('Para empezar, completá al menos apellido, número de documento y correo electrónico.');
       const { data, error } = await sb.rpc('preinsc_crear', { p_enlace: codigoEnlace, p_datos: d });
       if (error) throw error;
@@ -127,7 +142,7 @@ $('btn-copiar').addEventListener('click', async () => {
 });
 $('btn-correo').addEventListener('click', () => enviarCorreo(false));
 
-// El correo lo envía un Google Apps Script con la cuenta de la Dirección de Posgrado.
+// El correo lo envía un Google Apps Script con la cuenta de la Secretaría de Posgrado.
 // Solo se manda al correo ya guardado en la postulación (lo controla la base).
 async function enviarCorreo(automatico) {
   if (!CORREO_PREINSC_URL) {
@@ -206,7 +221,7 @@ $('docs').addEventListener('click', async (ev) => {
 async function recargar() {
   const { data, error } = await sb.rpc('preinsc_ver', { p_token: token });
   if (error) throw error;
-  if (!data) throw new Error('El enlace personal no es válido. Revisá que esté completo o pedilo a la Dirección de Posgrado.');
+  if (!data) throw new Error('El enlace personal no es válido. Revisá que esté completo o pedilo a la Secretaría de Posgrado.');
   datos = data;
   mostrarCabecera(data); cargarFormulario(); mostrarEstado(); dibujarDocs();
 }
@@ -223,7 +238,7 @@ try {
     if (!data.abierta) throw new Error(`La preinscripción a ${data.carrera} está cerrada.`);
     cargarFormulario(); mostrarEstado(); dibujarDocs();
   } else {
-    throw new Error('Para preinscribirte necesitás el enlace que te envió la Dirección de Posgrado.');
+    throw new Error('Para preinscribirte necesitás el enlace que te envió la Secretaría de Posgrado.');
   }
   $('cargando').hidden = true; $('contenido').hidden = false;
 } catch (e) {

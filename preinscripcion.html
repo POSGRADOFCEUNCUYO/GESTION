@@ -9,13 +9,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612111837">
+  <link rel="stylesheet" href="css/estilos.css?v=202612111854">
 </head>
 <body class="pagina-publica">
   <header class="pub-encabezado">
     <img src="img/logo_posgrado.jpg" alt="Posgrado FCE UNCUYO" class="pub-logo">
     <div>
-      <p class="pub-institucion">Dirección de Posgrado · Facultad de Ciencias Económicas · UNCUYO</p>
+      <p class="pub-institucion">Secretaría de Posgrado, Investigación e Internacionalización · Facultad de Ciencias Económicas · UNCUYO</p>
       <h1 id="pub-carrera">Preinscripción</h1>
       <p class="pub-convocatoria" id="pub-convocatoria"></p>
     </div>
@@ -40,7 +40,12 @@
       </section>
 
       <form id="form-datos" class="pub-caja" novalidate>
-        <h2>1. Datos personales</h2>
+        <div id="caja-carrera" hidden>
+          <h2>1. Carrera</h2>
+          <label for="d-programa_id">Carrera a la que te postulás</label>
+          <select id="d-programa_id"><option value="">Elegí la carrera…</option></select>
+        </div>
+        <h2 id="tit-datos">1. Datos personales</h2>
         <p class="ayuda">Podés completar de a poco: tocá “Guardar” y seguí otro día con tu enlace personal.</p>
         <div class="fila-2">
           <div><label for="d-apellido">Apellido</label><input type="text" id="d-apellido" maxlength="100" autocomplete="family-name"></div>
@@ -69,7 +74,7 @@
         </div>
 
         <label class="check pub-consentimiento"><input type="checkbox" id="d-consentimiento">
-          <span>Acepto que la Facultad de Ciencias Económicas de la UNCUYO use mis datos personales y la documentación que presento solo para gestionar mi postulación e inscripción al posgrado, conforme a la Ley 25.326 de Protección de Datos Personales. Puedo pedir acceso, rectificación o supresión de mis datos a la Dirección de Posgrado.</span></label>
+          <span>Acepto que la Facultad de Ciencias Económicas de la UNCUYO use mis datos personales y la documentación que presento solo para gestionar mi postulación e inscripción al posgrado, conforme a la Ley 25.326 de Protección de Datos Personales. Puedo pedir acceso, rectificación o supresión de mis datos a la Secretaría de Posgrado.</span></label>
 
         <!-- campo trampa contra envíos automáticos (las personas no lo ven) -->
         <div class="pub-trampa" aria-hidden="true"><label for="d-web">No completar</label><input type="text" id="d-web" tabindex="-1" autocomplete="off"></div>
@@ -81,16 +86,16 @@
       </form>
 
       <section class="pub-caja" id="caja-docs">
-        <h2>2. Documentación</h2>
+        <h2 id="tit-docs">2. Documentación</h2>
         <p class="ayuda">PDF o imagen (JPG, PNG), hasta 10 MB por archivo. Si un documento tiene varias hojas, podés subir varios archivos.</p>
         <div id="docs-bloqueo" class="aviso aviso-alerta" hidden>Primero completá tus datos y tocá “Guardar”. Después vas a poder subir la documentación.</div>
         <div id="docs"></div>
       </section>
     </div>
 
-    <p class="pub-pie">Consultas: Dirección de Posgrado · Facultad de Ciencias Económicas · Universidad Nacional de Cuyo.</p>
+    <p class="pub-pie">Consultas: Secretaría de Posgrado, Investigación e Internacionalización · Facultad de Ciencias Económicas · Universidad Nacional de Cuyo.</p>
   </main>
 
-  <script type="module" src="js/preinscripcion.js?v=202612111837"></script>
+  <script type="module" src="js/preinscripcion.js?v=202612111854"></script>
 </body>
 </html>
