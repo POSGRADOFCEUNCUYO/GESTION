@@ -4,8 +4,8 @@
 //   ?p=CÓDIGO  → enlace personal: se vuelve a la propia postulación.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612101443';
-import { CORREO_PREINSC_URL } from './config.js?v=202612101443';
+import { sb, esc } from './comun.js?v=202612111837';
+import { CORREO_PREINSC_URL } from './config.js?v=202612111837';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
