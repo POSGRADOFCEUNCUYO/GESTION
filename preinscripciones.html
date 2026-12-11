@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612112220">
+  <link rel="stylesheet" href="css/estilos.css?v=202612112222">
 </head>
 <body>
   <header class="encabezado">
@@ -57,6 +57,22 @@
       </div>
       <div class="tabla-contenedor" id="enlaces"><div class="cargando">Cargando…</div></div>
     </section>
+    <section class="seccion">
+      <details class="pub-caja" id="caja-correo">
+        <summary><strong>Correo automático (Google Apps Script)</strong> <span class="ayuda" id="estado-correo"></span></summary>
+        <p class="ayuda" style="margin-top:var(--space-2)">Datos para configurar el Google Apps Script que envía el código de acceso, “Olvidé mi código” y los avisos de entrevista. No compartas la clave secreta.</p>
+        <label for="cfg-secreto">SECRETO</label>
+        <div class="fila-btn"><input type="text" id="cfg-secreto" readonly style="font-family:ui-monospace,Consolas,monospace;font-size:13px">
+          <button type="button" class="btn btn-secundario" data-copiar="cfg-secreto">Copiar</button></div>
+        <label for="cfg-url">SUPABASE_URL</label>
+        <div class="fila-btn"><input type="text" id="cfg-url" readonly style="font-family:ui-monospace,Consolas,monospace;font-size:13px">
+          <button type="button" class="btn btn-secundario" data-copiar="cfg-url">Copiar</button></div>
+        <label for="cfg-key">SUPABASE_KEY</label>
+        <div class="fila-btn"><input type="text" id="cfg-key" readonly style="font-family:ui-monospace,Consolas,monospace;font-size:13px">
+          <button type="button" class="btn btn-secundario" data-copiar="cfg-key">Copiar</button></div>
+        <p class="ayuda" style="margin-top:var(--space-2)">URL_FORMULARIO: el enlace de preinscripción publicado en la web (copialo de la tabla de enlaces).</p>
+      </details>
+    </section>
   </main>
 
   <!-- Nuevo / editar enlace -->
@@ -104,6 +120,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/preinscripciones.js?v=202612112220"></script>
+  <script type="module" src="js/preinscripciones.js?v=202612112222"></script>
 </body>
 </html>

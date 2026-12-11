@@ -1,8 +1,9 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612112220';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612112220';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612112222';
+import { SUPABASE_URL, SUPABASE_KEY, CORREO_PREINSC_URL } from './config.js?v=202612112222';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612112222';
 
 await exigirSesion();
 prepararEncabezado();
@@ -343,6 +344,15 @@ $('btn-excel').addEventListener('click', async () => {
       ['Observación', (p) => p.revision_obs, 30],
     ] });
   } catch (e) { avisar(e.message ?? String(e)); }
+});
+
+// ---------- Configuración del correo automático ----------
+$('cfg-url').value = SUPABASE_URL; $('cfg-key').value = SUPABASE_KEY;
+$('estado-correo').textContent = CORREO_PREINSC_URL ? '· activado' : '· todavía no activado';
+$('caja-correo').addEventListener('toggle', async () => {
+  if (!$('caja-correo').open || $('cfg-secreto').value) return;
+  const { data, error } = await sb.from('preinsc_config').select('valor').eq('clave', 'secreto_correo').maybeSingle();
+  $('cfg-secreto').value = error ? `No se pudo leer: ${error.message}` : (data?.valor ?? '');
 });
 
 await cargar();

@@ -5,8 +5,8 @@
 //   ?p=CÓDIGO  → enlace personal (lo puede mandar la Secretaría): vuelve directo.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612112220';
-import { CORREO_PREINSC_URL } from './config.js?v=202612112220';
+import { sb, esc } from './comun.js?v=202612112222';
+import { CORREO_PREINSC_URL } from './config.js?v=202612112222';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
