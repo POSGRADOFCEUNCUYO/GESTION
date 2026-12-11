@@ -102,7 +102,8 @@ language sql immutable as $$
 $$;
 
 -- Calcula lo que falta y la fecha en que quedó completa (se vacía si deja de estarlo)
-create function public.tg_preinsc_completada() returns trigger language plpgsql as $$
+create function public.tg_preinsc_completada() returns trigger
+language plpgsql security definer set search_path = public as $$
 begin
   new.faltantes := public.preinsc_calcular_faltantes(new);
   if cardinality(new.faltantes) = 0 then
