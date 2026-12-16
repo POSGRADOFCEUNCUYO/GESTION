@@ -5,8 +5,8 @@
 //   ?p=CÓDIGO  → enlace personal (lo puede mandar la Secretaría): vuelve directo.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612112222';
-import { CORREO_PREINSC_URL } from './config.js?v=202612112222';
+import { sb, esc } from './comun.js?v=202612161544';
+import { CORREO_PREINSC_URL } from './config.js?v=202612161544';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -259,8 +259,50 @@ $('op-empezar').addEventListener('click', () => {
   $('inicio').hidden = true; $('contenido').hidden = false;
   window.scrollTo({ top: 0 });
 });
-$('op-continuar').addEventListener('click', () => {
-  $('op-continuar').classList.add('activa'); $('form-continuar').hidden = false; $('c-doc').focus();
+function elegirOpcion(id) {
+  ['op-continuar', 'op-entrevista'].forEach((x) => $(x).classList.toggle('activa', x === id));
+  $('form-continuar').hidden = id !== 'op-continuar';
+  $('form-entrevista').hidden = id !== 'op-entrevista';
+}
+$('op-continuar').addEventListener('click', () => { elegirOpcion('op-continuar'); $('c-doc').focus(); });
+$('op-entrevista').addEventListener('click', () => { elegirOpcion('op-entrevista'); $('e-programa_id').focus(); });
+
+// Solicitud de entrevista desde el inicio: crea la postulación (queda incompleta) y pide la entrevista
+$('form-entrevista').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const aviso = $('aviso-entrevista-inicio'); aviso.innerHTML = '';
+  const d = Object.fromEntries(['programa_id', 'apellido', 'nombre', 'tipo_documento', 'nro_documento', 'email', 'telefono'].map((c) => [c, $(`e-${c}`).value.trim()]));
+  const falta = [['programa_id', 'la carrera'], ['apellido', 'el apellido'], ['nombre', 'el nombre'], ['nro_documento', 'el número de documento'], ['email', 'el correo'], ['telefono', 'el teléfono']]
+    .filter(([k]) => !d[k]).map(([, n]) => n);
+  if (falta.length) { const lista = falta.length > 1 ? `${falta.slice(0, -1).join(', ')} y ${falta.at(-1)}` : falta[0]; aviso.innerHTML = `<div class="aviso aviso-error" style="margin-top:var(--space-2)">Completá ${esc(lista)}.</div>`; return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) { aviso.innerHTML = '<div class="aviso aviso-error" style="margin-top:var(--space-2)">Revisá el correo: no parece válido.</div>'; return; }
+  if (!$('e-consentimiento').checked) { aviso.innerHTML = '<div class="aviso aviso-error" style="margin-top:var(--space-2)">Para continuar, aceptá el uso de tus datos personales.</div>'; return; }
+  const b = $('btn-pedir-entrevista'); b.disabled = true;
+  try {
+    const { data, error } = await sb.rpc('preinsc_crear', { p_enlace: codigoEnlace, p_datos: { ...d, consentimiento: true } });
+    if (error) throw error;
+    token = data.token; guardarSesion(token);
+    const r = await sb.rpc('preinsc_solicitar_entrevista', { p_token: token });
+    if (r.error) throw r.error;
+    datos = r.data;
+    if (CORREO_PREINSC_URL) {
+      for (const accion of ['entrevista', 'codigo']) {
+        try { await fetch(CORREO_PREINSC_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion, token }) }); } catch { /* queda registrada igual */ }
+      }
+    }
+    $('form-entrevista').hidden = true; $('form-continuar').hidden = true;
+    document.querySelector('.pub-opciones').hidden = true;
+    $('entrevista-ok-texto').textContent = `Le avisamos al director/a o coordinador/a de ${datos.carrera ?? 'la carrera'}. Se va a comunicar con vos a ${datos.email}${datos.telefono ? ` o al ${datos.telefono}` : ''}.`;
+    $('entrevista-ok-codigo').textContent = datos.codigo_acceso ?? '';
+    $('caja-entrevista-ok').hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) {
+    aviso.innerHTML = `<div class="aviso aviso-error" style="margin-top:var(--space-2)">${esc(mensajeError(e))}</div>`;
+  } finally { b.disabled = false; }
+});
+$('btn-ir-postulacion').addEventListener('click', async () => {
+  await recargar(); mostrarCodigo();
+  $('inicio').hidden = true; $('contenido').hidden = false; window.scrollTo({ top: 0 });
 });
 $('form-continuar').addEventListener('submit', async (ev) => {
   ev.preventDefault();
@@ -307,6 +349,9 @@ try {
     if (error) throw error;
     if (!data) throw new Error('El enlace de inscripción no es válido. Revisá que esté completo.');
     mostrarCabecera(data);
+    $('e-programa_id').innerHTML = '<option value="">Elegí la carrera…</option>'
+      + (data.carreras ?? []).map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+    if (!data.elige_carrera) $('op-entrevista').hidden = true;   // enlace de una sola carrera: se pide desde la postulación
     if (!data.abierta) throw new Error(data.carrera ? `La preinscripción a ${data.carrera} está cerrada.` : 'La preinscripción está cerrada.');
     cargarFormulario(); mostrarEstado(); dibujarDocs();
     $('cargando').hidden = true; $('inicio').hidden = false;

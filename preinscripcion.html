@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612112222">
+  <link rel="stylesheet" href="css/estilos.css?v=202612161544">
 </head>
 <body class="pagina-publica">
   <header class="pub-encabezado">
@@ -29,6 +29,7 @@
       <div class="pub-opciones">
         <button type="button" class="pub-opcion" id="op-empezar"><strong>Empezar mi postulación</strong><span>Es la primera vez que entro.</span></button>
         <button type="button" class="pub-opcion" id="op-continuar"><strong>Continuar mi postulación</strong><span>Ya empecé y tengo mi código de acceso.</span></button>
+        <button type="button" class="pub-opcion" id="op-entrevista"><strong>Solicitar entrevista de admisión</strong><span>Opcional: si querés hablar con el director/a o coordinador/a de la carrera.</span></button>
       </div>
       <form class="pub-caja" id="form-continuar" hidden novalidate>
         <h2>Continuar mi postulación</h2>
@@ -42,6 +43,43 @@
         </div>
         <div id="aviso-continuar"></div>
       </form>
+
+      <form class="pub-caja" id="form-entrevista" hidden novalidate>
+        <h2>Solicitar entrevista de admisión</h2>
+        <p class="ayuda">Completá tus datos y le avisamos al director/a o coordinador/a de la carrera para que se comunique con vos. No es obligatoria para inscribirte.</p>
+        <label for="e-programa_id">Carrera</label>
+        <select id="e-programa_id"><option value="">Elegí la carrera…</option></select>
+        <div class="fila-2">
+          <div><label for="e-apellido">Apellido</label><input type="text" id="e-apellido" maxlength="100" autocomplete="family-name"></div>
+          <div><label for="e-nombre">Nombre</label><input type="text" id="e-nombre" maxlength="100" autocomplete="given-name"></div>
+        </div>
+        <div class="fila-2">
+          <div><label for="e-tipo_documento">Tipo de documento</label>
+            <select id="e-tipo_documento"><option value="DNI">DNI</option><option value="Pasaporte">Pasaporte (extranjeros)</option></select></div>
+          <div><label for="e-nro_documento">Número de documento</label><input type="text" id="e-nro_documento" maxlength="20"></div>
+        </div>
+        <div class="fila-2">
+          <div><label for="e-email">Correo electrónico</label><input type="email" id="e-email" maxlength="120" autocomplete="email"></div>
+          <div><label for="e-telefono">Teléfono</label><input type="tel" id="e-telefono" maxlength="40" autocomplete="tel"></div>
+        </div>
+        <label class="check pub-consentimiento"><input type="checkbox" id="e-consentimiento">
+          <span>Acepto que la Facultad de Ciencias Económicas de la UNCUYO use estos datos solo para gestionar mi entrevista y postulación al posgrado, conforme a la Ley 25.326 de Protección de Datos Personales.</span></label>
+        <div class="acciones" style="justify-content:flex-start">
+          <button type="submit" class="btn btn-primario" id="btn-pedir-entrevista">Solicitar entrevista</button>
+        </div>
+        <div id="aviso-entrevista-inicio"></div>
+      </form>
+
+      <section class="pub-caja pub-codigo" id="caja-entrevista-ok" hidden>
+        <h2>✓ Solicitud de entrevista enviada</h2>
+        <p id="entrevista-ok-texto"></p>
+        <p class="ayuda" style="margin-top:var(--space-2)">Tu código de acceso es:</p>
+        <div class="pub-codigo-num" id="entrevista-ok-codigo"></div>
+        <p class="ayuda">Guardalo. Si después decidís inscribirte, entrá por este mismo enlace, tocá <strong>“Continuar mi postulación”</strong> y escribí tu documento y este código: tus datos ya van a estar cargados.</p>
+        <div class="acciones" style="justify-content:flex-start">
+          <button type="button" class="btn btn-secundario" id="btn-ir-postulacion">Completar mi postulación ahora</button>
+        </div>
+      </section>
     </div>
 
     <div id="contenido" hidden>
@@ -121,6 +159,6 @@
     <p class="pub-pie">Consultas: Secretaría de Posgrado, Investigación e Internacionalización · Facultad de Ciencias Económicas · Universidad Nacional de Cuyo.</p>
   </main>
 
-  <script type="module" src="js/preinscripcion.js?v=202612112222"></script>
+  <script type="module" src="js/preinscripcion.js?v=202612161544"></script>
 </body>
 </html>
