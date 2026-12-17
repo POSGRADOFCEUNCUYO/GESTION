@@ -7,8 +7,8 @@
 // =====================================================================
 import {
   SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, ACTA, prepararActa, agregarActaDesdeTexto,
-} from './tf_docs.js?v=202612172231';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612172231';
+} from './tf_docs.js?v=202612172234';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612172234';
 
 export const DOCUMENTOS_READMISION = [
   { clave: 'nota', titulo: 'Nota al Secretario de Posgrado (firmada)', ayuda: 'La nota que descargaste en Word, firmada (PDF o imagen).', varios: false },
@@ -27,7 +27,8 @@ export function registroDe(t) {
   const anio = Number(String(t.cohorte ?? '').match(/\d{4}/)?.[0]);
   return anio >= 2020 && t.estudiante_dni ? dniConPuntos(t.estudiante_dni) : '';
 }
-const nivel = (t) => (t.tipo === 'especializacion' ? 'Especialización' : 'Maestría');
+// "a la Maestría", "a la Especialización", "al Doctorado"; otros programas (cursos, micromaestrías): "al programa"
+const aNivel = (t) => ({ maestria: 'a la Maestría', especializacion: 'a la Especialización', doctorado: 'al Doctorado' })[t.tipo] ?? 'al programa';
 
 export function textoNotaReadmision(t) {
   return {
@@ -50,7 +51,7 @@ export function textoActaReadmision(t, estudiantes) {
     titulo: `Acta comité académico ${fechaCorta(t.fecha_acta) || '…'}`,
     p1: `En la Facultad de Ciencias Económicas de la Universidad Nacional de Cuyo, siendo las ${t.hora_inicio || '…'} horas se reúne con los miembros del Comité Académico a los fines de considerar la readmisión a la carrera de Posgrado ${t.carrera || '…'} ${n > 1 ? 'a los siguientes estudiantes' : fem ? 'a la siguiente estudiante' : 'al siguiente estudiante'}:`,
     bloques: estudiantes.map((e) => [['Estudiante', nombreNatural(e.estudiante_nombre) || '…'], ['Cohorte', e.cohorte || '…'], ['Registro', registroDe(e) || '…'], ['DNI', dniConPuntos(e.estudiante_dni) || '…']]),
-    p2: `Los miembros del Comité Académico de ${t.codigo || '…'} analizaron los antecedentes de ${n > 1 ? 'los estudiantes' : fem ? 'la estudiante' : 'el estudiante'} tomando la decisión de aceptar la readmisión a la ${nivel(t)} y elevar tal decisión a Decanato para su aprobación. Siendo las ${t.hora_fin || '…'} horas se da por finalizada la reunión acordando que cada miembro enviará su ratificación de la presente acta mediante correo electrónico.`,
+    p2: `Los miembros del Comité Académico de ${t.codigo || '…'} analizaron los antecedentes de ${n > 1 ? 'los estudiantes' : fem ? 'la estudiante' : 'el estudiante'} tomando la decisión de aceptar la readmisión ${aNivel(t)} y elevar tal decisión a Decanato para su aprobación. Siendo las ${t.hora_fin || '…'} horas se da por finalizada la reunión acordando que cada miembro enviará su ratificación de la presente acta mediante correo electrónico.`,
     comite: String(t.comite_academico ?? '').split('\n').map((x) => x.trim()).filter(Boolean),
   };
 }

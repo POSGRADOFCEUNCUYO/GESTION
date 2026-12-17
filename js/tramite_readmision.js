@@ -1,9 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612172231';
-import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612172231';
-import { fechaCorta } from './tf_docs.js?v=202612172231';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612172234';
+import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612172234';
+import { fechaCorta } from './tf_docs.js?v=202612172234';
 import {
   DOCUMENTOS_READMISION, armarNotaReadmisionDocx, armarActaReadmisionPdf, armarExpedienteReadmision, faltantesReadmision, nombreArchivoReadmision, registroDe, textoEditableActaReadmision,
-} from './tf_readmision_docs.js?v=202612172231';
+} from './tf_readmision_docs.js?v=202612172234';
 
 await exigirSesion();
 prepararEncabezado();
@@ -81,7 +81,7 @@ function mostrarEstado() {
 // ---------- Carreras (maestrías) ----------
 async function cargarProgramas() {
   const { data, error } = await sb.from('programas').select('id, codigo, nombre, tipo, comite_academico, coordinador, coordinador_cargo')
-    .in('tipo', ['maestria', 'especializacion']).order('nombre');
+    .order('nombre');
   if (error) throw error;
   programas = data;
   $('t-programa').insertAdjacentHTML('beforeend', data.map((p) => `<option value="${p.id}">${esc(p.nombre)} (${esc(p.codigo)})</option>`).join(''));

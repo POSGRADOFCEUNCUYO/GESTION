@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc, numero } from './comun.js?v=202612172231';
-import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612172231';
+import { sb, exigirSesion, prepararEncabezado, esc, numero } from './comun.js?v=202612172234';
+import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612172234';
 import {
   TIPOS_CONSTANCIA, MARCA_TABLA, textoConstancia, armarConstanciaPdf, armarConstanciaDocx, nombreArchivoConstancia, faltantesConstancia,
-} from './constancia_docs.js?v=202612172231';
+} from './constancia_docs.js?v=202612172234';
 
 await exigirSesion();
 prepararEncabezado();
@@ -84,7 +84,7 @@ $('c-tipo').addEventListener('change', async () => { aplicarTipo(); if ($('c-tip
 
 async function cargarProgramas() {
   const { data, error } = await sb.from('programas').select('id, codigo, nombre, tipo, coordinador, coordinador_cargo, acreditacion')
-    .in('tipo', ['maestria', 'especializacion', 'doctorado']).order('nombre');
+    .order('nombre');
   if (error) throw error;
   programas = data;
   $('c-programa').insertAdjacentHTML('beforeend', data.map((p) => `<option value="${p.id}">${esc(p.nombre)} (${esc(p.codigo)})</option>`).join(''));

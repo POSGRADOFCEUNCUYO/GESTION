@@ -1,4 +1,4 @@
-import { sb, exigirSesion, prepararEncabezado, esc, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202612172231';
+import { sb, exigirSesion, prepararEncabezado, esc, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202612172234';
 
 await exigirSesion();
 prepararEncabezado();
@@ -10,7 +10,7 @@ function avisar(texto, tipo = 'error') { $('mensajes').innerHTML = `<div class="
 
 async function cargar() {
   const { data, error } = await sb.from('programas').select('id, codigo, nombre, tipo, comite_academico, activo')
-    .in('tipo', ['maestria', 'especializacion', 'doctorado']).order('nombre');
+    .order('nombre');
   if (error) return mostrarError($('lista'), error);
   programas = data;
   dibujar();

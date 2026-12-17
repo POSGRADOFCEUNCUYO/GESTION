@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612172231';
-import { leerTexto, soloDigitos } from './lector.js?v=202612172231';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612172234';
+import { leerTexto, soloDigitos } from './lector.js?v=202612172234';
 import {
   ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta, textoEditableActaJurado,
-} from './tf_docs.js?v=202612172231';
+} from './tf_docs.js?v=202612172234';
 
 await exigirSesion();
 prepararEncabezado();
@@ -96,7 +96,7 @@ function mostrarEstado() {
 // ---------- Carreras (solo maestrías) ----------
 async function cargarProgramas() {
   const { data, error } = await sb.from('programas').select('id, codigo, nombre, tipo, comite_academico, coordinador, coordinador_cargo, resolucion_comite')
-    .in('tipo', ['maestria', 'especializacion']).order('nombre');
+    .order('nombre');
   if (error) throw error;
   programas = data;
   $('t-programa').insertAdjacentHTML('beforeend', data.map((p) => `<option value="${p.id}">${esc(p.nombre)} (${esc(p.codigo)})</option>`).join(''));
