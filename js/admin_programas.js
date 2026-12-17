@@ -3,7 +3,7 @@
 // módulos / asignaturas (obligaciones curriculares).
 // Los formularios se crean desde acá para usarlos en varias pantallas.
 // =====================================================================
-import { sb, esc, numero, fecha, TIPOS_PROGRAMA } from './comun.js?v=202612171509';
+import { sb, esc, numero, fecha, TIPOS_PROGRAMA, ES_ADMIN } from './comun.js?v=202612172221';
 
 const $ = (id) => document.getElementById(id);
 const errorEn = (cont, e) => { cont.innerHTML = `<div class="aviso aviso-error">${esc(e?.message ?? e)}</div>`; };
@@ -68,6 +68,10 @@ export async function abrirFormPrograma(prog = null, alGuardar = () => {}) {
       </div>
     </form>`);
   $('p-codigo').value = prog?.codigo ?? '';
+  // El nombre corto lo usan los correos automáticos: un gestor de carrera no lo cambia
+  const esAdmin = await ES_ADMIN;
+  $('p-codigo').disabled = !!prog && !esAdmin;
+  $('p-codigo').title = $('p-codigo').disabled ? 'Solo la administración cambia el nombre corto.' : '';
   $('p-tipo').value = prog?.tipo ?? 'maestria';
   $('p-nombre').value = prog?.nombre ?? '';
   $('p-plazo').value = prog?.plazo_meses ?? 36;
