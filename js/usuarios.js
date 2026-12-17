@@ -1,5 +1,5 @@
 // Usuarios: tipo de usuario (administrador / gestor de carrera) y carreras asignadas.
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171449';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171453';
 
 await exigirSesion();
 prepararEncabezado();
@@ -56,6 +56,7 @@ $('u-carreras').addEventListener('change', () => { $('u-aviso').innerHTML = ''; 
 
 function abrir(u) {
   editando = u;
+  $('u-email-caja').hidden = true; $('u-restablecer').hidden = false;
   $('dlg-titulo').textContent = u.nombre || u.email;
   $('u-email').textContent = `${u.email}${u.soy_yo ? ' · es tu cuenta' : ''}`;
   $('u-nombre').value = u.nombre ?? '';
@@ -67,6 +68,51 @@ function abrir(u) {
   $('dlg-usuario').showModal();
 }
 
+// ---------- Cuenta nueva ----------
+$('btn-nueva').addEventListener('click', () => {
+  abrir({ usuario_id: null, email: '', nombre: '', rol: 'gestor_carrera', activo: true, programas: [] });
+  $('dlg-titulo').textContent = 'Nueva cuenta';
+  $('u-email').textContent = 'Se crea con una contraseña provisoria que vas a ver al guardar.';
+  $('u-email-caja').hidden = false; $('u-restablecer').hidden = true;
+  $('u-email-nuevo').value = '';
+  setTimeout(() => $('u-email-nuevo').focus(), 50);
+});
+
+// Llama a la función del servidor que crea cuentas o restablece contraseñas (solo administradores)
+async function servidor(cuerpo) {
+  const { data, error } = await sb.functions.invoke('usuarios-admin', { body: cuerpo });
+  if (error) {
+    let msj = error.message;
+    try { msj = (await error.context.json()).error ?? msj; } catch { /* sin detalle */ }
+    throw new Error(msj);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+function mostrarClave(email, clave) {
+  $('clave-email').textContent = email;
+  $('clave-valor').textContent = clave;
+  $('clave-url').textContent = new URL('index.html', location.href).href;
+  $('clave-copiar').textContent = 'Copiar';
+  $('dlg-clave').showModal();
+}
+$('clave-copiar').addEventListener('click', async () => {
+  await navigator.clipboard.writeText(`Correo: ${$('clave-email').textContent}\nContraseña provisoria: ${$('clave-valor').textContent}\nIngreso: ${$('clave-url').textContent}`);
+  $('clave-copiar').textContent = 'Copiado';
+});
+
+$('u-restablecer').addEventListener('click', async () => {
+  if (!confirm(`¿Generar una contraseña provisoria nueva para ${editando.email}? La anterior deja de funcionar.`)) return;
+  $('u-restablecer').disabled = true;
+  try {
+    const r = await servidor({ accion: 'restablecer', usuario_id: editando.usuario_id });
+    $('dlg-usuario').close();
+    mostrarClave(editando.email, r.clave);
+  } catch (e) { $('u-aviso').innerHTML = `<div class="aviso aviso-error" style="margin-top:var(--space-3)">${esc(e.message)}</div>`; }
+  $('u-restablecer').disabled = false;
+});
+
 $('lista').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-editar]');
   if (b) abrir(usuarios.find((u) => u.usuario_id === b.dataset.editar));
@@ -77,6 +123,20 @@ $('u-guardar').addEventListener('click', async () => {
   const progs = [...$('u-carreras').querySelectorAll('input:checked')].map((i) => Number(i.value));
   if (rol === 'gestor_carrera' && $('u-activo').checked && !progs.length) {
     $('u-aviso').innerHTML = '<div class="aviso aviso-error" style="margin-top:var(--space-3)">Marcá al menos una carrera.</div>'; return;
+  }
+  if (!editando.usuario_id) {   // cuenta nueva
+    const email = $('u-email-nuevo').value.trim();
+    if (!email) { $('u-aviso').innerHTML = '<div class="aviso aviso-error" style="margin-top:var(--space-3)">Escribí el correo.</div>'; return; }
+    if (!rol) { $('u-aviso').innerHTML = '<div class="aviso aviso-error" style="margin-top:var(--space-3)">Elegí el tipo de usuario.</div>'; return; }
+    $('u-guardar').disabled = true;
+    try {
+      const r = await servidor({ accion: 'crear', email, nombre: $('u-nombre').value.trim() || null, rol, activo: $('u-activo').checked, programas: rol === 'gestor_carrera' ? progs : [] });
+      $('dlg-usuario').close();
+      await cargar();
+      mostrarClave(r.email, r.clave);
+    } catch (e) { $('u-aviso').innerHTML = `<div class="aviso aviso-error" style="margin-top:var(--space-3)">${esc(e.message)}</div>`; }
+    $('u-guardar').disabled = false;
+    return;
   }
   if (editando.soy_yo && rol !== 'administrador' && !confirm('Estás quitándote el permiso de administrador. Si seguís, vas a perder acceso a esta pantalla. ¿Continuar?')) return;
   $('u-guardar').disabled = true;

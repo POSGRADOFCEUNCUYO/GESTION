@@ -1,6 +1,6 @@
 // Funciones compartidas por todas las pantallas.
 import { createClient } from './supabase-2.45.4.js';   // copia local (antes venía de un sitio externo, en varias partes)
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171449';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171453';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -14,6 +14,10 @@ export async function exigirSesion() {
   if (!session) {
     location.replace('index.html');
     return new Promise(() => {}); // detiene la pantalla mientras redirige
+  }
+  if (session.user?.user_metadata?.debe_cambiar_clave === true) {   // contraseña provisoria: primero la cambia
+    location.replace('index.html');
+    return new Promise(() => {});
   }
   sb.rpc('es_admin').then(async ({ data: esAdmin, error }) => {
     if (error || !esAdmin) {

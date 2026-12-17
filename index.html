@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Ingresar · Gestión de Posgrado FCE</title>
-  <link rel="stylesheet" href="css/estilos.css?v=202612171449">
+  <link rel="stylesheet" href="css/estilos.css?v=202612171453">
   <link rel="preload" href="fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="js/supabase-2.45.4.js">
-  <link rel="modulepreload" href="js/config.js?v=202612171449">
-  <link rel="modulepreload" href="js/comun.js?v=202612171449">
+  <link rel="modulepreload" href="js/config.js?v=202612171453">
+  <link rel="modulepreload" href="js/comun.js?v=202612171453">
 </head>
 <body class="pagina-login">
   <form class="caja-login" id="form-login" novalidate>
@@ -30,6 +30,19 @@
     <p class="pie-login">Acceso restringido. Los datos personales están protegidos según la Ley 25.326.</p>
   </form>
 
-  <script type="module" src="js/login.js?v=202612171449"></script>
+  <form class="caja-login" id="form-clave" novalidate hidden>
+    <span class="marca" aria-hidden="true"></span>
+    <h1>Elegí tu contraseña</h1>
+    <p class="sub">Entraste con una contraseña provisoria. Elegí una propia para seguir.</p>
+    <div id="mensaje-clave"></div>
+    <label for="clave-nueva">Contraseña nueva</label>
+    <input type="password" id="clave-nueva" autocomplete="new-password" minlength="10" required>
+    <div class="ayuda" style="margin-top:4px">Al menos 10 caracteres.</div>
+    <label for="clave-repetir">Repetila</label>
+    <input type="password" id="clave-repetir" autocomplete="new-password" required>
+    <button type="submit" class="btn btn-primario btn-ancho" id="btn-clave">Guardar y entrar</button>
+  </form>
+
+  <script type="module" src="js/login.js?v=202612171453"></script>
 </body>
 </html>

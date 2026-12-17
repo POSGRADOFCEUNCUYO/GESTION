@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Usuarios · Gestión de Posgrado FCE</title>
-  <link rel="stylesheet" href="css/estilos.css?v=202612171449">
+  <link rel="stylesheet" href="css/estilos.css?v=202612171453">
   <link rel="preload" href="fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="js/supabase-2.45.4.js">
-  <link rel="modulepreload" href="js/config.js?v=202612171449">
-  <link rel="modulepreload" href="js/comun.js?v=202612171449">
+  <link rel="modulepreload" href="js/config.js?v=202612171453">
+  <link rel="modulepreload" href="js/comun.js?v=202612171453">
 </head>
 <body>
   <header class="encabezado">
@@ -31,10 +31,11 @@
   <main>
     <div id="mensajes"></div>
     <div class="aviso aviso-info" style="margin-bottom:var(--space-4)">
-      <strong>Para agregar una persona:</strong> primero creá su cuenta en Supabase (Authentication → Users → “Invite user”, con su correo).
-      Cuando aparezca en esta lista, tocá “Editar” y elegí el tipo de usuario y, si es gestor, sus carreras.
+      <strong>Para agregar una persona:</strong> tocá “Nueva cuenta”, escribí su correo y elegí el tipo de usuario y sus carreras.
+      El sistema genera una <strong>contraseña provisoria</strong> para que se la pases; la primera vez que entre, la cambia por una propia.
       <div class="ayuda" style="margin-top:6px">Por ahora los <strong>gestores de carrera todavía no pueden entrar</strong>: se habilita cuando terminemos el filtro por carrera en todas las pantallas.</div>
     </div>
+    <div class="barra"><div></div><div class="fila-btn"><button type="button" class="btn btn-primario" id="btn-nueva">Nueva cuenta</button></div></div>
     <div class="tabla-contenedor" id="lista"><div class="cargando">Cargando…</div></div>
   </main>
 
@@ -42,6 +43,8 @@
     <form method="dialog" id="form-usuario" novalidate>
       <h2 id="dlg-titulo">Usuario</h2>
       <div class="ayuda" id="u-email" style="margin-bottom:var(--space-3)"></div>
+      <div id="u-email-caja"><label for="u-email-nuevo">Correo electrónico</label>
+      <input type="email" id="u-email-nuevo" maxlength="200" autocomplete="off" style="margin-bottom:var(--space-3)"></div>
       <label for="u-nombre">Nombre y apellido</label>
       <input type="text" id="u-nombre" maxlength="120">
       <label for="u-rol" style="margin-top:var(--space-3)">Tipo de usuario</label>
@@ -57,12 +60,26 @@
       <label class="check" style="margin-top:var(--space-3)"><input type="checkbox" id="u-activo"> Activo (si lo desmarcás, no puede entrar)</label>
       <div id="u-aviso"></div>
       <div class="acciones">
+        <button type="button" class="btn-link" id="u-restablecer" style="margin-right:auto">Restablecer contraseña…</button>
         <button type="button" class="btn btn-secundario" id="u-cancelar">Cancelar</button>
         <button type="button" class="btn btn-primario" id="u-guardar">Guardar</button>
       </div>
     </form>
   </dialog>
 
-  <script type="module" src="js/usuarios.js?v=202612171449"></script>
+  <dialog id="dlg-clave" aria-labelledby="clave-titulo">
+    <form method="dialog">
+      <h2 id="clave-titulo">Contraseña provisoria</h2>
+      <div class="ayuda" style="margin-bottom:var(--space-3)">Pasásela a la persona por un medio privado (no la vas a poder volver a ver). La primera vez que entre, el sistema le pide que la cambie por una propia.</div>
+      <div><div class="ayuda">Correo</div><div id="clave-email"></div></div>
+      <div style="margin-top:var(--space-2)"><div class="ayuda">Contraseña provisoria</div>
+        <div style="display:flex;gap:8px;align-items:center"><code id="clave-valor" style="font-size:20px;letter-spacing:2px"></code>
+        <button type="button" class="btn btn-secundario" id="clave-copiar">Copiar</button></div></div>
+      <div class="ayuda" style="margin-top:var(--space-3)">Para entrar: <span id="clave-url"></span></div>
+      <div class="acciones"><button type="submit" class="btn btn-primario">Listo</button></div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/usuarios.js?v=202612171453"></script>
 </body>
 </html>
