@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Dashboard · Gestión de Posgrado FCE</title>
-  <link rel="stylesheet" href="css/estilos.css?v=202612171453">
+  <link rel="stylesheet" href="css/estilos.css?v=202612171509">
   <link rel="preload" href="fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="js/supabase-2.45.4.js">
-  <link rel="modulepreload" href="js/config.js?v=202612171453">
-  <link rel="modulepreload" href="js/comun.js?v=202612171453">
+  <link rel="modulepreload" href="js/config.js?v=202612171509">
+  <link rel="modulepreload" href="js/comun.js?v=202612171509">
 </head>
 <body>
   <header class="encabezado">
@@ -19,7 +19,7 @@
           <h1><a href="dashboard.html" aria-current="page">Gestión de Posgrado</a></h1>
           <a class="seccion-tab" href="tramites.html">Trámites</a>
           <a class="seccion-tab" href="preinscripciones.html">Preinscripciones</a>
-          <a class="seccion-tab" href="usuarios.html">Usuarios</a>
+          <a class="seccion-tab solo-admin" href="usuarios.html">Usuarios</a>
         </nav>
         <div class="sub">Facultad de Ciencias Económicas · UNCUYO</div>
       </div>
@@ -42,7 +42,7 @@
     <section class="seccion">
       <div class="barra">
         <h2>Programas y cursos</h2>
-        <button class="btn btn-primario" id="btn-nuevo-prog" type="button">Nuevo programa o curso</button>
+        <button class="btn btn-primario solo-admin" id="btn-nuevo-prog" type="button">Nuevo programa o curso</button>
       </div>
       <div class="tarjetas" id="tarjetas"><div class="cargando">Cargando…</div></div>
     </section>
@@ -53,6 +53,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/dashboard.js?v=202612171453"></script>
+  <script type="module" src="js/dashboard.js?v=202612171509"></script>
 </body>
 </html>

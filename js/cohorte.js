@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612171453';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612171453';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612171509';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612171509';
 
 await exigirSesion();
 prepararEncabezado();
@@ -357,6 +357,14 @@ $('form-inscribir').addEventListener('submit', async (ev) => {
         const ok = confirm(`Ya existe un estudiante con ese documento: ${existente.apellido}, ${existente.nombre ?? ''}.\n¿Inscribir a esa persona en esta cohorte?`);
         if (!ok) { btn.disabled = false; return; }
         estudianteId = existente.id;
+      } else {
+        // Puede estar inscripto en una carrera que este usuario no gestiona: se reutiliza (sin ver sus datos)
+        const { data: idOtro } = await sb.rpc('estudiante_id_por_documento', { p_documento: nroDoc });
+        if (idOtro) {
+          const ok = confirm('Ya hay un estudiante con ese documento en el sistema (inscripto en otra carrera).\n¿Inscribir a esa misma persona en esta cohorte?');
+          if (!ok) { btn.disabled = false; return; }
+          estudianteId = idOtro;
+        }
       }
     }
 

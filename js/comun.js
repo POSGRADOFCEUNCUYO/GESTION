@@ -1,6 +1,6 @@
 // Funciones compartidas por todas las pantallas.
 import { createClient } from './supabase-2.45.4.js';   // copia local (antes venía de un sitio externo, en varias partes)
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171453';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171509';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -19,14 +19,24 @@ export async function exigirSesion() {
     location.replace('index.html');
     return new Promise(() => {});
   }
-  sb.rpc('es_admin').then(async ({ data: esAdmin, error }) => {
-    if (error || !esAdmin) {
+  // Gestor de carrera: se ocultan las opciones de administración (se recuerda para no mostrarlas ni un instante)
+  try { if (sessionStorage.getItem('es_gestor') === '1') document.body.classList.add('es-gestor'); } catch { /* sin almacenamiento */ }
+  ES_ADMIN = Promise.all([sb.rpc('es_usuario'), sb.rpc('es_admin')]).then(async ([u, a]) => {
+    if (u.error || !u.data) {
       await sb.auth.signOut();
       location.replace('index.html?sin_permiso=1');
+      return false;
     }
+    const admin = a.data === true;
+    document.body.classList.toggle('es-gestor', !admin);
+    try { sessionStorage.setItem('es_gestor', admin ? '0' : '1'); } catch { /* sin almacenamiento */ }
+    return admin;
   });
   return session;
 }
+
+// true si quien usa el sistema es administrador (false: gestor de carrera). Se completa al llamar exigirSesion().
+export let ES_ADMIN = Promise.resolve(false);
 
 export async function cerrarSesion() {
   await sb.auth.signOut();

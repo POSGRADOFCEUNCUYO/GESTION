@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Preinscripciones · Gestión de Posgrado FCE</title>
-  <link rel="stylesheet" href="css/estilos.css?v=202612171453">
+  <link rel="stylesheet" href="css/estilos.css?v=202612171509">
   <link rel="preload" href="fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="js/supabase-2.45.4.js">
-  <link rel="modulepreload" href="js/config.js?v=202612171453">
-  <link rel="modulepreload" href="js/comun.js?v=202612171453">
+  <link rel="modulepreload" href="js/config.js?v=202612171509">
+  <link rel="modulepreload" href="js/comun.js?v=202612171509">
 </head>
 <body>
   <header class="encabezado">
@@ -19,7 +19,7 @@
           <a href="dashboard.html">Gestión de Posgrado</a>
           <a class="seccion-tab" href="tramites.html">Trámites</a>
           <h1><a href="preinscripciones.html" aria-current="page">Preinscripciones</a></h1>
-          <a class="seccion-tab" href="usuarios.html">Usuarios</a>
+          <a class="seccion-tab solo-admin" href="usuarios.html">Usuarios</a>
         </nav>
         <div class="sub">Postulaciones en línea a las carreras: documentación, estado y aceptación.</div>
       </div>
@@ -54,7 +54,7 @@
       <div class="tabla-contenedor" id="lista"><div class="cargando">Cargando…</div></div>
     </section>
 
-    <section class="seccion">
+    <section class="seccion solo-admin">
       <div class="barra">
         <div>
           <h2 style="font-size:var(--fs-base)">Enlaces de preinscripción</h2>
@@ -64,7 +64,7 @@
       </div>
       <div class="tabla-contenedor" id="enlaces"><div class="cargando">Cargando…</div></div>
     </section>
-    <section class="seccion">
+    <section class="seccion solo-admin">
       <details class="pub-caja" id="caja-correo">
         <summary><strong>Correo automático (Google Apps Script)</strong> <span class="ayuda" id="estado-correo"></span></summary>
         <p class="ayuda" style="margin-top:var(--space-2)">Datos para configurar el Google Apps Script que envía el código de acceso, “Olvidé mi código” y los avisos de entrevista. No compartas la clave secreta.</p>
@@ -130,6 +130,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/preinscripciones.js?v=202612171453"></script>
+  <script type="module" src="js/preinscripciones.js?v=202612171509"></script>
 </body>
 </html>

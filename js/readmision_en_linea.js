@@ -1,7 +1,7 @@
 // Solicitudes de readmisión recibidas en línea (preinscripción) → trámite de readmisión.
 // Arma un BORRADOR en Trámites → Readmisión con los datos y copia los documentos que subió el estudiante.
-import { sb } from './comun.js?v=202612171453';
-import { nombreArchivoReadmision } from './tf_readmision_docs.js?v=202612171453';
+import { sb } from './comun.js?v=202612171509';
+import { nombreArchivoReadmision } from './tf_readmision_docs.js?v=202612171509';
 
 // Documentos de la solicitud en línea que tienen su lugar en el trámite (misma clave)
 const DOCS = ['nota_estudiante', 'arancel', 'dni', 'diploma'];
@@ -31,8 +31,8 @@ export async function pasarATramite(preinscId) {
   let estudianteId = null;
   const dni = digitos(p.nro_documento);
   if (dni) {
-    const { data: est } = await sb.from('estudiantes').select('id, nro_documento').ilike('nro_documento', `%${dni.slice(-6)}%`);
-    estudianteId = (est ?? []).find((e) => digitos(e.nro_documento) === dni)?.id ?? null;
+    const { data: idEst } = await sb.rpc('estudiante_id_por_documento', { p_documento: dni });
+    estudianteId = idEst ?? null;
   }
   const nombre = [String(p.apellido ?? '').trim().toUpperCase(), String(p.nombre ?? '').trim()].filter(Boolean).join(', ');
 

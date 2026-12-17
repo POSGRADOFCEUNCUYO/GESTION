@@ -1,10 +1,10 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171453';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171453';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171453';
-import { pasarATramite } from './readmision_en_linea.js?v=202612171453';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171509';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171509';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171509';
+import { pasarATramite } from './readmision_en_linea.js?v=202612171509';
 
 await exigirSesion();
 prepararEncabezado();
@@ -286,6 +286,13 @@ $('form-aceptar').addEventListener('submit', async (ev) => {
         if (Object.keys(vacios).length) {
           const { error: eu } = await sb.from('estudiantes').update(vacios).eq('id', ex.id);
           if (eu) throw eu;
+        }
+      } else {
+        // Puede estar inscripto en una carrera que este usuario no gestiona: se reutiliza (sin ver sus datos)
+        const { data: idOtro } = await sb.rpc('estudiante_id_por_documento', { p_documento: p.nro_documento });
+        if (idOtro) {
+          if (!confirm('Ya hay un estudiante con ese documento en el sistema (inscripto en otra carrera).\nSe inscribe a esa misma persona en esta carrera. ¿Continuar?')) { btn.disabled = false; return; }
+          estudianteId = idOtro;
         }
       }
     }

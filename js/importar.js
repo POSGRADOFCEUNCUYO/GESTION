@@ -3,7 +3,7 @@
 // Usa SheetJS (se carga solo cuando hace falta). El archivo se lee en el
 // navegador: no se sube a ningún servidor, solo se guardan los datos en la base.
 // =====================================================================
-import { sb, esc, numero } from './comun.js?v=202612171453';
+import { sb, esc, numero } from './comun.js?v=202612171509';
 
 const URL_XLSX = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
 let cargaXlsx = null;
@@ -209,8 +209,19 @@ export async function cruzarConBase(registros, { programaId }) {
   const nombreCoh = new Map(cohs.map((c) => [c.id, c.nombre]));
   const vigentePor = new Map(vigentes.map((v) => [v.estudiante_id, nombreCoh.get(v.cohorte_id)]));
 
+  // Documentos que no aparecen: pueden ser de estudiantes de otra carrera que este usuario no ve.
+  const faltan = registros.filter((r) => r.datos.nro_documento && !porDoc.has(`${r.datos.tipo_documento}:${soloAlfanum(r.datos.nro_documento)}`));
+  const otros = await Promise.all(faltan.map((r) => sb.rpc('estudiante_id_por_documento', { p_documento: r.datos.nro_documento }).then(({ data }) => data)));
+  faltan.forEach((r, i) => { if (otros[i]) r.existenteOtraCarrera = otros[i]; });
+
   for (const r of registros) {
     const d = r.datos;
+    if (r.existenteOtraCarrera) {
+      r.existente = { id: r.existenteOtraCarrera };
+      if (vigentePor.has(r.existenteOtraCarrera)) r.errores.push(`Ya tiene una inscripción vigente en este programa (${vigentePor.get(r.existenteOtraCarrera)}). Si corresponde, usá Readmisión.`);
+      else r.avisos.push('Ya existe en el sistema (inscripto en otra carrera): se inscribe a esa misma persona');
+      continue;
+    }
     const ex = d.nro_documento ? porDoc.get(`${d.tipo_documento}:${soloAlfanum(d.nro_documento)}`) : null;
     if (ex) {
       r.existente = ex;

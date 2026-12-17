@@ -1,8 +1,9 @@
 // Usuarios: tipo de usuario (administrador / gestor de carrera) y carreras asignadas.
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171453';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError, ES_ADMIN } from './comun.js?v=202612171509';
 
 await exigirSesion();
 prepararEncabezado();
+if (!(await ES_ADMIN)) location.replace('dashboard.html');
 
 const $ = (id) => document.getElementById(id);
 const ROLES = { administrador: 'Administrador', gestor_carrera: 'Gestor de carrera' };

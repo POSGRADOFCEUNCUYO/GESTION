@@ -1,4 +1,4 @@
-import { sb, esc } from './comun.js?v=202612171453';
+import { sb, esc } from './comun.js?v=202612171509';
 
 const form = document.getElementById('form-login');
 const mensaje = document.getElementById('mensaje');
@@ -24,11 +24,11 @@ function entrar(user) {
   else location.replace('dashboard.html');
 }
 
-// Si ya hay sesión de administrador, entra directo.
+// Si ya hay sesión de un usuario habilitado (administrador o gestor), entra directo.
 const { data: { session } } = await sb.auth.getSession();
 if (session) {
-  const { data: esAdmin } = await sb.rpc('es_admin');
-  if (esAdmin) entrar(session.user);
+  const { data: esUsuario } = await sb.rpc('es_usuario');
+  if (esUsuario) entrar(session.user);
 }
 
 document.getElementById('form-clave').addEventListener('submit', async (ev) => {
@@ -71,8 +71,8 @@ form.addEventListener('submit', async (ev) => {
     return;
   }
 
-  const { data: esAdmin } = await sb.rpc('es_admin');
-  if (!esAdmin) {
+  const { data: esUsuario } = await sb.rpc('es_usuario');
+  if (!esUsuario) {
     await sb.auth.signOut();
     avisar('Tu usuario no tiene permisos para usar el sistema. Consultá con el administrador.');
     boton.disabled = false;

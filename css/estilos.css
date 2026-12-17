@@ -555,3 +555,6 @@ a.contador:hover .etq { color: var(--accent); text-decoration: underline; }
 .pub-aviso-entrevista { margin-top: var(--space-2); padding: var(--space-2); border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: var(--radius-sm); font-size: var(--fs-sm); line-height: 1.5; }
 .pub-aviso-paso { display: block; margin-top: 6px; color: var(--text-muted); }
 .pub-volver { margin-bottom: var(--space-2); }
+
+/* Gestor de carrera: no ve lo que es solo de administración */
+.es-gestor .solo-admin { display: none !important; }

@@ -1,5 +1,5 @@
-import { abrirFormPrograma, eliminarPrograma, abrirFormPlan, eliminarPlan, abrirEditorObligaciones } from './admin_programas.js?v=202612171453';
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202612171453';
+import { abrirFormPrograma, eliminarPrograma, abrirFormPlan, eliminarPlan, abrirEditorObligaciones } from './admin_programas.js?v=202612171509';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202612171509';
 
 await exigirSesion();
 prepararEncabezado();
@@ -247,7 +247,7 @@ async function cargarPlanes() {
         <div class="meta">${numero(nObl.filter((o) => o.es_calificable).length)} columna(s) con nota · ${numero(nObl.length)} ítem(s) en total</div>
         <div class="meta">${p.horas_totales ? `${numero(p.horas_totales)} hs · ` : ''}${numero(nCoh)} cohorte(s) lo usan${p.vigente_hasta ? ` · vigente hasta ${fecha(p.vigente_hasta)}` : ''}</div>
       </div>
-      <div class="tarjeta-acciones">
+      <div class="tarjeta-acciones solo-admin">
         <button type="button" class="btn-link" data-obl="${p.id}">Módulos y asignaturas</button>
         <button type="button" class="btn-link" data-plan="${p.id}">Editar</button>
         ${nCoh === 0 ? `<button type="button" class="btn-link peligro" data-del-plan="${p.id}">Eliminar</button>` : ''}

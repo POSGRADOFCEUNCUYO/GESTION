@@ -1,9 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171453';
-import { dniConPuntos } from './tf_docs.js?v=202612171453';
-import { faltantesReadmision, registroDe } from './tf_readmision_docs.js?v=202612171453';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171509';
+import { dniConPuntos } from './tf_docs.js?v=202612171509';
+import { faltantesReadmision, registroDe } from './tf_readmision_docs.js?v=202612171509';
 
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171453';
-import { solicitudesSinTramite, pasarATramite } from './readmision_en_linea.js?v=202612171453';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171509';
+import { solicitudesSinTramite, pasarATramite } from './readmision_en_linea.js?v=202612171509';
 
 await exigirSesion();
 prepararEncabezado();
