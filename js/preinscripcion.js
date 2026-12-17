@@ -5,8 +5,8 @@
 //   ?p=CÓDIGO  → enlace personal (lo puede mandar la Secretaría): vuelve directo.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612171402';
-import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612171402';
+import { sb, esc } from './comun.js?v=202612171408';
+import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612171408';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -31,7 +31,6 @@ const DOCS_READMISION = [
   ['arancel', 'Comprobante de pago del arancel', ''],
   ['dni', 'DNI o pasaporte', 'Frente y dorso del DNI. Si sos extranjero/a, la hoja de datos del pasaporte.'],
   ['diploma', 'Diploma del título de grado', 'Frente y dorso.'],
-  ['certificado', 'Certificado de Guaraní', 'Certificado o historia académica de Guaraní.'],
 ];
 // Tipo de solicitud: "postulacion" (inscripción nueva) o "readmision"
 let modo = 'postulacion';

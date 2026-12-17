@@ -1,9 +1,9 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171402';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171402';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171402';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171408';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171408';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171408';
 
 await exigirSesion();
 prepararEncabezado();
@@ -11,7 +11,7 @@ prepararEncabezado();
 const $ = (id) => document.getElementById(id);
 const CARPETA = 'preinscripciones';
 const DOCS = [['dni', 'DNI o pasaporte'], ['partida', 'Partida de nacimiento'], ['titulo', 'Diploma del título de grado'], ['analitico', 'Analítico de egreso de grado']];
-const DOCS_READM = [['nota_estudiante', 'Nota firmada solicitando la readmisión'], ['arancel', 'Comprobante de pago del arancel'], ['dni', 'DNI o pasaporte'], ['diploma', 'Diploma del título de grado'], ['certificado', 'Certificado de Guaraní']];
+const DOCS_READM = [['nota_estudiante', 'Nota firmada solicitando la readmisión'], ['arancel', 'Comprobante de pago del arancel'], ['dni', 'DNI o pasaporte'], ['diploma', 'Diploma del título de grado']];
 const esReadm = (p) => p.tipo === 'readmision';
 const docsDe = (p) => (esReadm(p) ? DOCS_READM : DOCS);
 const TODOS_DOCS = [...new Map([...DOCS, ...DOCS_READM].map((d) => [d[0], d])).values()];
