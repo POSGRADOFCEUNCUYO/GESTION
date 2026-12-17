@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612161544">
+  <link rel="stylesheet" href="css/estilos.css?v=202612171147">
 </head>
 <body class="pagina-publica">
   <header class="pub-encabezado">
@@ -29,6 +29,7 @@
       <div class="pub-opciones">
         <button type="button" class="pub-opcion" id="op-empezar"><strong>Empezar mi postulación</strong><span>Es la primera vez que entro.</span></button>
         <button type="button" class="pub-opcion" id="op-continuar"><strong>Continuar mi postulación</strong><span>Ya empecé y tengo mi código de acceso.</span></button>
+        <button type="button" class="pub-opcion" id="op-readmision"><strong>Solicitar readmisión</strong><span>Ya cursé la carrera y quiero volver a inscribirme.</span></button>
         <button type="button" class="pub-opcion" id="op-entrevista"><strong>Solicitar entrevista de admisión</strong><span>Opcional: si querés hablar con el director/a o coordinador/a de la carrera.</span></button>
       </div>
       <form class="pub-caja" id="form-continuar" hidden novalidate>
@@ -119,7 +120,7 @@
             <select id="d-tipo_documento"><option value="">Elegí…</option><option value="DNI">DNI</option><option value="Pasaporte">Pasaporte (extranjeros)</option></select></div>
           <div><label for="d-nro_documento">Número de documento</label><input type="text" id="d-nro_documento" maxlength="20" inputmode="text"></div>
         </div>
-        <div class="fila-2">
+        <div class="fila-2 solo-postulacion">
           <div><label for="d-fecha_nacimiento">Fecha de nacimiento</label><input type="date" id="d-fecha_nacimiento" min="1930-01-01"></div>
           <div><label for="d-nacionalidad">Nacionalidad</label><input type="text" id="d-nacionalidad" maxlength="60"></div>
         </div>
@@ -127,6 +128,7 @@
           <div><label for="d-email">Correo electrónico</label><input type="email" id="d-email" maxlength="120" autocomplete="email"><div id="v-email"></div></div>
           <div><label for="d-telefono">Teléfono</label><input type="tel" id="d-telefono" maxlength="40" autocomplete="tel"></div>
         </div>
+        <div class="solo-postulacion">
         <label for="d-domicilio">Domicilio</label><input type="text" id="d-domicilio" maxlength="200" autocomplete="street-address" placeholder="Calle, número, localidad, provincia">
 
         <h2 class="pub-sub">Formación de grado</h2>
@@ -134,6 +136,21 @@
         <div class="fila-2">
           <div><label for="d-universidad_egreso">Universidad de egreso</label><input type="text" id="d-universidad_egreso" maxlength="200"></div>
           <div><label for="d-anio_egreso">Año de egreso</label><input type="text" id="d-anio_egreso" maxlength="4" inputmode="numeric" placeholder="aaaa"></div>
+        </div>
+        </div>
+
+        <div class="solo-readmision" hidden>
+          <label for="d-cohorte_cursada">Cohorte en la que cursaste</label>
+          <input type="text" id="d-cohorte_cursada" maxlength="40" placeholder="Ej.: 2022-2024">
+
+          <h2 class="pub-sub">Nota de solicitud de readmisión</h2>
+          <p class="ayuda">La nota ya está armada con tus datos y dirigida al director/a o coordinador/a de la carrera. <strong>Escribí los motivos</strong> donde dice “[escribí acá los motivos…]”. Podés cambiar cualquier parte del texto. Después tocá “Guardar”, descargala en Word, imprimila o firmala y subila abajo en “Nota firmada”.</p>
+          <textarea id="d-texto_nota" rows="27" maxlength="6000" class="pub-nota"></textarea>
+          <div class="acciones" style="justify-content:flex-start">
+            <button type="button" class="btn btn-secundario" id="btn-nota-word">Descargar la nota en Word</button>
+            <button type="button" class="btn-link" id="btn-nota-rearmar">Volver a armar la nota con mis datos</button>
+            <span class="ayuda" id="aviso-nota"></span>
+          </div>
         </div>
 
         <label class="check pub-consentimiento"><input type="checkbox" id="d-consentimiento">
@@ -159,6 +176,6 @@
     <p class="pub-pie">Consultas: Secretaría de Posgrado, Investigación e Internacionalización · Facultad de Ciencias Económicas · Universidad Nacional de Cuyo.</p>
   </main>
 
-  <script type="module" src="js/preinscripcion.js?v=202612161544"></script>
+  <script type="module" src="js/preinscripcion.js?v=202612171147"></script>
 </body>
 </html>

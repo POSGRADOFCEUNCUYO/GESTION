@@ -6,8 +6,8 @@
 // Textos tomados de los trámites modelo de cada tipo de carrera (nota de
 // elevación y acta del Comité): maestría (MAGNAGRO) y especialización (Esp. en Costos).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202612161544';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612161544';
+import { cargarScript } from './lector.js?v=202612171147';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612171147';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 export const LOGO = 'img/logo_posgrado.jpg';
@@ -210,11 +210,11 @@ export async function armarNotaDocx(t) {
 }
 
 // Arma el .docx (A4, logo de Posgrado en el encabezado, pie institucional opcional)
-export async function docxDesdeCuerpo(cuerpo, { fuente = 'Calibri', pie = null } = {}) {
+export async function docxDesdeCuerpo(cuerpo, { fuente = 'Calibri', pie = null, logo = true } = {}) {
   await cargarScript(URL_JSZIP);
   const documento = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<w:body>${cuerpo}<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/>${pie ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ''}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1800" w:right="1417" w:bottom="1417" w:left="1417" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+<w:body>${cuerpo}<w:sectPr>${logo ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ''}${pie ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ''}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1800" w:right="1417" w:bottom="1417" w:left="1417" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
 
   // Logo: 11 cm de ancho (proporción del archivo 1109 × 135)
   const cx = 3960000, cy = Math.round(cx * 135 / 1109);

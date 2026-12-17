@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612161544">
+  <link rel="stylesheet" href="css/estilos.css?v=202612171147">
 </head>
 <body>
   <header class="encabezado">
@@ -34,6 +34,11 @@
         <div class="fila-btn" style="flex-wrap:wrap">
           <input type="search" id="buscar" placeholder="Buscar por apellido, nombre, documento o correo…" aria-label="Buscar" style="width:300px;max-width:100%">
           <select id="f-carrera" aria-label="Filtrar por carrera" style="width:auto"><option value="">Todas las carreras</option></select>
+          <select id="f-tipo" aria-label="Filtrar por tipo" style="width:auto">
+            <option value="">Postulaciones y readmisiones</option>
+            <option value="postulacion">Solo postulaciones</option>
+            <option value="readmision">Solo readmisiones</option>
+          </select>
           <select id="f-estado" aria-label="Filtrar por estado" style="width:auto">
             <option value="">Todos los estados</option>
             <option value="completa">Completas (pendientes de revisión)</option>
@@ -120,6 +125,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/preinscripciones.js?v=202612161544"></script>
+  <script type="module" src="js/preinscripciones.js?v=202612171147"></script>
 </body>
 </html>

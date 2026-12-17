@@ -1,9 +1,9 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612161544';
-import { SUPABASE_URL, SUPABASE_KEY, CORREO_PREINSC_URL } from './config.js?v=202612161544';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612161544';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171147';
+import { SUPABASE_URL, SUPABASE_KEY, CORREO_PREINSC_URL } from './config.js?v=202612171147';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171147';
 
 await exigirSesion();
 prepararEncabezado();
@@ -11,6 +11,10 @@ prepararEncabezado();
 const $ = (id) => document.getElementById(id);
 const CARPETA = 'preinscripciones';
 const DOCS = [['dni', 'DNI o pasaporte'], ['partida', 'Partida de nacimiento'], ['titulo', 'Diploma del título de grado'], ['analitico', 'Analítico de egreso de grado']];
+const DOCS_READM = [['nota_estudiante', 'Nota firmada solicitando la readmisión'], ['arancel', 'Comprobante de pago del arancel'], ['dni', 'DNI o pasaporte'], ['diploma', 'Diploma del título de grado'], ['certificado', 'Certificado de Guaraní']];
+const esReadm = (p) => p.tipo === 'readmision';
+const docsDe = (p) => (esReadm(p) ? DOCS_READM : DOCS);
+const TODOS_DOCS = [...new Map([...DOCS, ...DOCS_READM].map((d) => [d[0], d])).values()];
 let postulaciones = [];
 let enlaces = [];
 let programas = new Map();
@@ -30,7 +34,7 @@ const ESTADO = {
   aceptada: ['Aceptada', 'est-activo'], rechazada: ['Rechazada', 'est-baja'],
 };
 const chip = (p) => { const [t, c] = ESTADO[estadoDe(p)]; return `<span class="chip ${c}">${esc(t)}</span>`; };
-const archivosDe = (p) => DOCS.flatMap(([k]) => (p.archivos?.[k] ?? []).map((a) => ({ ...a, tipoDoc: k })));
+const archivosDe = (p) => docsDe(p).flatMap(([k]) => (p.archivos?.[k] ?? []).map((a) => ({ ...a, tipoDoc: k })));
 
 // ---------- Carga ----------
 async function cargar() {
@@ -66,10 +70,11 @@ function contadores() {
 // ---------- Lista de postulaciones ----------
 function dibujar() {
   const q = sinTildes($('buscar').value.trim());
-  const car = $('f-carrera').value; const est = $('f-estado').value;
+  const car = $('f-carrera').value; const est = $('f-estado').value; const tip = $('f-tipo').value;
   const filas = postulaciones
     .filter((p) => !car || String(p.programa_id) === car)
     .filter((p) => !est || estadoDe(p) === est)
+    .filter((p) => !tip || (p.tipo ?? 'postulacion') === tip)
     .filter((p) => !q || sinTildes(`${p.apellido} ${p.nombre} ${p.nro_documento} ${p.email}`).includes(q));
   ultimasFilas = filas;
   if (!postulaciones.length) { $('lista').innerHTML = '<div class="vacio">Todavía no hay postulaciones. Creá un enlace abajo y envialo a los interesados.</div>'; return; }
@@ -81,17 +86,17 @@ function dibujar() {
       return `<tr>
         <td>${chip(p)}${p.revision === 'pendiente' && falta.length ? `<div class="alerta-campo">Falta: ${esc(falta.join(', '))}</div>` : ''}</td>
         <td><strong>${esc(nombreDe(p))}</strong>${p.nro_documento ? `<div class="doc">${esc(p.tipo_documento ?? 'Doc.')} ${esc(p.nro_documento)}</div>` : ''}</td>
-        <td>${esc(carreraDe(p)?.codigo ?? '—')}</td>
+        <td>${esc(carreraDe(p)?.codigo ?? '—')}${esReadm(p) ? `<div><span class="chip chip-readm">Readmisión</span></div>${p.cohorte_cursada ? `<div class="doc">Cursó cohorte ${esc(p.cohorte_cursada)}</div>` : ''}` : ''}</td>
         <td class="doc">${esc(p.email ?? '')}${p.telefono ? `<br>${esc(p.telefono)}` : ''}</td>
-        <td class="doc">${DOCS.map(([k, n]) => `<div class="${(p.archivos?.[k] ?? []).length ? 'n-ok' : 'tenue'}" style="font-size:var(--fs-xs)">${(p.archivos?.[k] ?? []).length ? '✓' : '○'} ${esc(n)}</div>`).join('')}</td>
+        <td class="doc">${docsDe(p).map(([k, n]) => `<div class="${(p.archivos?.[k] ?? []).length ? 'n-ok' : 'tenue'}" style="font-size:var(--fs-xs)">${(p.archivos?.[k] ?? []).length ? '✓' : '○'} ${esc(n)}</div>`).join('')}</td>
         <td class="doc" style="white-space:nowrap">Inició ${fecha(p.creado_en)}${p.completada_en ? `<br>Completa ${fecha(p.completada_en)}` : ''}${p.revisada_en ? `<br>Revisada ${fecha(p.revisada_en)}` : ''}${p.entrevista_solicitada_en ? `<br><strong class="txt-acento">Pidió entrevista ${fecha(p.entrevista_solicitada_en)}</strong>` : ''}</td>
         <td style="white-space:nowrap">
           <button type="button" class="btn-link" data-ver="${p.id}">Ver</button>
-          ${p.revision === 'pendiente' ? `<button type="button" class="btn-link" data-aceptar="${p.id}" style="margin-left:10px">Aceptar</button>` : ''}
+          ${p.revision === 'pendiente' && !esReadm(p) ? `<button type="button" class="btn-link" data-aceptar="${p.id}" style="margin-left:10px">Aceptar</button>` : ''}
         </td></tr>`;
     }).join('')}</tbody></table>`;
 }
-['buscar', 'f-carrera', 'f-estado'].forEach((id) => $(id).addEventListener('input', dibujar));
+['buscar', 'f-carrera', 'f-estado', 'f-tipo'].forEach((id) => $(id).addEventListener('input', dibujar));
 
 // ---------- Detalle ----------
 function verDetalle(p) {
@@ -102,16 +107,18 @@ function verDetalle(p) {
     ${p.revision === 'pendiente' && (p.faltantes ?? []).length ? `<div class="aviso aviso-alerta">Falta: ${esc(p.faltantes.join(', '))}</div>` : ''}
     ${p.revision_obs ? `<div class="aviso">Observación: ${esc(p.revision_obs)}</div>` : ''}
     <div class="grilla-det">
+      ${esReadm(p) ? d('Tipo de solicitud', `Readmisión · cursó la cohorte ${p.cohorte_cursada || '—'}`) : ''}
       ${d('Tipo y número de documento', [p.tipo_documento, p.nro_documento].filter(Boolean).join(' '))}
-      ${d('Fecha de nacimiento', p.fecha_nacimiento ? fecha(p.fecha_nacimiento) : null)}
-      ${d('Nacionalidad', p.nacionalidad)}${d('Correo electrónico', p.email)}${d('Teléfono', p.telefono)}${d('Domicilio', p.domicilio)}
-      ${d('Título de grado', p.titulo_grado)}${d('Universidad de egreso', p.universidad_egreso)}${d('Año de egreso', p.anio_egreso)}
+      ${esReadm(p) ? '' : d('Fecha de nacimiento', p.fecha_nacimiento ? fecha(p.fecha_nacimiento) : null) + d('Nacionalidad', p.nacionalidad)}
+      ${d('Correo electrónico', p.email)}${d('Teléfono', p.telefono)}
+      ${esReadm(p) ? '' : d('Domicilio', p.domicilio) + d('Título de grado', p.titulo_grado) + d('Universidad de egreso', p.universidad_egreso) + d('Año de egreso', p.anio_egreso)}
       ${d('Consentimiento Ley 25.326', p.consentimiento ? `Sí (${fechaHora(p.consentimiento_en)})` : 'No')}
       ${d('Inició', fechaHora(p.creado_en))}${d('Completa desde', p.completada_en ? fechaHora(p.completada_en) : 'Todavía no')}
       ${d('Entrevista de ingreso', p.entrevista_solicitada_en ? `Solicitada el ${fechaHora(p.entrevista_solicitada_en)}${p.entrevista_notificada_en ? ` · aviso enviado al director/a el ${fechaHora(p.entrevista_notificada_en)}` : ' · aviso por correo pendiente'}` : 'No la solicitó')}
     </div>
+    ${esReadm(p) && p.texto_nota ? `<h3 style="margin-top:var(--space-3);font-size:var(--fs-base)">Texto de la nota que armó</h3><pre class="nota-pre">${esc(p.texto_nota)}</pre>` : ''}
     <h3 style="margin-top:var(--space-3);font-size:var(--fs-base)">Documentación</h3>
-    ${DOCS.map(([k, n]) => {
+    ${docsDe(p).map(([k, n]) => {
       const l = p.archivos?.[k] ?? [];
       return `<div class="doc-det"><strong class="${l.length ? 'n-ok' : ''}">${l.length ? '✓' : '○'} ${esc(n)}</strong>
         ${l.length ? l.map((a) => `<div><button type="button" class="btn-link" data-abrir="${esc(a.ruta)}" data-nombre="${esc(a.nombre)}">${esc(a.nombre)}</button>
@@ -126,7 +133,8 @@ function verDetalle(p) {
       <button type="button" class="btn-link peligro" data-eliminar="${p.id}" style="margin-right:auto">Eliminar postulación y archivos</button>
       ${p.revision === 'rechazada' ? `<button type="button" class="btn btn-secundario" data-reabrir="${p.id}">Volver a pendiente</button>` : ''}
       ${p.revision === 'pendiente' ? `<button type="button" class="btn btn-secundario" data-rechazar="${p.id}">Rechazar</button>
-        <button type="button" class="btn btn-primario" data-aceptar="${p.id}">Aceptar e inscribir…</button>` : ''}
+        ${esReadm(p) ? `<button type="button" class="btn btn-primario" data-aceptar-readm="${p.id}">Marcar como aceptada</button>` : `<button type="button" class="btn btn-primario" data-aceptar="${p.id}">Aceptar e inscribir…</button>`}` : ''}
+      ${p.revision === 'pendiente' && esReadm(p) ? '<div class="ayuda" style="width:100%">La readmisión se tramita en Trámites → Readmisión (nota del coordinador, acta y avales). Marcala como aceptada cuando corresponda.</div>' : ''}
       ${p.revision === 'aceptada' && p.estudiante_id ? `<a class="btn btn-secundario" href="estudiante.html?id=${p.estudiante_id}">Ver ficha del estudiante</a>` : ''}
       <button type="button" class="btn btn-secundario" data-cerrar>Cerrar</button>
     </div>`;
@@ -144,7 +152,7 @@ async function abrirArchivo(ruta, nombre) {
 // Borra todos los archivos de la carpeta del postulante (también los que quitó)
 async function borrarArchivos(token) {
   const rutas = [];
-  for (const [k] of DOCS) {
+  for (const [k] of TODOS_DOCS) {
     const { data, error } = await sb.storage.from(CARPETA).list(`${token}/${k}`, { limit: 100 });
     if (error) throw error;
     rutas.push(...(data ?? []).filter((o) => o.name && o.id).map((o) => `${token}/${k}/${o.name}`));
@@ -165,7 +173,7 @@ async function revisar(p, cambios) {
 }
 
 document.body.addEventListener('click', async (ev) => {
-  const b = ev.target.closest('[data-ver],[data-aceptar],[data-rechazar],[data-reabrir],[data-eliminar],[data-abrir],[data-copiar],[data-cerrar],[data-enl-editar],[data-enl-activo],[data-enl-copiar]');
+  const b = ev.target.closest('[data-ver],[data-aceptar],[data-aceptar-readm],[data-rechazar],[data-reabrir],[data-eliminar],[data-abrir],[data-copiar],[data-cerrar],[data-enl-editar],[data-enl-activo],[data-enl-copiar]');
   if (!b) return;
   const buscar = (k) => postulaciones.find((x) => x.id === Number(b.dataset[k]));
   try {
@@ -174,6 +182,11 @@ document.body.addEventListener('click', async (ev) => {
     if (b.dataset.abrir) return abrirArchivo(b.dataset.abrir, b.dataset.nombre);
     if (b.dataset.copiar) { const i = $(b.dataset.copiar); await navigator.clipboard.writeText(i.value).catch(() => i.select()); b.textContent = 'Copiado'; return; }
     if (b.dataset.aceptar) return abrirAceptar(buscar('aceptar'));
+    if (b.dataset.aceptarReadm) {
+      const p = buscar('aceptarReadm');
+      if (!confirm(`¿Marcar como aceptada la solicitud de readmisión de ${nombreDe(p)}?`)) return;
+      return await revisar(p, { revision: 'aceptada' });
+    }
     if (b.dataset.rechazar) {
       const p = buscar('rechazar');
       const obs = prompt(`Rechazar la postulación de ${nombreDe(p)}.\nMotivo (opcional, queda registrado):`);
@@ -337,7 +350,8 @@ $('btn-excel').addEventListener('click', async () => {
       ['Apellido', (p) => p.apellido, 20], ['Nombre', (p) => p.nombre, 22], ['Tipo doc.', (p) => p.tipo_documento, 10], ['N.º documento', (p) => p.nro_documento, 14],
       ['Fecha de nacimiento', (p) => fechaExcel(p.fecha_nacimiento), 12], ['Nacionalidad', (p) => p.nacionalidad, 14], ['Correo', (p) => p.email, 28], ['Teléfono', (p) => p.telefono, 16],
       ['Domicilio', (p) => p.domicilio, 30], ['Título de grado', (p) => p.titulo_grado, 30], ['Universidad', (p) => p.universidad_egreso, 30], ['Año de egreso', (p) => p.anio_egreso, 8],
-      ...DOCS.map(([k, n]) => [n, (p) => ((p.archivos?.[k] ?? []).length ? 'Sí' : 'No'), 12]),
+      ['Tipo', (p) => (esReadm(p) ? 'Readmisión' : 'Postulación'), 12], ['Cohorte cursada', (p) => p.cohorte_cursada, 11],
+      ...TODOS_DOCS.map(([k, n]) => [n, (p) => (docsDe(p).some(([x]) => x === k) ? ((p.archivos?.[k] ?? []).length ? 'Sí' : 'No') : ''), 12]),
       ['Falta', (p) => (p.revision === 'pendiente' ? (p.faltantes ?? []).join(', ') : ''), 40],
       ['Entrevista solicitada', (p) => fechaExcel(p.entrevista_solicitada_en), 12],
       ['Inició', (p) => fechaExcel(p.creado_en), 11], ['Completa desde', (p) => fechaExcel(p.completada_en), 11], ['Revisada', (p) => fechaExcel(p.revisada_en), 11],

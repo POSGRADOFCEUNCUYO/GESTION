@@ -5,8 +5,9 @@
 //   ?p=CÓDIGO  → enlace personal (lo puede mandar la Secretaría): vuelve directo.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612161544';
-import { CORREO_PREINSC_URL } from './config.js?v=202612161544';
+import { sb, esc } from './comun.js?v=202612171147';
+import { CORREO_PREINSC_URL } from './config.js?v=202612171147';
+import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612171147';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -20,12 +21,25 @@ let cambios = false;
 
 const CAMPOS = ['apellido', 'nombre', 'tipo_documento', 'nro_documento', 'fecha_nacimiento', 'nacionalidad', 'email',
   'telefono', 'domicilio', 'titulo_grado', 'universidad_egreso', 'anio_egreso'];
-const DOCS = [
+const DOCS_POSTULACION = [
   ['dni', 'DNI o pasaporte', 'Frente y dorso del DNI. Si sos extranjero/a, la hoja de datos del pasaporte.'],
   ['partida', 'Partida de nacimiento', ''],
   ['titulo', 'Diploma del título de grado', 'Frente y dorso.'],
   ['analitico', 'Analítico de egreso de grado', ''],
 ];
+const DOCS_READMISION = [
+  ['nota_estudiante', 'Nota firmada solicitando la readmisión', 'La nota de arriba, impresa y firmada (o firmada digitalmente).'],
+  ['arancel', 'Comprobante de pago del arancel', ''],
+  ['dni', 'DNI o pasaporte', 'Frente y dorso del DNI. Si sos extranjero/a, la hoja de datos del pasaporte.'],
+  ['diploma', 'Diploma del título de grado', 'Frente y dorso.'],
+  ['certificado', 'Certificado de Guaraní', 'Certificado o historia académica de Guaraní.'],
+];
+// Tipo de solicitud: "postulacion" (inscripción nueva) o "readmision"
+let modo = 'postulacion';
+const tipoActual = () => datos?.tipo ?? modo;
+const esReadm = () => tipoActual() === 'readmision';
+const docsDe = () => (esReadm() ? DOCS_READMISION : DOCS_POSTULACION);
+let carrerasInfo = [];
 const TIPOS = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const MAX = 10 * 1024 * 1024;
 
@@ -44,12 +58,14 @@ function mostrarCabecera(info) {
   if (eligeCarrera) {
     $('caja-carrera').hidden = false;
     $('tit-datos').textContent = '2. Datos personales'; $('tit-docs').textContent = '3. Documentación';
+    if (info.carreras?.length) carrerasInfo = info.carreras;
     $('d-programa_id').innerHTML = '<option value="">Elegí la carrera…</option>'
-      + (info.carreras ?? []).map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+      + carrerasInfo.map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
     if (info.programa_id) $('d-programa_id').value = String(info.programa_id);
   }
+  convocatoria = info.convocatoria ?? '';
   $('pub-carrera').textContent = info.carrera ?? 'Preinscripción a carreras de posgrado';
-  $('pub-convocatoria').textContent = ['Preinscripción', info.convocatoria].filter(Boolean).join(' · ');
+  $('pub-convocatoria').textContent = [esReadm() ? 'Solicitud de readmisión' : 'Preinscripción', info.convocatoria].filter(Boolean).join(' · ');
   document.title = `Preinscripción · ${info.carrera_codigo ?? 'Posgrado'} · FCE UNCUYO`;
 }
 
@@ -58,20 +74,22 @@ function mostrarEstado() {
   const falta = datos?.faltantes ?? CAMPOS.map(() => '');
   const caja = $('estado-postulacion');
   if (!token) { caja.innerHTML = ''; return; }
-  const docsFalta = DOCS.filter(([, n]) => falta.includes(n));
+  const DOCS = docsDe();
   const datosFalta = falta.filter((f) => !DOCS.some(([, n]) => n === f) && f !== 'Aceptar el uso de los datos personales');
   const lista = [
-    ['Datos personales y de formación', datosFalta.length === 0, datosFalta.join(', ')],
+    [esReadm() ? 'Datos personales y cohorte' : 'Datos personales y de formación', datosFalta.length === 0, datosFalta.join(', ')],
     ['Aceptar el uso de los datos personales (Ley 25.326)', !falta.includes('Aceptar el uso de los datos personales'), ''],
     ...DOCS.map(([, n]) => [n, !falta.includes(n), '']),
   ];
+  const nombreSol = esReadm() ? 'Solicitud de readmisión' : 'Postulación';
+  const tuSol = esReadm() ? 'Tu solicitud de readmisión' : 'Tu postulación';
   const completa = falta.length === 0;
   const revisada = datos.revision !== 'pendiente';
   caja.innerHTML = `<div class="pub-estado ${completa ? 'completa' : 'incompleta'}">
     <div class="pub-estado-tit">${revisada
-      ? (datos.revision === 'aceptada' ? '✓ Tu postulación fue aceptada' : 'Tu postulación fue revisada')
-      : completa ? '✓ Postulación completa: cumpliste con todos los requisitos'
-        : (() => { const n = lista.filter(([, ok]) => !ok).length; return `Postulación incompleta: ${n === 1 ? 'falta 1 requisito' : `faltan ${n} requisitos`}`; })()}</div>
+      ? (datos.revision === 'aceptada' ? `✓ ${tuSol} fue aceptada` : `${tuSol} fue revisada`)
+      : completa ? `✓ ${nombreSol} completa: cumpliste con todos los requisitos`
+        : (() => { const n = lista.filter(([, ok]) => !ok).length; return `${nombreSol} incompleta: ${n === 1 ? 'falta 1 requisito' : `faltan ${n} requisitos`}`; })()}</div>
     ${revisada ? '<div class="ayuda">Ya no se puede modificar. Ante cualquier duda, escribí a la Secretaría de Posgrado.</div>'
       : completa ? '<div class="ayuda">La Secretaría de Posgrado va a revisar tu documentación y se va a comunicar con vos.</div>' : ''}
     <ul class="pub-requisitos">${lista.map(([n, ok, det]) => `<li class="${ok ? 'ok' : 'falta'}"><span class="marca-req">${ok ? '✓' : '○'}</span> ${esc(n)}${!ok && det ? `<span class="ayuda"> — falta: ${esc(det)}</span>` : ''}</li>`).join('')}</ul>
@@ -81,7 +99,10 @@ function mostrarEstado() {
 // ---------- Datos ----------
 function cargarFormulario() {
   for (const c of CAMPOS) $(`d-${c}`).value = datos?.[c] ?? '';
+  $('d-cohorte_cursada').value = datos?.cohorte_cursada ?? '';
+  if (datos?.texto_nota) { $('d-texto_nota').value = datos.texto_nota; notaEditada = true; }
   $('d-consentimiento').checked = Boolean(datos?.consentimiento);
+  aplicarModo();
   const cerrada = datos && !datos.abierta;
   document.querySelectorAll('#form-datos input, #form-datos select, #form-datos button').forEach((x) => { x.disabled = cerrada; });
   validarEmail();
@@ -90,8 +111,97 @@ function leerFormulario() {
   const d = Object.fromEntries(CAMPOS.map((c) => [c, $(`d-${c}`).value.trim()]));
   d.consentimiento = $('d-consentimiento').checked;
   if (eligeCarrera) d.programa_id = $('d-programa_id').value;
+  if (esReadm()) {
+    d.cohorte_cursada = $('d-cohorte_cursada').value.trim();
+    d.texto_nota = $('d-texto_nota').value;
+  }
+  if (!token) d.tipo = modo;
   return d;
 }
+
+// ---------- Postulación o readmisión: qué campos y textos se muestran ----------
+function aplicarModo() {
+  const r = esReadm();
+  document.querySelectorAll('.solo-postulacion').forEach((x) => { x.hidden = r; });
+  document.querySelectorAll('.solo-readmision').forEach((x) => { x.hidden = !r; });
+  document.querySelector('label[for="d-programa_id"]').textContent = r ? 'Carrera en la que pedís la readmisión' : 'Carrera a la que te postulás';
+  if (r && !notaEditada) armarNota();
+  if (datos || modo) $('pub-convocatoria').textContent = [r ? 'Solicitud de readmisión' : 'Preinscripción', datos?.convocatoria ?? convocatoria].filter(Boolean).join(' · ');
+}
+let convocatoria = '';
+
+// ---------- Nota de readmisión (texto editable → Word) ----------
+let notaEditada = false;
+const MOTIVOS = '[escribí acá los motivos por los que solicitás la readmisión]';
+function carreraElegida() {
+  const id = Number($('d-programa_id').value || datos?.programa_id);
+  return carrerasInfo.find((c) => c.id === id)
+    ?? (datos ? { nombre: datos.carrera, coordinador: datos.coordinador, coordinador_cargo: datos.coordinador_cargo } : null);
+}
+function armarNota() {
+  const c = carreraElegida();
+  const cargo = (c?.coordinador_cargo || 'Director/a').trim();
+  const fem = /a$/i.test(cargo);
+  const nombre = [$('d-nombre').value.trim(), $('d-apellido').value.trim()].filter(Boolean).join(' ') || '[tu nombre y apellido]';
+  const doc = $('d-nro_documento').value.trim() || '[tu número de documento]';
+  const cohorte = $('d-cohorte_cursada').value.trim() || '[cohorte]';
+  const carrera = c?.nombre || '[carrera]';
+  const hoy = new Date(); const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+  $('d-texto_nota').value = [
+    `Mendoza, ${fechaLarga(iso)}`,
+    '',
+    `${fem ? 'Sra.' : 'Sr.'} ${cargo} de la ${carrera}`,
+    c?.coordinador || '[nombre del director/a o coordinador/a]',
+    'Secretaría de Posgrado, Investigación e Internacionalización',
+    'Facultad de Ciencias Económicas',
+    'Universidad Nacional de Cuyo',
+    'S / D',
+    '',
+    'De mi mayor consideración:',
+    '',
+    `Me dirijo a usted a fin de solicitar mi readmisión a la ${carrera}, en la que cursé como estudiante de la cohorte ${cohorte}.`,
+    '',
+    `Los motivos por los que solicito la readmisión son: ${MOTIVOS}`,
+    '',
+    'Sin otro particular, saludo a usted atentamente.',
+    '',
+    '',
+    '______________________________',
+    'Firma',
+    `Aclaración: ${nombre}`,
+    `${$('d-tipo_documento').value || 'DNI'}: ${doc}`,
+  ].join('\n');
+}
+$('d-texto_nota').addEventListener('input', () => { notaEditada = true; });
+['d-programa_id', 'd-apellido', 'd-nombre', 'd-nro_documento', 'd-tipo_documento', 'd-cohorte_cursada'].forEach((id) =>
+  $(id).addEventListener('input', () => { if (esReadm() && !notaEditada) armarNota(); }));
+$('btn-nota-rearmar').addEventListener('click', () => {
+  if (notaEditada && !confirm('Se reemplaza el texto de la nota por uno nuevo con tus datos (se pierde lo que escribiste). ¿Continuar?')) return;
+  notaEditada = false; armarNota(); cambios = true;
+});
+$('btn-nota-word').addEventListener('click', async () => {
+  const texto = $('d-texto_nota').value;
+  if (texto.includes(MOTIVOS) && !confirm('Todavía no escribiste los motivos de la readmisión. ¿Descargar la nota igual?')) return;
+  const b = $('btn-nota-word'); b.disabled = true; $('aviso-nota').textContent = 'Armando el Word…';
+  try {
+    const lineas = texto.split('\n');
+    const cuerpo = lineas.map((l, i) => {
+      if (!l.trim()) return par(run(''), { despues: 0 });
+      if (i === 0 && /^Mendoza/i.test(l)) return par(run(l), { alinear: 'right', despues: 0 });
+      return par(run(l), { alinear: l.length > 90 ? 'both' : 'left', despues: 0 });
+    }).join('');
+    const blob = await docxDesdeCuerpo(cuerpo, { fuente: 'Times New Roman', logo: false });
+    const a = document.createElement('a');
+    const ape = ($('d-apellido').value.trim() || 'readmision').replace(/[\\/:*?"<>|]+/g, ' ');
+    a.href = URL.createObjectURL(blob); a.download = `Nota solicitud de readmision - ${ape}.docx`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    $('aviso-nota').textContent = 'Listo: firmala y subila en “Nota firmada solicitando la readmisión”.';
+  } catch (e) {
+    $('aviso-nota').textContent = `No se pudo armar el Word: ${mensajeError(e)}`;
+  } finally { b.disabled = false; }
+});
+
 function validarEmail() {
   const v = $('d-email').value.trim();
   $('v-email').innerHTML = !v || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? '' : '<div class="alerta-campo">Revisá el correo: no parece válido.</div>';
@@ -111,7 +221,7 @@ $('form-datos').addEventListener('submit', async (ev) => {
   try {
     const d = leerFormulario();
     if (!token) {
-      if (eligeCarrera && !d.programa_id) throw new Error('Elegí la carrera a la que te postulás.');
+      if (eligeCarrera && !d.programa_id) throw new Error(esReadm() ? 'Elegí la carrera en la que pedís la readmisión.' : 'Elegí la carrera a la que te postulás.');
       if (!d.apellido || !d.nro_documento || !d.email) throw new Error('Para empezar, completá al menos apellido, número de documento y correo electrónico.');
       const { data, error } = await sb.rpc('preinsc_crear', { p_enlace: codigoEnlace, p_datos: d });
       if (error) throw error;
@@ -168,7 +278,7 @@ async function enviarCorreo(automatico) {
 
 // ---------- Entrevista de ingreso ----------
 function mostrarEntrevista() {
-  $('caja-entrevista').hidden = !token || !datos;
+  $('caja-entrevista').hidden = !token || !datos || esReadm();
   if (!datos) return;
   const sol = datos.entrevista_solicitada_en;
   const cuando = sol ? new Date(sol).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) + ' h' : '';
@@ -200,7 +310,7 @@ function dibujarDocs() {
   const bloqueado = !token;
   const cerrada = datos && !datos.abierta;
   $('docs-bloqueo').hidden = !bloqueado;
-  $('docs').innerHTML = DOCS.map(([tipo, nombre, ayuda]) => {
+  $('docs').innerHTML = docsDe().map(([tipo, nombre, ayuda]) => {
     const lista = datos?.archivos?.[tipo] ?? [];
     return `<div class="pub-doc ${lista.length ? 'ok' : ''}" data-tipo="${tipo}">
       <div class="pub-doc-tit"><span class="marca-req">${lista.length ? '✓' : '○'}</span> ${esc(nombre)}</div>
@@ -256,6 +366,7 @@ $('docs').addEventListener('click', async (ev) => {
 
 // ---------- Empezar / Continuar (enlace único) ----------
 $('op-empezar').addEventListener('click', () => {
+  modo = 'postulacion'; aplicarModo(); dibujarDocs();
   $('inicio').hidden = true; $('contenido').hidden = false;
   window.scrollTo({ top: 0 });
 });
@@ -265,6 +376,12 @@ function elegirOpcion(id) {
   $('form-entrevista').hidden = id !== 'op-entrevista';
 }
 $('op-continuar').addEventListener('click', () => { elegirOpcion('op-continuar'); $('c-doc').focus(); });
+$('op-readmision').addEventListener('click', () => {
+  modo = 'readmision'; aplicarModo(); dibujarDocs();
+  $('caja-entrevista').hidden = true;
+  $('inicio').hidden = true; $('contenido').hidden = false;
+  window.scrollTo({ top: 0 });
+});
 $('op-entrevista').addEventListener('click', () => { elegirOpcion('op-entrevista'); $('e-programa_id').focus(); });
 
 // Solicitud de entrevista desde el inicio: crea la postulación (queda incompleta) y pide la entrevista
