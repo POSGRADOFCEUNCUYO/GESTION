@@ -5,8 +5,8 @@
 //   ?p=CÓDIGO  → enlace personal (lo puede mandar la Secretaría): vuelve directo.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612172221';
-import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612172221';
+import { sb, esc } from './comun.js?v=202612172231';
+import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612172231';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);

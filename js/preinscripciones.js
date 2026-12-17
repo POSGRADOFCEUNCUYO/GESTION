@@ -1,10 +1,10 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612172221';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612172221';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612172221';
-import { pasarATramite } from './readmision_en_linea.js?v=202612172221';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612172231';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612172231';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612172231';
+import { pasarATramite } from './readmision_en_linea.js?v=202612172231';
 
 await exigirSesion();
 prepararEncabezado();
@@ -48,8 +48,7 @@ async function cargar() {
   programas = new Map(progs.map((p) => [p.id, p]));
   postulaciones = posts; enlaces = enls;
   if ($('f-carrera').options.length === 1) {
-    $('f-carrera').insertAdjacentHTML('beforeend', progs.filter((p) => ['maestria', 'especializacion', 'doctorado'].includes(p.tipo))
-      .map((p) => `<option value="${p.id}">${esc(p.codigo)}</option>`).join(''));
+    $('f-carrera').insertAdjacentHTML('beforeend', progs.map((p) => `<option value="${p.id}">${esc(p.codigo)}</option>`).join(''));
     $('enl-carrera').insertAdjacentHTML('beforeend', progs.filter((p) => ['maestria', 'especializacion', 'doctorado'].includes(p.tipo))
       .map((p) => `<option value="${p.id}">Solo ${esc(p.nombre)}</option>`).join(''));
   }

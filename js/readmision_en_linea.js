@@ -1,7 +1,7 @@
 // Solicitudes de readmisión recibidas en línea (preinscripción) → trámite de readmisión.
 // Arma un BORRADOR en Trámites → Readmisión con los datos y copia los documentos que subió el estudiante.
-import { sb } from './comun.js?v=202612172221';
-import { nombreArchivoReadmision } from './tf_readmision_docs.js?v=202612172221';
+import { sb } from './comun.js?v=202612172231';
+import { nombreArchivoReadmision } from './tf_readmision_docs.js?v=202612172231';
 
 // Documentos de la solicitud en línea que tienen su lugar en el trámite (misma clave)
 const DOCS = ['nota_estudiante', 'arancel', 'dni', 'diploma'];
