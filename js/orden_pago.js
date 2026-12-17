@@ -1,7 +1,7 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612171153';
-import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo } from './lector.js?v=202612171153';
-import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202612171153';
-import { SECRETARIO } from './tf_docs.js?v=202612171153';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612171156';
+import { leerTexto, datosFactura, datosBancarios, cuitValido, cbuValido, formatoCuit, soloDigitos, aNumero, tipoTitulo } from './lector.js?v=202612171156';
+import { armarOrdenPdf, formatoImporte, faltantesOrden, nombreArchivoSugerido, descargarBlob } from './op_pdf.js?v=202612171156';
+import { SECRETARIO } from './tf_docs.js?v=202612171156';
 
 await exigirSesion();
 prepararEncabezado();

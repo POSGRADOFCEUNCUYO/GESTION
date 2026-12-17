@@ -8,6 +8,7 @@
  *   - accion=recordar    → al postulante: "Olvidé mi código" (solo al correo que registró).
  *   - accion=entrevista  → al director/a o coordinador/a: aviso de solicitud de entrevista de ingreso.
  *   - accion=arancel     → a la carrera: consulta del valor de la cuota vigente (arancel de readmisión).
+ *   - accion=completa    → a la carrera y al estudiante: la solicitud de readmisión quedó completa.
  *
  * Los datos y los destinatarios los decide la BASE DE DATOS (no quien llama):
  * este script solo recibe un código interno o un número de documento.
@@ -28,6 +29,7 @@ function doPost(e) {
     else if (p.accion === 'recordar' && p.documento) recordarCodigo_(p.documento);
     else if (p.accion === 'entrevista' && p.token) avisarEntrevista_(p.token);
     else if (p.accion === 'arancel' && p.token) consultarArancel_(p.token);
+    else if (p.accion === 'completa' && p.token) avisarReadmisionCompleta_(p.token);
   } catch (err) {
     console.error(err);
   }
@@ -112,6 +114,58 @@ function consultarArancel_(token) {
     to: d.destinatarios.join(','), subject: 'Consulta del valor de la cuota vigente · ' + (d.carrera_codigo || d.carrera) + ' · ' + nombre,
     htmlBody: html, body: htmlATexto_(html), name: remitente_(), replyTo: d.email || undefined,
   });
+}
+
+var NOMBRES_DOCS_ = {
+  nota_estudiante: 'Nota firmada solicitando la readmisión', arancel: 'Comprobante de pago del arancel',
+  dni: 'DNI o pasaporte', diploma: 'Diploma del título de grado', certificado: 'Certificado de Guaraní',
+};
+
+function avisarReadmisionCompleta_(token) {
+  var d = rpc_('preinsc_completa_para_correo', { p_token: token, p_secreto: prop_('SECRETO') });
+  if (!d) return;
+  var nombre = [d.apellido, d.nombre].filter(Boolean).join(', ');
+  var nombreNatural = [d.nombre, d.apellido].filter(Boolean).join(' ');
+  var docs = (d.archivos || []).map(function (t) {
+    var k = String(t).split(':')[0];
+    return '<li>' + esc_(NOMBRES_DOCS_[k] || k) + esc_(String(t).slice(k.length)) + '</li>';
+  }).join('');
+  var firma = '<p>Secretaría de Posgrado, Investigación e Internacionalización<br>Facultad de Ciencias Económicas · UNCUYO</p>';
+
+  // 1) A la carrera
+  if (d.destinatarios && d.destinatarios.length) {
+    var fila = function (k, v) { return '<tr><td style="padding:3px 12px 3px 0;color:#555">' + esc_(k) + '</td><td style="padding:3px 0">' + esc_(v || '—') + '</td></tr>'; };
+    var html =
+      '<p><strong>' + esc_(nombre) + '</strong> completó su <strong>solicitud de readmisión</strong> a la <strong>' + esc_(d.carrera) + '</strong>' +
+      ' (' + esc_(d.completada_en) + ').</p>' +
+      '<table style="border-collapse:collapse">' +
+      fila('Estudiante', nombre) + fila('Documento', d.documento) + fila('Cohorte en la que cursó', d.cohorte_cursada) +
+      fila('Correo', d.email) + fila('Teléfono', d.telefono) +
+      '</table>' +
+      '<p>Documentación presentada:</p><ul>' + docs + '</ul>' +
+      (d.texto_nota ? '<p>Texto de la nota:</p><div style="white-space:pre-wrap;border-left:3px solid #ccc;padding-left:10px;font-family:Times New Roman,serif">' + esc_(d.texto_nota) + '</div>' : '') +
+      '<p>La documentación está disponible en el sistema de la Secretaría de Posgrado (Preinscripciones). ' +
+      'Por favor, comuníquense con el estudiante para informarle si está todo bien o si hay que modificar algo: ' +
+      '<strong>respondiendo este correo le escriben directamente</strong>.</p>' + firma;
+    MailApp.sendEmail({
+      to: d.destinatarios.join(','), subject: 'Solicitud de readmisión completa · ' + (d.carrera_codigo || d.carrera) + ' · ' + nombre,
+      htmlBody: html, body: htmlATexto_(html), name: remitente_(), replyTo: d.email || undefined,
+    });
+  }
+
+  // 2) Al estudiante
+  if (d.email) {
+    var html2 =
+      '<p>Hola ' + esc_(nombreNatural) + ':</p>' +
+      '<p>Tu <strong>solicitud de readmisión</strong> a la <strong>' + esc_(d.carrera) + '</strong> está <strong>completa</strong>: ' +
+      'recibimos tus datos y toda la documentación.</p>' +
+      '<p>La carrera va a revisar tu solicitud y se va a comunicar con vos para informarte si está todo bien o si hay que modificar algo.</p>' +
+      firma;
+    MailApp.sendEmail({
+      to: d.email, subject: 'Tu solicitud de readmisión está completa · ' + (d.carrera || 'Posgrado FCE UNCUYO'),
+      htmlBody: html2, body: htmlATexto_(html2), name: remitente_(),
+    });
+  }
 }
 
 // ---------- Utilidades ----------

@@ -5,9 +5,9 @@
 //   ?p=CÓDIGO  → enlace personal (lo puede mandar la Secretaría): vuelve directo.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612171153';
-import { CORREO_PREINSC_URL } from './config.js?v=202612171153';
-import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612171153';
+import { sb, esc } from './comun.js?v=202612171156';
+import { CORREO_PREINSC_URL } from './config.js?v=202612171156';
+import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612171156';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -70,7 +70,16 @@ function mostrarCabecera(info) {
 }
 
 // ---------- Estado: verde si cumplió todo, amarillo si falta algo ----------
+// Readmisión completa: avisa por correo a la carrera y al estudiante (la base asegura que sea una sola vez)
+let avisoCompletaEnviado = false;
+function avisarSiCompleta() {
+  if (avisoCompletaEnviado || !token || !datos || datos.tipo !== 'readmision' || (datos.faltantes ?? []).length) return;
+  avisoCompletaEnviado = true;
+  if (CORREO_PREINSC_URL) fetch(CORREO_PREINSC_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion: 'completa', token }) }).catch(() => {});
+}
+
 function mostrarEstado() {
+  avisarSiCompleta();
   const falta = datos?.faltantes ?? CAMPOS.map(() => '');
   const caja = $('estado-postulacion');
   if (!token) { caja.innerHTML = ''; return; }
@@ -91,7 +100,9 @@ function mostrarEstado() {
       : completa ? `✓ ${nombreSol} completa: cumpliste con todos los requisitos`
         : (() => { const n = lista.filter(([, ok]) => !ok).length; return `${nombreSol} incompleta: ${n === 1 ? 'falta 1 requisito' : `faltan ${n} requisitos`}`; })()}</div>
     ${revisada ? '<div class="ayuda">Ya no se puede modificar. Ante cualquier duda, escribí a la Secretaría de Posgrado.</div>'
-      : completa ? '<div class="ayuda">La Secretaría de Posgrado va a revisar tu documentación y se va a comunicar con vos.</div>' : ''}
+      : completa ? (esReadm()
+        ? '<div class="ayuda">Le avisamos a la carrera. Va a revisar tu solicitud y se va a comunicar con vos para informarte si está todo bien o si hay que modificar algo.</div>'
+        : '<div class="ayuda">La Secretaría de Posgrado va a revisar tu documentación y se va a comunicar con vos.</div>') : ''}
     <ul class="pub-requisitos">${lista.map(([n, ok, det]) => `<li class="${ok ? 'ok' : 'falta'}"><span class="marca-req">${ok ? '✓' : '○'}</span> ${esc(n)}${!ok && det ? `<span class="ayuda"> — falta: ${esc(det)}</span>` : ''}</li>`).join('')}</ul>
   </div>`;
 }
