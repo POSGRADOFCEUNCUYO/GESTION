@@ -7,6 +7,7 @@
  *   - accion=codigo      → al postulante: su código de acceso (al guardar por primera vez o si lo pide).
  *   - accion=recordar    → al postulante: "Olvidé mi código" (solo al correo que registró).
  *   - accion=entrevista  → al director/a o coordinador/a: aviso de solicitud de entrevista de ingreso.
+ *   - accion=arancel     → a la carrera: consulta del valor de la cuota vigente (arancel de readmisión).
  *
  * Los datos y los destinatarios los decide la BASE DE DATOS (no quien llama):
  * este script solo recibe un código interno o un número de documento.
@@ -26,6 +27,7 @@ function doPost(e) {
     if (p.accion === 'codigo' && p.token) enviarCodigo_(p.token);
     else if (p.accion === 'recordar' && p.documento) recordarCodigo_(p.documento);
     else if (p.accion === 'entrevista' && p.token) avisarEntrevista_(p.token);
+    else if (p.accion === 'arancel' && p.token) consultarArancel_(p.token);
   } catch (err) {
     console.error(err);
   }
@@ -87,6 +89,27 @@ function avisarEntrevista_(token) {
     '<p>Secretaría de Posgrado, Investigación e Internacionalización<br>Facultad de Ciencias Económicas · UNCUYO</p>';
   MailApp.sendEmail({
     to: d.destinatarios.join(','), subject: 'Solicitud de entrevista de ingreso · ' + (d.carrera_codigo || d.carrera) + ' · ' + nombre,
+    htmlBody: html, body: htmlATexto_(html), name: remitente_(), replyTo: d.email || undefined,
+  });
+}
+
+function consultarArancel_(token) {
+  var d = rpc_('preinsc_arancel_para_correo', { p_token: token, p_secreto: prop_('SECRETO') });
+  if (!d || !d.destinatarios || !d.destinatarios.length) return;
+  var nombre = [d.apellido, d.nombre].filter(Boolean).join(', ');
+  var fila = function (k, v) { return '<tr><td style="padding:3px 12px 3px 0;color:#555">' + esc_(k) + '</td><td style="padding:3px 0">' + esc_(v || '—') + '</td></tr>'; };
+  var html =
+    '<p>' + esc_(nombre) + ' consulta el <strong>valor de la cuota vigente</strong> de la <strong>' + esc_(d.carrera) + '</strong>' +
+    (d.readmision ? ' para pagar el <strong>arancel de readmisión</strong> (valor sin descuento de una cuota vigente)' : '') +
+    ' (' + esc_(d.consultada_en) + ').</p>' +
+    '<table style="border-collapse:collapse">' +
+    fila('Estudiante', nombre) + fila('Documento', d.documento) + fila('Cohorte en la que cursó', d.cohorte_cursada) +
+    fila('Correo', d.email) + fila('Teléfono', d.telefono) +
+    '</table>' +
+    '<p><strong>Respondé este correo</strong> para contestarle directamente al estudiante con el valor actual de la cuota y la forma de pago.</p>' +
+    '<p>Secretaría de Posgrado, Investigación e Internacionalización<br>Facultad de Ciencias Económicas · UNCUYO</p>';
+  MailApp.sendEmail({
+    to: d.destinatarios.join(','), subject: 'Consulta del valor de la cuota vigente · ' + (d.carrera_codigo || d.carrera) + ' · ' + nombre,
     htmlBody: html, body: htmlATexto_(html), name: remitente_(), replyTo: d.email || undefined,
   });
 }

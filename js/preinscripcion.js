@@ -5,9 +5,9 @@
 //   ?p=CÓDIGO  → enlace personal (lo puede mandar la Secretaría): vuelve directo.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612171147';
-import { CORREO_PREINSC_URL } from './config.js?v=202612171147';
-import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612171147';
+import { sb, esc } from './comun.js?v=202612171153';
+import { CORREO_PREINSC_URL } from './config.js?v=202612171153';
+import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612171153';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -230,14 +230,14 @@ $('form-datos').addEventListener('submit', async (ev) => {
       await recargar();
       mostrarCodigo();
       enviarCorreo(true);
-      $('aviso-guardar').textContent = 'Guardado. Ya podés subir la documentación.';
+      $('aviso-guardar').textContent = 'Borrador guardado. Ya podés subir la documentación.';
       $('caja-codigo').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else {
       const { data, error } = await sb.rpc('preinsc_guardar', { p_token: token, p_datos: d });
       if (error) throw error;
       datos = data; cambios = false;
       cargarFormulario(); mostrarEstado(); mostrarEntrevista();
-      $('aviso-guardar').textContent = 'Guardado.';
+      $('aviso-guardar').textContent = (datos.faltantes ?? []).length ? 'Borrador guardado. Podés seguir cuando quieras.' : 'Guardado. Tu solicitud está completa.';
     }
   } catch (e) {
     $('aviso-guardar').innerHTML = `<span class="alerta-campo" style="display:inline">${esc(mensajeError(e))}</span>`;
@@ -315,6 +315,7 @@ function dibujarDocs() {
     return `<div class="pub-doc ${lista.length ? 'ok' : ''}" data-tipo="${tipo}">
       <div class="pub-doc-tit"><span class="marca-req">${lista.length ? '✓' : '○'}</span> ${esc(nombre)}</div>
       ${ayuda ? `<div class="ayuda">${esc(ayuda)}</div>` : ''}
+      ${tipo === 'arancel' ? bloqueArancel() : ''}
       <ul class="pub-archivos">${lista.map((a) => `<li><span>${esc(a.nombre)}</span> <span class="ayuda">${esc(tamano(a.tam))}</span>
         ${cerrada ? '' : `<button type="button" class="btn-link peligro" data-quitar="${esc(a.id)}">Quitar</button>`}</li>`).join('')}</ul>
       ${bloqueado || cerrada ? '' : `<label class="zona-archivo pub-zona">
@@ -354,6 +355,33 @@ $('docs').addEventListener('change', (ev) => {
   const z = ev.target.closest('.pub-zona'); if (!z) return; ev.preventDefault(); z.classList.remove('arrastrando');
   if (t === 'drop' && ev.dataTransfer.files.length) subir(z.querySelector('[data-subir]').dataset.subir, [...ev.dataTransfer.files]);
 }));
+// ---------- Arancel de readmisión: consulta del valor de la cuota vigente ----------
+function bloqueArancel() {
+  const c = datos?.consulta_arancel_en;
+  const cuando = c ? new Date(c).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) + ' h' : '';
+  return `<div class="pub-arancel">
+    <div>El arancel de readmisión es el <strong>valor, sin descuento, de una cuota vigente</strong> de la carrera.</div>
+    ${c ? `<div class="pub-entrevista-ok" style="margin-top:6px">✓ Consultaste el valor el ${esc(cuando)}. La carrera te va a responder a ${esc(datos.email ?? 'tu correo')}.</div>`
+      : token && datos?.abierta ? '<button type="button" class="btn btn-secundario" id="btn-consultar-arancel" style="margin-top:8px">Consultar a la carrera el valor de la cuota vigente</button>'
+        : '<div class="ayuda" style="margin-top:6px">Para consultar el valor, primero guardá tu borrador.</div>'}
+    <div data-aviso-arancel></div>
+  </div>`;
+}
+$('docs').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('#btn-consultar-arancel'); if (!b) return;
+  if (cambios && !confirm('Tenés cambios sin guardar en tus datos. ¿Consultar igual? (se usan los datos ya guardados)')) return;
+  b.disabled = true;
+  try {
+    const { data, error } = await sb.rpc('preinsc_consultar_arancel', { p_token: token });
+    if (error) throw error;
+    datos = data;
+    if (CORREO_PREINSC_URL) { try { await fetch(CORREO_PREINSC_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion: 'arancel', token }) }); } catch { /* queda registrada igual */ } }
+    dibujarDocs();
+  } catch (e) {
+    b.disabled = false;
+    document.querySelector('[data-aviso-arancel]').innerHTML = `<div class="aviso aviso-error" style="margin-top:6px">${esc(mensajeError(e))}</div>`;
+  }
+});
 $('docs').addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-quitar]'); if (!b) return;
   const tipo = b.closest('[data-tipo]').dataset.tipo;

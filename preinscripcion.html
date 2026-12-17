@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612171147">
+  <link rel="stylesheet" href="css/estilos.css?v=202612171153">
 </head>
 <body class="pagina-publica">
   <header class="pub-encabezado">
@@ -110,7 +110,7 @@
           <select id="d-programa_id"><option value="">Elegí la carrera…</option></select>
         </div>
         <h2 id="tit-datos">1. Datos personales</h2>
-        <p class="ayuda">Podés completar de a poco: tocá “Guardar” y seguí otro día con tu código de acceso.</p>
+        <p class="ayuda">Podés completar de a poco: tocá <strong>“Guardar borrador”</strong> cuando quieras (aunque te falten datos o archivos) y seguí otro día con tu código de acceso. Cuando esté todo, el recuadro de arriba se pone en verde.</p>
         <div class="fila-2">
           <div><label for="d-apellido">Apellido</label><input type="text" id="d-apellido" maxlength="100" autocomplete="family-name"></div>
           <div><label for="d-nombre">Nombre</label><input type="text" id="d-nombre" maxlength="100" autocomplete="given-name"></div>
@@ -144,7 +144,7 @@
           <input type="text" id="d-cohorte_cursada" maxlength="40" placeholder="Ej.: 2022-2024">
 
           <h2 class="pub-sub">Nota de solicitud de readmisión</h2>
-          <p class="ayuda">La nota ya está armada con tus datos y dirigida al director/a o coordinador/a de la carrera. <strong>Escribí los motivos</strong> donde dice “[escribí acá los motivos…]”. Podés cambiar cualquier parte del texto. Después tocá “Guardar”, descargala en Word, imprimila o firmala y subila abajo en “Nota firmada”.</p>
+          <p class="ayuda">La nota ya está armada con tus datos y dirigida al director/a o coordinador/a de la carrera. <strong>Escribí los motivos</strong> donde dice “[escribí acá los motivos…]”. Podés cambiar cualquier parte del texto. Después tocá “Guardar borrador”, descargala en Word, imprimila o firmala y subila abajo en “Nota firmada”.</p>
           <textarea id="d-texto_nota" rows="27" maxlength="6000" class="pub-nota"></textarea>
           <div class="acciones" style="justify-content:flex-start">
             <button type="button" class="btn btn-secundario" id="btn-nota-word">Descargar la nota en Word</button>
@@ -160,7 +160,7 @@
         <div class="pub-trampa" aria-hidden="true"><label for="d-web">No completar</label><input type="text" id="d-web" tabindex="-1" autocomplete="off"></div>
 
         <div class="acciones" style="justify-content:flex-start">
-          <button type="submit" class="btn btn-primario" id="btn-guardar">Guardar</button>
+          <button type="submit" class="btn btn-primario" id="btn-guardar">Guardar borrador</button>
           <span class="ayuda" id="aviso-guardar"></span>
         </div>
       </form>
@@ -168,7 +168,7 @@
       <section class="pub-caja" id="caja-docs">
         <h2 id="tit-docs">2. Documentación</h2>
         <p class="ayuda">PDF o imagen (JPG, PNG), hasta 10 MB por archivo. Si un documento tiene varias hojas, podés subir varios archivos.</p>
-        <div id="docs-bloqueo" class="aviso aviso-alerta" hidden>Primero completá tus datos y tocá “Guardar”. Después vas a poder subir la documentación.</div>
+        <div id="docs-bloqueo" class="aviso aviso-alerta" hidden>Primero completá al menos tu apellido, documento y correo, y tocá “Guardar borrador”. Después vas a poder subir la documentación.</div>
         <div id="docs"></div>
       </section>
     </div>
@@ -176,6 +176,6 @@
     <p class="pub-pie">Consultas: Secretaría de Posgrado, Investigación e Internacionalización · Facultad de Ciencias Económicas · Universidad Nacional de Cuyo.</p>
   </main>
 
-  <script type="module" src="js/preinscripcion.js?v=202612171147"></script>
+  <script type="module" src="js/preinscripcion.js?v=202612171153"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171147';
-import { SUPABASE_URL, SUPABASE_KEY, CORREO_PREINSC_URL } from './config.js?v=202612171147';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171147';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171153';
+import { SUPABASE_URL, SUPABASE_KEY, CORREO_PREINSC_URL } from './config.js?v=202612171153';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171153';
 
 await exigirSesion();
 prepararEncabezado();
@@ -89,7 +89,7 @@ function dibujar() {
         <td>${esc(carreraDe(p)?.codigo ?? '—')}${esReadm(p) ? `<div><span class="chip chip-readm">Readmisión</span></div>${p.cohorte_cursada ? `<div class="doc">Cursó cohorte ${esc(p.cohorte_cursada)}</div>` : ''}` : ''}</td>
         <td class="doc">${esc(p.email ?? '')}${p.telefono ? `<br>${esc(p.telefono)}` : ''}</td>
         <td class="doc">${docsDe(p).map(([k, n]) => `<div class="${(p.archivos?.[k] ?? []).length ? 'n-ok' : 'tenue'}" style="font-size:var(--fs-xs)">${(p.archivos?.[k] ?? []).length ? '✓' : '○'} ${esc(n)}</div>`).join('')}</td>
-        <td class="doc" style="white-space:nowrap">Inició ${fecha(p.creado_en)}${p.completada_en ? `<br>Completa ${fecha(p.completada_en)}` : ''}${p.revisada_en ? `<br>Revisada ${fecha(p.revisada_en)}` : ''}${p.entrevista_solicitada_en ? `<br><strong class="txt-acento">Pidió entrevista ${fecha(p.entrevista_solicitada_en)}</strong>` : ''}</td>
+        <td class="doc" style="white-space:nowrap">Inició ${fecha(p.creado_en)}${p.completada_en ? `<br>Completa ${fecha(p.completada_en)}` : ''}${p.revisada_en ? `<br>Revisada ${fecha(p.revisada_en)}` : ''}${p.entrevista_solicitada_en ? `<br><strong class="txt-acento">Pidió entrevista ${fecha(p.entrevista_solicitada_en)}</strong>` : ''}${p.consulta_arancel_en ? `<br><strong class="txt-acento">Consultó valor de cuota ${fecha(p.consulta_arancel_en)}</strong>` : ''}</td>
         <td style="white-space:nowrap">
           <button type="button" class="btn-link" data-ver="${p.id}">Ver</button>
           ${p.revision === 'pendiente' && !esReadm(p) ? `<button type="button" class="btn-link" data-aceptar="${p.id}" style="margin-left:10px">Aceptar</button>` : ''}
@@ -114,6 +114,7 @@ function verDetalle(p) {
       ${esReadm(p) ? '' : d('Domicilio', p.domicilio) + d('Título de grado', p.titulo_grado) + d('Universidad de egreso', p.universidad_egreso) + d('Año de egreso', p.anio_egreso)}
       ${d('Consentimiento Ley 25.326', p.consentimiento ? `Sí (${fechaHora(p.consentimiento_en)})` : 'No')}
       ${d('Inició', fechaHora(p.creado_en))}${d('Completa desde', p.completada_en ? fechaHora(p.completada_en) : 'Todavía no')}
+      ${p.consulta_arancel_en ? d('Consulta del valor de la cuota vigente', `${fechaHora(p.consulta_arancel_en)}${p.consulta_arancel_notificada_en ? ' · aviso enviado a la carrera' : ' · aviso por correo pendiente'}`) : ''}
       ${d('Entrevista de ingreso', p.entrevista_solicitada_en ? `Solicitada el ${fechaHora(p.entrevista_solicitada_en)}${p.entrevista_notificada_en ? ` · aviso enviado al director/a el ${fechaHora(p.entrevista_notificada_en)}` : ' · aviso por correo pendiente'}` : 'No la solicitó')}
     </div>
     ${esReadm(p) && p.texto_nota ? `<h3 style="margin-top:var(--space-3);font-size:var(--fs-base)">Texto de la nota que armó</h3><pre class="nota-pre">${esc(p.texto_nota)}</pre>` : ''}
