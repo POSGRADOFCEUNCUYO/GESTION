@@ -1,9 +1,9 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171236';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171236';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171236';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171326';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171326';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171326';
 
 await exigirSesion();
 prepararEncabezado();
@@ -127,7 +127,7 @@ function verDetalle(p) {
           <span class="ayuda">${a.tam ? `${Math.max(1, Math.round(a.tam / 1024))} KB · ` : ''}${fechaHora(a.subido_en)}</span></div>`).join('') : '<div class="tenue">No subió este documento.</div>'}</div>`;
     }).join('')}
     <h3 style="margin-top:var(--space-3);font-size:var(--fs-base)">Código de acceso del postulante</h3>
-    <div class="ayuda">Con su número de documento y este código vuelve a su postulación (“Continuar mi postulación”). Si lo perdió, dáselo vos.</div>
+    <div class="ayuda">Con su número de documento y este código vuelve a su solicitud (“Continuar mi postulación o readmisión”). Si lo perdió, dáselo vos.</div>
     <div class="fila-btn" style="margin-top:6px;align-items:center"><span class="pub-codigo-num" style="font-size:1.4rem" id="det-codigo">${esc(p.codigo_acceso ?? '')}</span>
       <input type="hidden" id="det-codigo-txt" value="${esc(p.codigo_acceso ?? '')}">
       <button type="button" class="btn btn-secundario" data-copiar="det-codigo-txt">Copiar</button></div>

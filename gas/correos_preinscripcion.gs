@@ -68,7 +68,7 @@ function enviarCodigoA_(d) {
     '<p style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#7A1F2B">' + esc_(d.codigo_acceso) + '</p>' +
     '<p>Para volver y completarla:</p>' +
     '<ol><li>Entrá a <a href="' + esc_(url) + '">' + esc_(url) + '</a></li>' +
-    '<li>Tocá <strong>“Continuar mi postulación”</strong>.</li>' +
+    '<li>Tocá <strong>“Continuar mi postulación o readmisión”</strong>.</li>' +
     '<li>Escribí tu número de documento (' + esc_(d.documento || '') + ') y este código.</li></ol>' +
     '<p>No compartas este código: con él se accede a tus datos y documentación.</p>' + FIRMA_;
   MailApp.sendEmail({

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612171236">
+  <link rel="stylesheet" href="css/estilos.css?v=202612171326">
 </head>
 <body class="pagina-publica">
   <header class="pub-encabezado">
@@ -28,12 +28,12 @@
     <div id="inicio" hidden>
       <div class="pub-opciones">
         <button type="button" class="pub-opcion" id="op-empezar"><strong>Empezar mi postulación</strong><span>Es la primera vez que entro.</span></button>
-        <button type="button" class="pub-opcion" id="op-continuar"><strong>Continuar mi postulación</strong><span>Ya empecé y tengo mi código de acceso.</span></button>
+        <button type="button" class="pub-opcion" id="op-continuar"><strong>Continuar mi postulación o readmisión</strong><span>Ya empecé y tengo mi código de acceso.</span></button>
         <button type="button" class="pub-opcion" id="op-readmision"><strong>Solicitar readmisión</strong><span>Ya cursé la carrera y quiero volver a inscribirme.</span></button>
         <button type="button" class="pub-opcion" id="op-entrevista"><strong>Solicitar entrevista de admisión</strong><span>Opcional: si querés hablar con el director/a o coordinador/a de la carrera.</span></button>
       </div>
       <form class="pub-caja" id="form-continuar" hidden novalidate>
-        <h2>Continuar mi postulación</h2>
+        <h2>Continuar mi postulación o readmisión</h2>
         <div class="fila-2">
           <div><label for="c-doc">Número de documento</label><input type="text" id="c-doc" maxlength="20" autocomplete="off"></div>
           <div><label for="c-codigo">Código de acceso</label><input type="text" id="c-codigo" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="6 números"></div>
@@ -76,7 +76,7 @@
         <p id="entrevista-ok-texto"></p>
         <p class="ayuda" style="margin-top:var(--space-2)">Tu código de acceso es:</p>
         <div class="pub-codigo-num" id="entrevista-ok-codigo"></div>
-        <p class="ayuda">Guardalo. Si después decidís inscribirte, entrá por este mismo enlace, tocá <strong>“Continuar mi postulación”</strong> y escribí tu documento y este código: tus datos ya van a estar cargados.</p>
+        <p class="ayuda">Guardalo. Si después decidís inscribirte, entrá por este mismo enlace, tocá <strong>“Continuar mi postulación o readmisión”</strong> y escribí tu documento y este código: tus datos ya van a estar cargados.</p>
         <div class="acciones" style="justify-content:flex-start">
           <button type="button" class="btn btn-secundario" id="btn-ir-postulacion">Completar mi postulación ahora</button>
         </div>
@@ -90,7 +90,7 @@
       <section class="pub-caja pub-codigo" id="caja-codigo" hidden>
         <h2>Tu código de acceso</h2>
         <div class="pub-codigo-num" id="mi-codigo"></div>
-        <p class="ayuda">Anotalo y guardalo. Para volver a tu postulación, entrá por el mismo enlace, tocá <strong>“Continuar mi postulación”</strong> y escribí tu número de documento y este código.</p>
+        <p class="ayuda">Anotalo y guardalo. Para volver a tu solicitud, entrá por el mismo enlace, tocá <strong>“Continuar mi postulación o readmisión”</strong> y escribí tu número de documento y este código.</p>
         <div class="acciones" style="justify-content:flex-start">
           <button type="button" class="btn btn-secundario" id="btn-copiar">Copiar código</button>
           <button type="button" class="btn btn-secundario" id="btn-correo">Enviarme el código por correo</button>
@@ -178,6 +178,6 @@
     <p class="pub-pie">Consultas: Secretaría de Posgrado, Investigación e Internacionalización · Facultad de Ciencias Económicas · Universidad Nacional de Cuyo.</p>
   </main>
 
-  <script type="module" src="js/preinscripcion.js?v=202612171236"></script>
+  <script type="module" src="js/preinscripcion.js?v=202612171326"></script>
 </body>
 </html>
