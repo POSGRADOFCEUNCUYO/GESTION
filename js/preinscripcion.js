@@ -5,9 +5,8 @@
 //   ?p=CÓDIGO  → enlace personal (lo puede mandar la Secretaría): vuelve directo.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612171210';
-import { CORREO_PREINSC_URL } from './config.js?v=202612171210';
-import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612171210';
+import { sb, esc } from './comun.js?v=202612171236';
+import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612171236';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -70,12 +69,20 @@ function mostrarCabecera(info) {
 }
 
 // ---------- Estado: verde si cumplió todo, amarillo si falta algo ----------
+// Dirección del Google Apps Script de correos de la carrera de esta solicitud (cada carrera tiene el suyo)
+const urlCorreo = () => datos?.url_correo || carreraElegida()?.url_correo || '';
+function avisarCorreo(accion, extra = {}) {
+  const url = urlCorreo();
+  if (!url) return Promise.resolve(false);
+  return fetch(url, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion, token, ...extra }) }).then(() => true, () => false);
+}
+
 // Readmisión completa: avisa por correo a la carrera y al estudiante (la base asegura que sea una sola vez)
 let avisoCompletaEnviado = false;
 function avisarSiCompleta() {
   if (avisoCompletaEnviado || !token || !datos || datos.tipo !== 'readmision' || (datos.faltantes ?? []).length) return;
   avisoCompletaEnviado = true;
-  if (CORREO_PREINSC_URL) fetch(CORREO_PREINSC_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion: 'completa', token }) }).catch(() => {});
+  avisarCorreo('completa');
 }
 
 function mostrarEstado() {
@@ -307,13 +314,13 @@ function abrirFormulario() {
 // El correo lo envía un Google Apps Script con la cuenta de la Secretaría de Posgrado.
 // Solo se manda al correo ya guardado en la postulación (lo controla la base).
 async function enviarCorreo(automatico) {
-  if (!CORREO_PREINSC_URL) {
+  if (!urlCorreo()) {
     if (!automatico) $('aviso-enlace').textContent = 'El envío por correo todavía no está activado: anotá tu código y guardalo.';
     return;
   }
   if (!datos?.email) { if (!automatico) $('aviso-enlace').textContent = 'Cargá tu correo y guardá para poder enviarte el código.'; return; }
   try {
-    await fetch(CORREO_PREINSC_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion: 'codigo', token }) });
+    if (!(await avisarCorreo('codigo'))) throw new Error('sin envío');
     $('aviso-enlace').textContent = `Te enviamos el código a ${datos.email}. Si no llega en unos minutos, revisá la carpeta de correo no deseado.`;
   } catch {
     if (!automatico) $('aviso-enlace').textContent = 'No se pudo enviar el correo. Anotá tu código y guardalo.';
@@ -343,7 +350,7 @@ $('caja-entrevista').addEventListener('click', async (ev) => {
     const { data, error } = await sb.rpc('preinsc_solicitar_entrevista', { p_token: token });
     if (error) throw error;
     datos = data;
-    if (CORREO_PREINSC_URL) { try { await fetch(CORREO_PREINSC_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion: 'entrevista', token }) }); } catch { /* queda registrada igual */ } }
+    await avisarCorreo('entrevista');
     mostrarEntrevista();
   } catch (e) {
     b.disabled = false;
@@ -421,7 +428,7 @@ $('docs').addEventListener('click', async (ev) => {
     const { data, error } = await sb.rpc('preinsc_consultar_arancel', { p_token: token });
     if (error) throw error;
     datos = data;
-    if (CORREO_PREINSC_URL) { try { await fetch(CORREO_PREINSC_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion: 'arancel', token }) }); } catch { /* queda registrada igual */ } }
+    await avisarCorreo('arancel');
     dibujarDocs();
   } catch (e) {
     b.disabled = false;
@@ -476,11 +483,7 @@ $('form-entrevista').addEventListener('submit', async (ev) => {
     const r = await sb.rpc('preinsc_solicitar_entrevista', { p_token: token });
     if (r.error) throw r.error;
     datos = r.data;
-    if (CORREO_PREINSC_URL) {
-      for (const accion of ['entrevista', 'codigo']) {
-        try { await fetch(CORREO_PREINSC_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion, token }) }); } catch { /* queda registrada igual */ }
-      }
-    }
+    for (const accion of ['entrevista', 'codigo']) await avisarCorreo(accion);
     $('form-entrevista').hidden = true; $('form-continuar').hidden = true;
     document.querySelector('.pub-opciones').hidden = true;
     $('entrevista-ok-texto').textContent = `Le avisamos al director/a o coordinador/a de ${datos.carrera ?? 'la carrera'}. Se va a comunicar con vos a ${datos.email}${datos.telefono ? ` o al ${datos.telefono}` : ''}.`;
@@ -512,12 +515,13 @@ $('form-continuar').addEventListener('submit', async (ev) => {
 $('btn-olvide').addEventListener('click', async () => {
   const doc = $('c-doc').value.trim();
   const aviso = $('aviso-continuar');
-  if (!CORREO_PREINSC_URL) {
+  const urls = [...new Set(carrerasInfo.map((c) => c.url_correo).filter(Boolean))];
+  if (!urls.length) {
     aviso.innerHTML = '<div class="aviso aviso-alerta" style="margin-top:var(--space-2)">Pedí tu código a la Secretaría de Posgrado, indicando tu nombre y número de documento.</div>';
     return;
   }
   if (!doc) { aviso.innerHTML = '<div class="aviso aviso-alerta" style="margin-top:var(--space-2)">Escribí tu número de documento y volvé a tocar “Olvidé mi código”.</div>'; return; }
-  try { await fetch(CORREO_PREINSC_URL, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion: 'recordar', documento: doc }) }); } catch { /* el aviso es el mismo */ }
+  await Promise.all(urls.map((u) => fetch(u, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ accion: 'recordar', documento: doc }) }).catch(() => {})));
   aviso.innerHTML = '<div class="aviso aviso-ok" style="margin-top:var(--space-2)">Si ese documento tiene una postulación, te enviamos el código al correo que registraste. Revisá también la carpeta de correo no deseado.</div>';
 });
 

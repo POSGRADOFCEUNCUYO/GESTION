@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612171210">
+  <link rel="stylesheet" href="css/estilos.css?v=202612171236">
 </head>
 <body>
   <header class="encabezado">
@@ -76,6 +76,9 @@
         <div class="fila-btn"><input type="text" id="cfg-key" readonly style="font-family:ui-monospace,Consolas,monospace;font-size:13px">
           <button type="button" class="btn btn-secundario" data-copiar="cfg-key">Copiar</button></div>
         <p class="ayuda" style="margin-top:var(--space-2)">URL_FORMULARIO: el enlace de preinscripción publicado en la web (copialo de la tabla de enlaces).</p>
+        <h3 style="margin-top:var(--space-3);font-size:var(--fs-base)">Dirección del Script de cada carrera</h3>
+        <p class="ayuda">Cada carrera envía sus correos desde su propia cuenta, con su propio Script. Pegá acá la “URL de la aplicación web” de cada uno (termina en <code>/exec</code>) y tocá “Guardar”.</p>
+        <div id="cfg-urls"></div>
       </details>
     </section>
   </main>
@@ -125,6 +128,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/preinscripciones.js?v=202612171210"></script>
+  <script type="module" src="js/preinscripciones.js?v=202612171236"></script>
 </body>
 </html>

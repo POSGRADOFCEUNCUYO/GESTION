@@ -1,9 +1,9 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171210';
-import { SUPABASE_URL, SUPABASE_KEY, CORREO_PREINSC_URL } from './config.js?v=202612171210';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171210';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171236';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171236';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171236';
 
 await exigirSesion();
 prepararEncabezado();
@@ -39,7 +39,7 @@ const archivosDe = (p) => docsDe(p).flatMap(([k]) => (p.archivos?.[k] ?? []).map
 // ---------- Carga ----------
 async function cargar() {
   const [{ data: progs, error: e1 }, { data: posts, error: e2 }, { data: enls, error: e3 }] = await Promise.all([
-    sb.from('programas').select('id, codigo, nombre, tipo').order('nombre'),
+    sb.from('programas').select('id, codigo, nombre, tipo, url_correo').order('nombre'),
     sb.from('preinscripciones').select('*').order('creado_en', { ascending: false }),
     sb.from('preinscripcion_enlaces').select('*').order('creado_en', { ascending: false }),
   ]);
@@ -52,7 +52,7 @@ async function cargar() {
     $('enl-carrera').insertAdjacentHTML('beforeend', progs.filter((p) => ['maestria', 'especializacion', 'doctorado'].includes(p.tipo))
       .map((p) => `<option value="${p.id}">Solo ${esc(p.nombre)}</option>`).join(''));
   }
-  contadores(); dibujar(); dibujarEnlaces();
+  contadores(); dibujar(); dibujarEnlaces(); dibujarConfigCorreo();
 }
 
 function contadores() {
@@ -364,7 +364,31 @@ $('btn-excel').addEventListener('click', async () => {
 
 // ---------- Configuración del correo automático ----------
 $('cfg-url').value = SUPABASE_URL; $('cfg-key').value = SUPABASE_KEY;
-$('estado-correo').textContent = CORREO_PREINSC_URL ? '· activado' : '· todavía no activado';
+function dibujarConfigCorreo() {
+  const carreras = [...programas.values()].filter((p) => ['maestria', 'especializacion', 'doctorado'].includes(p.tipo));
+  const activas = carreras.filter((p) => p.url_correo).length;
+  $('estado-correo').textContent = `· activado en ${activas} de ${carreras.length} carreras`;
+  $('cfg-urls').innerHTML = carreras.map((p) => `<label for="url-${p.id}">${esc(p.nombre)} <span class="ayuda">(CARRERA = ${esc(p.codigo)})</span></label>
+    <div class="fila-btn"><input type="url" id="url-${p.id}" value="${esc(p.url_correo ?? '')}" placeholder="https://script.google.com/macros/s/…/exec" style="font-family:ui-monospace,Consolas,monospace;font-size:13px">
+      <button type="button" class="btn btn-secundario" data-guardar-url="${p.id}">Guardar</button></div>
+    <div class="ayuda" data-aviso-url="${p.id}">${p.url_correo ? '✓ Activado' : 'Sin Script todavía: los avisos quedan pendientes.'}</div>`).join('');
+}
+$('cfg-urls').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-guardar-url]'); if (!b) return;
+  const id = Number(b.dataset.guardarUrl);
+  const v = $(`url-${id}`).value.trim();
+  const aviso = document.querySelector(`[data-aviso-url="${id}"]`);
+  if (v && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)) {
+    aviso.innerHTML = '<span class="alerta-campo" style="display:inline">La dirección tiene que empezar con https://script.google.com/macros/s/ y terminar en /exec.</span>'; return;
+  }
+  b.disabled = true;
+  const { error } = await sb.from('programas').update({ url_correo: v || null }).eq('id', id);
+  b.disabled = false;
+  if (error) { aviso.innerHTML = `<span class="alerta-campo" style="display:inline">${esc(error.message)}</span>`; return; }
+  programas.get(id).url_correo = v || null;
+  dibujarConfigCorreo();
+  document.querySelector(`[data-aviso-url="${id}"]`).textContent = v ? '✓ Guardado: desde ahora los correos de esta carrera salen solos.' : 'Se quitó la dirección: los avisos quedan pendientes.';
+});
 $('caja-correo').addEventListener('toggle', async () => {
   if (!$('caja-correo').open || $('cfg-secreto').value) return;
   const { data, error } = await sb.from('preinsc_config').select('valor').eq('clave', 'secreto_correo').maybeSingle();
