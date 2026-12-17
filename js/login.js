@@ -1,4 +1,4 @@
-import { sb, esc } from './comun.js?v=202612171201';
+import { sb, esc } from './comun.js?v=202612171210';
 
 const form = document.getElementById('form-login');
 const mensaje = document.getElementById('mensaje');

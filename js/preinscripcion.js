@@ -5,9 +5,9 @@
 //   ?p=CÓDIGO  → enlace personal (lo puede mandar la Secretaría): vuelve directo.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612171201';
-import { CORREO_PREINSC_URL } from './config.js?v=202612171201';
-import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612171201';
+import { sb, esc } from './comun.js?v=202612171210';
+import { CORREO_PREINSC_URL } from './config.js?v=202612171210';
+import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612171210';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -221,7 +221,7 @@ function validarEmail() {
 $('d-email').addEventListener('input', validarEmail);
 $('d-programa_id').addEventListener('change', () => {
   const o = $('d-programa_id').selectedOptions[0];
-  $('pub-carrera').textContent = o?.value ? o.textContent : 'Preinscripción a carreras de posgrado';
+  $('pub-carrera').textContent = o?.value ? o.textContent : (esReadm() ? 'Solicitud de readmisión' : 'Preinscripción a carreras de posgrado');
   avisoEntrevistaRequerida();
 });
 
@@ -285,11 +285,24 @@ $('btn-copiar').addEventListener('click', async () => {
   catch { $('aviso-enlace').textContent = 'Anotalo: ' + datos.codigo_acceso; }
 });
 $('btn-correo').addEventListener('click', () => enviarCorreo(false));
-$('btn-salir-post').addEventListener('click', () => {
-  if (cambios && !confirm('Hay cambios sin guardar. ¿Salir igual?')) return;
+// Volver a la pantalla inicial (las opciones). Si ya guardó, sale de su solicitud: vuelve a entrar con su código.
+function volverAOpciones() {
+  if (cambios && !confirm('Hay cambios sin guardar. ¿Volver igual? (lo que no guardaste se pierde)')) return false;
   cambios = false; guardarSesion(null);
   location.href = codigoEnlace ? `${location.pathname}?e=${codigoEnlace}` : location.pathname;
+  return true;
+}
+$('btn-salir-post').addEventListener('click', volverAOpciones);
+$('btn-volver').addEventListener('click', volverAOpciones);
+// Botón "Atrás" del navegador: vuelve a las opciones en lugar de salir de la página
+window.addEventListener('popstate', () => {
+  if (!volverAOpciones()) history.pushState({ vista: 'formulario' }, '');
 });
+function abrirFormulario() {
+  $('inicio').hidden = true; $('contenido').hidden = false;
+  window.scrollTo({ top: 0 });
+  if (codigoEnlace) history.pushState({ vista: 'formulario' }, '');
+}
 
 // El correo lo envía un Google Apps Script con la cuenta de la Secretaría de Posgrado.
 // Solo se manda al correo ya guardado en la postulación (lo controla la base).
@@ -428,8 +441,8 @@ $('docs').addEventListener('click', async (ev) => {
 // ---------- Empezar / Continuar (enlace único) ----------
 $('op-empezar').addEventListener('click', () => {
   modo = 'postulacion'; aplicarModo(); dibujarDocs();
-  $('inicio').hidden = true; $('contenido').hidden = false;
-  window.scrollTo({ top: 0 });
+  $('pub-carrera').textContent = 'Preinscripción a carreras de posgrado';
+  abrirFormulario();
 });
 function elegirOpcion(id) {
   ['op-continuar', 'op-entrevista'].forEach((x) => $(x).classList.toggle('activa', x === id));
@@ -440,8 +453,8 @@ $('op-continuar').addEventListener('click', () => { elegirOpcion('op-continuar')
 $('op-readmision').addEventListener('click', () => {
   modo = 'readmision'; aplicarModo(); dibujarDocs();
   $('caja-entrevista').hidden = true;
-  $('inicio').hidden = true; $('contenido').hidden = false;
-  window.scrollTo({ top: 0 });
+  $('pub-carrera').textContent = 'Solicitud de readmisión';
+  abrirFormulario();
 });
 $('op-entrevista').addEventListener('click', () => { elegirOpcion('op-entrevista'); $('e-programa_id').focus(); });
 
@@ -480,7 +493,7 @@ $('form-entrevista').addEventListener('submit', async (ev) => {
 });
 $('btn-ir-postulacion').addEventListener('click', async () => {
   await recargar(); mostrarCodigo();
-  $('inicio').hidden = true; $('contenido').hidden = false; window.scrollTo({ top: 0 });
+  abrirFormulario();
 });
 $('form-continuar').addEventListener('submit', async (ev) => {
   ev.preventDefault();
@@ -491,7 +504,7 @@ $('form-continuar').addEventListener('submit', async (ev) => {
     if (data?.error) throw new Error(data.error);
     token = data.token; guardarSesion(token);
     await recargar(); mostrarCodigo();
-    $('inicio').hidden = true; $('contenido').hidden = false; window.scrollTo({ top: 0 });
+    abrirFormulario();
   } catch (e) {
     $('aviso-continuar').innerHTML = `<div class="aviso aviso-error" style="margin-top:var(--space-2)">${esc(mensajeError(e))}</div>`;
   } finally { b.disabled = false; }
