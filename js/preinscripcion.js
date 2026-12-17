@@ -5,9 +5,9 @@
 //   ?p=CÓDIGO  → enlace personal (lo puede mandar la Secretaría): vuelve directo.
 // Todo pasa por las funciones preinsc_* de la base: el público no lee tablas.
 // =====================================================================
-import { sb, esc } from './comun.js?v=202612171156';
-import { CORREO_PREINSC_URL } from './config.js?v=202612171156';
-import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612171156';
+import { sb, esc } from './comun.js?v=202612171201';
+import { CORREO_PREINSC_URL } from './config.js?v=202612171201';
+import { docxDesdeCuerpo, par, run, fechaLarga } from './tf_docs.js?v=202612171201';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -137,6 +137,7 @@ function aplicarModo() {
   document.querySelectorAll('.solo-readmision').forEach((x) => { x.hidden = !r; });
   document.querySelector('label[for="d-programa_id"]').textContent = r ? 'Carrera en la que pedís la readmisión' : 'Carrera a la que te postulás';
   if (r && !notaEditada) armarNota();
+  avisoEntrevistaRequerida();
   if (datos || modo) $('pub-convocatoria').textContent = [r ? 'Solicitud de readmisión' : 'Preinscripción', datos?.convocatoria ?? convocatoria].filter(Boolean).join(' · ');
 }
 let convocatoria = '';
@@ -221,7 +222,26 @@ $('d-email').addEventListener('input', validarEmail);
 $('d-programa_id').addEventListener('change', () => {
   const o = $('d-programa_id').selectedOptions[0];
   $('pub-carrera').textContent = o?.value ? o.textContent : 'Preinscripción a carreras de posgrado';
+  avisoEntrevistaRequerida();
 });
+
+// ---------- Carreras que requieren entrevista de admisión (MRS, MAGNAGRO) ----------
+const requiereEntrevista = () => Boolean(carreraElegida()?.entrevista_requerida);
+function quienEntrevista(c) {
+  const cargo = (c?.coordinador_cargo || '').trim();
+  if (!cargo) return 'la dirección de la carrera';
+  return `${/a$/i.test(cargo) ? 'la' : 'el'} ${cargo.toLowerCase()} de la carrera`;
+}
+function avisoEntrevistaRequerida() {
+  const caja = $('aviso-entrevista-requerida');
+  const c = carreraElegida();
+  if (esReadm() || !c?.entrevista_requerida) { caja.hidden = true; return; }
+  caja.hidden = false;
+  caja.innerHTML = `<strong>Para ingresar a esta carrera es necesaria una entrevista de admisión.</strong>
+    Es una charla con ${esc(quienEntrevista(c))} para que conozcas cómo es la cursada, resuelvas todas tus dudas
+    y puedas decidir con tranquilidad si es la propuesta que buscás.
+    <span class="pub-aviso-paso">Podés pedirla apenas guardes tu postulación, en el recuadro “Entrevista de admisión”. Si ya la tuviste, no hace falta que la vuelvas a pedir.</span>`;
+}
 $('form-datos').addEventListener('input', () => { cambios = true; $('aviso-guardar').textContent = 'Hay cambios sin guardar.'; });
 window.addEventListener('beforeunload', (ev) => { if (cambios) { ev.preventDefault(); ev.returnValue = ''; } });
 
@@ -287,17 +307,19 @@ async function enviarCorreo(automatico) {
   }
 }
 
-// ---------- Entrevista de ingreso ----------
+// ---------- Entrevista de admisión ----------
 function mostrarEntrevista() {
   $('caja-entrevista').hidden = !token || !datos || esReadm();
   if (!datos) return;
   const sol = datos.entrevista_solicitada_en;
   const cuando = sol ? new Date(sol).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) + ' h' : '';
   $('entrevista-cuerpo').innerHTML = sol
-    ? `<div class="pub-entrevista-ok">✓ Solicitaste la entrevista de ingreso el ${esc(cuando)}</div>
+    ? `<div class="pub-entrevista-ok">✓ Solicitaste la entrevista de admisión el ${esc(cuando)}</div>
        <p class="ayuda">El director/a o coordinador/a de la carrera se va a comunicar con vos al correo o teléfono que cargaste.</p>`
-    : `<p class="ayuda">Si querés, pedí una entrevista con el director/a o coordinador/a de ${esc(datos.carrera ?? 'la carrera')}. Le llega un aviso con tus datos de contacto.</p>
-       ${datos.abierta ? `<div class="acciones" style="justify-content:flex-start"><button type="button" class="btn btn-primario" id="btn-entrevista">Solicitar entrevista de ingreso</button></div>` : ''}`;
+    : `${requiereEntrevista()
+        ? `<p class="ayuda"><strong>Para ${esc(datos.carrera ?? 'esta carrera')} la entrevista de admisión es necesaria.</strong> Es una charla para que conozcas la carrera, resuelvas tus dudas y decidas con tranquilidad. Si todavía no la tuviste, pedila acá: le llega un aviso a ${esc(quienEntrevista(carreraElegida()))} con tus datos de contacto. Si ya la tuviste, no hace falta que la vuelvas a pedir.</p>`
+        : `<p class="ayuda">Si querés, pedí una entrevista con el director/a o coordinador/a de ${esc(datos.carrera ?? 'la carrera')}. Le llega un aviso con tus datos de contacto.</p>`}
+       ${datos.abierta ? `<div class="acciones" style="justify-content:flex-start"><button type="button" class="btn btn-primario" id="btn-entrevista">Solicitar entrevista de admisión</button></div>` : ''}`;
   $('entrevista-cuerpo').insertAdjacentHTML('beforeend', '<div id="aviso-entrevista"></div>');
 }
 $('caja-entrevista').addEventListener('click', async (ev) => {

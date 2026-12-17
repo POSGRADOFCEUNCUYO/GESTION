@@ -543,3 +543,5 @@ a.contador:hover .etq { color: var(--accent); text-decoration: underline; }
 .chip-readm { background: var(--accent-soft); color: var(--accent); margin-top: 4px; }
 .nota-pre { white-space: pre-wrap; font-family: 'Times New Roman', Times, serif; font-size: 14px; background: var(--surface-2); padding: var(--space-2); border-radius: var(--radius-sm); max-height: 320px; overflow: auto; }
 .pub-arancel { background: var(--surface-2); border-radius: var(--radius-sm); padding: var(--space-2); margin-top: 6px; font-size: var(--fs-sm); }
+.pub-aviso-entrevista { margin-top: var(--space-2); padding: var(--space-2); border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: var(--radius-sm); font-size: var(--fs-sm); line-height: 1.5; }
+.pub-aviso-paso { display: block; margin-top: 6px; color: var(--text-muted); }
