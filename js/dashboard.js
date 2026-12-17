@@ -1,5 +1,5 @@
-import { abrirFormPrograma } from './admin_programas.js?v=202612171358';
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202612171358';
+import { abrirFormPrograma } from './admin_programas.js?v=202612171402';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202612171402';
 
 await exigirSesion();
 prepararEncabezado();
@@ -11,6 +11,23 @@ const ESTADOS_ORDEN = [
 const CLASE = { total: 'total', activos: 'activo', readmitidos: 'readmitido', abandonos: 'abandono', bajas: 'baja', egresados: 'egresado' };
 
 // ---------- Programas (totales y tarjetas) ----------
+const hoy = new Date();
+const limite = new Date(hoy.getTime() + 90 * 24 * 3600 * 1000);
+const iso = (d) => d.toISOString().slice(0, 10);
+
+const pVenc = sb
+  .from('v_resumen_inscripcion')
+  .select('inscripcion_id, estudiante_id, apellido_nombre, programa_codigo, cohorte_nombre, estado, fecha_vencimiento, dias_para_vencer, faltantes')
+  .eq('es_vigente', true)
+  .eq('alcance', 'carrera')
+  .in('estado', ['activo', 'readmitido'])
+  .gte('fecha_vencimiento', iso(hoy))
+  .lte('fecha_vencimiento', iso(limite))
+  .order('fecha_vencimiento')
+  .limit(50)
+  .then((r) => r); // .then() la envía ya, sin esperar a la otra
+
+// Las dos consultas salen juntas (no una después de la otra).
 const { data: programas, error: errProg } = await sb
   .from('v_dashboard_programas')
   .select('*')
@@ -61,20 +78,7 @@ if (errProg) {
 }
 
 // ---------- Próximos vencimientos ----------
-const hoy = new Date();
-const limite = new Date(hoy.getTime() + 90 * 24 * 3600 * 1000);
-const iso = (d) => d.toISOString().slice(0, 10);
-
-const { data: venc, error: errVenc } = await sb
-  .from('v_resumen_inscripcion')
-  .select('inscripcion_id, estudiante_id, apellido_nombre, programa_codigo, cohorte_nombre, estado, fecha_vencimiento, dias_para_vencer, faltantes')
-  .eq('es_vigente', true)
-  .eq('alcance', 'carrera')
-  .in('estado', ['activo', 'readmitido'])
-  .gte('fecha_vencimiento', iso(hoy))
-  .lte('fecha_vencimiento', iso(limite))
-  .order('fecha_vencimiento')
-  .limit(50);
+const { data: venc, error: errVenc } = await pVenc;
 
 const contVenc = document.getElementById('vencimientos');
 if (errVenc) {
