@@ -1,9 +1,9 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171326';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171326';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171326';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171358';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171358';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171358';
 
 await exigirSesion();
 prepararEncabezado();
@@ -175,7 +175,7 @@ async function revisar(p, cambios) {
 }
 
 document.body.addEventListener('click', async (ev) => {
-  const b = ev.target.closest('[data-ver],[data-aceptar],[data-aceptar-readm],[data-rechazar],[data-reabrir],[data-eliminar],[data-abrir],[data-copiar],[data-cerrar],[data-enl-editar],[data-enl-activo],[data-enl-copiar]');
+  const b = ev.target.closest('[data-ver],[data-aceptar],[data-aceptar-readm],[data-rechazar],[data-reabrir],[data-eliminar],[data-abrir],[data-copiar],[data-cerrar],[data-enl-editar],[data-enl-activo],[data-enl-copiar],[data-enl-eliminar]');
   if (!b) return;
   const buscar = (k) => postulaciones.find((x) => x.id === Number(b.dataset[k]));
   try {
@@ -212,6 +212,15 @@ document.body.addEventListener('click', async (ev) => {
       const e = enlaces.find((x) => x.id === Number(b.dataset.enlActivo));
       const { error } = await sb.from('preinscripcion_enlaces').update({ activo: !e.activo }).eq('id', e.id);
       if (error) throw error;
+      return await cargar();
+    }
+    if (b.dataset.enlEliminar) {
+      const e = enlaces.find((x) => x.id === Number(b.dataset.enlEliminar));
+      if (!confirm(`¿Eliminar el enlace "${e.titulo ?? ''}"? Ya no se va a poder usar ni recuperar.`)) return;
+      b.disabled = true;
+      const { error } = await sb.from('preinscripcion_enlaces').delete().eq('id', e.id);
+      if (error) throw error;
+      avisar('Enlace eliminado.', 'ok');
       return await cargar();
     }
     if (b.dataset.enlEditar) return abrirEnlace(enlaces.find((x) => x.id === Number(b.dataset.enlEditar)));
@@ -319,6 +328,7 @@ function dibujarEnlaces() {
           <button type="button" class="btn-link" data-enl-copiar="${e.id}">Copiar enlace</button>
           <button type="button" class="btn-link" data-enl-editar="${e.id}" style="margin-left:10px">Editar</button>
           <button type="button" class="btn-link ${e.activo ? 'peligro' : ''}" data-enl-activo="${e.id}" style="margin-left:10px">${e.activo ? 'Cerrar' : 'Abrir'}</button>
+          ${!e.activo && n === 0 ? `<button type="button" class="btn-link peligro" data-enl-eliminar="${e.id}" style="margin-left:10px">Eliminar</button>` : ''}
         </td></tr>`;
     }).join('')}</tbody></table>`;
 }
