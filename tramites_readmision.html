@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/estilos.css?v=202612171408">
+  <link rel="stylesheet" href="css/estilos.css?v=202612171418">
 </head>
 <body>
   <header class="encabezado">
@@ -25,6 +25,11 @@
 
   <main>
     <div id="mensajes"></div>
+    <section id="caja-en-linea" hidden style="margin-bottom:var(--space-8)">
+      <h2 style="font-size:var(--fs-base);margin:0">Solicitudes de readmisión recibidas en línea</h2>
+      <div class="ayuda" style="margin-bottom:var(--space-3)">Las enviaron los estudiantes desde el enlace de preinscripción. “Continuar trámite” arma un borrador con sus datos y documentos.</div>
+      <div class="tabla-contenedor" id="lista-en-linea"></div>
+    </section>
     <div class="barra">
       <div class="fila-btn" style="flex-wrap:wrap">
         <input type="search" id="buscar" placeholder="Buscar por estudiante, DNI o carrera…" aria-label="Buscar" style="width:320px;max-width:100%">
@@ -39,6 +44,6 @@
     <div class="tabla-contenedor" id="lista"><div class="cargando">Cargando…</div></div>
   </main>
 
-  <script type="module" src="js/tramites_readmision.js?v=202612171408"></script>
+  <script type="module" src="js/tramites_readmision.js?v=202612171418"></script>
 </body>
 </html>

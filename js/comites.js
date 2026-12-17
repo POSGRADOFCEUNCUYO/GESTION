@@ -1,4 +1,4 @@
-import { sb, exigirSesion, prepararEncabezado, esc, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202612171408';
+import { sb, exigirSesion, prepararEncabezado, esc, TIPOS_PROGRAMA, mostrarError } from './comun.js?v=202612171418';
 
 await exigirSesion();
 prepararEncabezado();

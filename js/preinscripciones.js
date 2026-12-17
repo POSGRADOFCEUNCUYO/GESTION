@@ -1,9 +1,10 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171408';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171408';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171408';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171418';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612171418';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171418';
+import { pasarATramite } from './readmision_en_linea.js?v=202612171418';
 
 await exigirSesion();
 prepararEncabezado();
@@ -86,7 +87,7 @@ function dibujar() {
       return `<tr>
         <td>${chip(p)}${p.revision === 'pendiente' && falta.length ? `<div class="alerta-campo">Falta: ${esc(falta.join(', '))}</div>` : ''}</td>
         <td><strong>${esc(nombreDe(p))}</strong>${p.nro_documento ? `<div class="doc">${esc(p.tipo_documento ?? 'Doc.')} ${esc(p.nro_documento)}</div>` : ''}</td>
-        <td>${esc(carreraDe(p)?.codigo ?? '—')}${esReadm(p) ? `<div><span class="chip chip-readm">Readmisión</span></div>${p.cohorte_cursada ? `<div class="doc">Cursó cohorte ${esc(p.cohorte_cursada)}</div>` : ''}` : ''}</td>
+        <td>${esc(carreraDe(p)?.codigo ?? '—')}${esReadm(p) ? `<div><span class="chip chip-readm">Readmisión</span>${p.tramite_readmision_id ? ' <span class="doc">· pasada a trámite</span>' : ''}</div>${p.cohorte_cursada ? `<div class="doc">Cursó cohorte ${esc(p.cohorte_cursada)}</div>` : ''}` : ''}</td>
         <td class="doc">${esc(p.email ?? '')}${p.telefono ? `<br>${esc(p.telefono)}` : ''}</td>
         <td class="doc">${docsDe(p).map(([k, n]) => `<div class="${(p.archivos?.[k] ?? []).length ? 'n-ok' : 'tenue'}" style="font-size:var(--fs-xs)">${(p.archivos?.[k] ?? []).length ? '✓' : '○'} ${esc(n)}</div>`).join('')}</td>
         <td class="doc" style="white-space:nowrap">Inició ${fecha(p.creado_en)}${p.completada_en ? `<br>Completa ${fecha(p.completada_en)}` : ''}${p.revisada_en ? `<br>Revisada ${fecha(p.revisada_en)}` : ''}${p.entrevista_solicitada_en ? `<br><strong class="txt-acento">Pidió entrevista ${fecha(p.entrevista_solicitada_en)}</strong>` : ''}${p.consulta_arancel_en ? `<br><strong class="txt-acento">Consultó valor de cuota ${fecha(p.consulta_arancel_en)}</strong>` : ''}</td>
@@ -116,7 +117,7 @@ function verDetalle(p) {
       ${d('Inició', fechaHora(p.creado_en))}${d('Completa desde', p.completada_en ? fechaHora(p.completada_en) : 'Todavía no')}
       ${esReadm(p) && p.completada_en ? d('Aviso de solicitud completa', p.completa_notificada_en ? `Enviado a la carrera y al estudiante el ${fechaHora(p.completa_notificada_en)}` : 'Pendiente (sale cuando esté activo el correo automático)') : ''}
       ${p.consulta_arancel_en ? d('Consulta del valor de la cuota vigente', `${fechaHora(p.consulta_arancel_en)}${p.consulta_arancel_notificada_en ? ' · aviso enviado a la carrera' : ' · aviso por correo pendiente'}`) : ''}
-      ${d('Entrevista de ingreso', p.entrevista_solicitada_en ? `Solicitada el ${fechaHora(p.entrevista_solicitada_en)}${p.entrevista_notificada_en ? ` · aviso enviado al director/a el ${fechaHora(p.entrevista_notificada_en)}` : ' · aviso por correo pendiente'}` : 'No la solicitó')}
+      ${d('Entrevista de admisión', p.entrevista_solicitada_en ? `Solicitada el ${fechaHora(p.entrevista_solicitada_en)}${p.entrevista_notificada_en ? ` · aviso enviado al director/a el ${fechaHora(p.entrevista_notificada_en)}` : ' · aviso por correo pendiente'}` : 'No la solicitó')}
     </div>
     ${esReadm(p) && p.texto_nota ? `<h3 style="margin-top:var(--space-3);font-size:var(--fs-base)">Texto de la nota que armó</h3><pre class="nota-pre">${esc(p.texto_nota)}</pre>` : ''}
     <h3 style="margin-top:var(--space-3);font-size:var(--fs-base)">Documentación</h3>
@@ -136,7 +137,9 @@ function verDetalle(p) {
       ${p.revision === 'rechazada' ? `<button type="button" class="btn btn-secundario" data-reabrir="${p.id}">Volver a pendiente</button>` : ''}
       ${p.revision === 'pendiente' ? `<button type="button" class="btn btn-secundario" data-rechazar="${p.id}">Rechazar</button>
         ${esReadm(p) ? `<button type="button" class="btn btn-primario" data-aceptar-readm="${p.id}">Marcar como aceptada</button>` : `<button type="button" class="btn btn-primario" data-aceptar="${p.id}">Aceptar e inscribir…</button>`}` : ''}
-      ${p.revision === 'pendiente' && esReadm(p) ? '<div class="ayuda" style="width:100%">La readmisión se tramita en Trámites → Readmisión (nota del coordinador, acta y avales). Marcala como aceptada cuando corresponda.</div>' : ''}
+      ${esReadm(p) && p.tramite_readmision_id ? `<a class="btn btn-secundario" href="tramite_readmision.html?id=${p.tramite_readmision_id}">Abrir trámite de readmisión</a>` : ''}
+      ${esReadm(p) && !p.tramite_readmision_id && p.revision === 'pendiente' ? `<button type="button" class="btn btn-secundario" data-pasar="${p.id}">Continuar trámite</button>` : ''}
+      ${p.revision === 'pendiente' && esReadm(p) ? `<div class="ayuda" style="width:100%">${p.tramite_readmision_id ? 'Ya se pasó a Trámites → Readmisión. Lo que el estudiante suba de ahora en más no se copia solo al trámite.' : '“Continuar trámite” arma el borrador en Trámites → Readmisión con estos datos y documentos (nota del coordinador, acta, avales y certificado de Guaraní se completan ahí).'} Marcala como aceptada cuando corresponda.</div>` : ''}
       ${p.revision === 'aceptada' && p.estudiante_id ? `<a class="btn btn-secundario" href="estudiante.html?id=${p.estudiante_id}">Ver ficha del estudiante</a>` : ''}
       <button type="button" class="btn btn-secundario" data-cerrar>Cerrar</button>
     </div>`;
@@ -175,7 +178,7 @@ async function revisar(p, cambios) {
 }
 
 document.body.addEventListener('click', async (ev) => {
-  const b = ev.target.closest('[data-ver],[data-aceptar],[data-aceptar-readm],[data-rechazar],[data-reabrir],[data-eliminar],[data-abrir],[data-copiar],[data-cerrar],[data-enl-editar],[data-enl-activo],[data-enl-copiar],[data-enl-eliminar]');
+  const b = ev.target.closest('[data-ver],[data-aceptar],[data-aceptar-readm],[data-rechazar],[data-reabrir],[data-eliminar],[data-abrir],[data-copiar],[data-cerrar],[data-enl-editar],[data-enl-activo],[data-enl-copiar],[data-enl-eliminar],[data-pasar]');
   if (!b) return;
   const buscar = (k) => postulaciones.find((x) => x.id === Number(b.dataset[k]));
   try {
@@ -184,6 +187,14 @@ document.body.addEventListener('click', async (ev) => {
     if (b.dataset.abrir) return abrirArchivo(b.dataset.abrir, b.dataset.nombre);
     if (b.dataset.copiar) { const i = $(b.dataset.copiar); await navigator.clipboard.writeText(i.value).catch(() => i.select()); b.textContent = 'Copiado'; return; }
     if (b.dataset.aceptar) return abrirAceptar(buscar('aceptar'));
+    if (b.dataset.pasar) {
+      const p = buscar('pasar');
+      if (p.faltantes?.length && !confirm(`A esta solicitud todavía le falta: ${p.faltantes.join(', ')}.\n\n¿Armar el trámite igual? Lo que suba después el estudiante no se va a copiar solo.`)) return;
+      b.disabled = true; b.textContent = 'Armando el trámite…';
+      const id = await pasarATramite(p.id);
+      location.href = `tramite_readmision.html?id=${id}`;
+      return;
+    }
     if (b.dataset.aceptarReadm) {
       const p = buscar('aceptarReadm');
       if (!confirm(`¿Marcar como aceptada la solicitud de readmisión de ${nombreDe(p)}?`)) return;

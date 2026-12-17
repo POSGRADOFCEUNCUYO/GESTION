@@ -1,8 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171408';
-import { dniConPuntos } from './tf_docs.js?v=202612171408';
-import { faltantesReadmision, registroDe } from './tf_readmision_docs.js?v=202612171408';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612171418';
+import { dniConPuntos } from './tf_docs.js?v=202612171418';
+import { faltantesReadmision, registroDe } from './tf_readmision_docs.js?v=202612171418';
 
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171408';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612171418';
+import { solicitudesSinTramite, pasarATramite } from './readmision_en_linea.js?v=202612171418';
 
 await exigirSesion();
 prepararEncabezado();
@@ -34,7 +35,41 @@ async function cargar() {
   $('contadores').innerHTML = [['Total', data.length], ['Borradores', borr], ['Generados', data.length - borr]]
     .map(([e, v]) => `<div class="contador"><div class="etq">${esc(e)}</div><div class="val">${numero(v)}</div></div>`).join('');
   dibujar();
+  await cargarEnLinea();
 }
+
+// ---------- Solicitudes recibidas en línea ----------
+let enLinea = [];
+async function cargarEnLinea() {
+  try { enLinea = await solicitudesSinTramite(); } catch (e) { enLinea = []; avisar(e.message ?? String(e)); }
+  $('caja-en-linea').hidden = !enLinea.length;
+  if (!enLinea.length) return;
+  $('lista-en-linea').innerHTML = `<table>
+    <thead><tr><th>Estado</th><th>Estudiante</th><th>Carrera</th><th>Recibida</th><th></th></tr></thead>
+    <tbody>${enLinea.map((p) => {
+      const falta = p.faltantes ?? [];
+      const n = Object.values(p.archivos ?? {}).reduce((a, l) => a + l.length, 0);
+      return `<tr>
+        <td>${falta.length ? `<span class="chip est-abandono">Incompleta</span><div class="alerta-campo">Falta: ${esc(falta.join(', '))}</div>` : '<span class="chip est-activo">Completa</span>'}</td>
+        <td><strong>${esc([String(p.apellido ?? '').toUpperCase(), p.nombre].filter(Boolean).join(', ') || '—')}</strong>
+          ${p.nro_documento ? `<div class="doc">${esc(p.tipo_documento ?? '')} ${esc(p.nro_documento)}</div>` : ''}
+          ${p.cohorte_cursada ? `<div class="doc">Cohorte ${esc(p.cohorte_cursada)}</div>` : ''}</td>
+        <td>${esc(programas.get(p.programa_id)?.codigo ?? '—')}</td>
+        <td style="white-space:nowrap">${fecha(p.creado_en.slice(0, 10))}<div class="doc">${n === 1 ? '1 archivo' : `${n} archivos`}</div></td>
+        <td style="white-space:nowrap"><button type="button" class="btn-link" data-pasar="${p.id}">Continuar trámite</button></td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+$('lista-en-linea').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-pasar]');
+  if (!b) return;
+  const p = enLinea.find((x) => x.id === Number(b.dataset.pasar));
+  if (p.faltantes?.length && !confirm(`A esta solicitud todavía le falta: ${p.faltantes.join(', ')}.\n\n¿Armar el trámite igual? Lo que suba después el estudiante no se va a copiar solo.`)) return;
+  b.disabled = true; b.textContent = 'Armando el trámite…';
+  try {
+    const id = await pasarATramite(p.id);
+    location.href = `tramite_readmision.html?id=${id}`;
+  } catch (e) { avisar(e.message ?? String(e)); b.disabled = false; b.textContent = 'Continuar trámite'; }
+});
 
 function dibujar() {
   const q = sinTildes($('buscar').value.trim());
