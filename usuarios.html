@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Usuarios · Gestión de Posgrado FCE</title>
+  <link rel="stylesheet" href="css/estilos.css?v=202612171449">
+  <link rel="preload" href="fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="js/supabase-2.45.4.js">
+  <link rel="modulepreload" href="js/config.js?v=202612171449">
+  <link rel="modulepreload" href="js/comun.js?v=202612171449">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="encabezado-fila">
+      <div>
+        <nav class="secciones" aria-label="Secciones del sistema">
+          <a href="dashboard.html">Gestión de Posgrado</a>
+          <a class="seccion-tab" href="tramites.html">Trámites</a>
+          <a class="seccion-tab" href="preinscripciones.html">Preinscripciones</a>
+          <h1><a href="usuarios.html" aria-current="page">Usuarios</a></h1>
+        </nav>
+        <div class="sub">Quién puede entrar al sistema y qué carreras gestiona cada persona.</div>
+      </div>
+      <button class="btn-salir" id="btn-salir" type="button">Cerrar sesión</button>
+    </div>
+    <div class="contadores" id="contadores" aria-label="Resumen de usuarios"></div>
+  </header>
+
+  <main>
+    <div id="mensajes"></div>
+    <div class="aviso aviso-info" style="margin-bottom:var(--space-4)">
+      <strong>Para agregar una persona:</strong> primero creá su cuenta en Supabase (Authentication → Users → “Invite user”, con su correo).
+      Cuando aparezca en esta lista, tocá “Editar” y elegí el tipo de usuario y, si es gestor, sus carreras.
+      <div class="ayuda" style="margin-top:6px">Por ahora los <strong>gestores de carrera todavía no pueden entrar</strong>: se habilita cuando terminemos el filtro por carrera en todas las pantallas.</div>
+    </div>
+    <div class="tabla-contenedor" id="lista"><div class="cargando">Cargando…</div></div>
+  </main>
+
+  <dialog id="dlg-usuario" aria-labelledby="dlg-titulo">
+    <form method="dialog" id="form-usuario" novalidate>
+      <h2 id="dlg-titulo">Usuario</h2>
+      <div class="ayuda" id="u-email" style="margin-bottom:var(--space-3)"></div>
+      <label for="u-nombre">Nombre y apellido</label>
+      <input type="text" id="u-nombre" maxlength="120">
+      <label for="u-rol" style="margin-top:var(--space-3)">Tipo de usuario</label>
+      <select id="u-rol">
+        <option value="">Sin acceso</option>
+        <option value="administrador">Administrador: todas las carreras y la configuración</option>
+        <option value="gestor_carrera">Gestor de carrera: solo las carreras asignadas</option>
+      </select>
+      <fieldset id="u-carreras-caja" style="margin-top:var(--space-3);border:0;padding:0">
+        <legend style="font-weight:600;margin-bottom:6px">Carreras que gestiona</legend>
+        <div id="u-carreras"></div>
+      </fieldset>
+      <label class="check" style="margin-top:var(--space-3)"><input type="checkbox" id="u-activo"> Activo (si lo desmarcás, no puede entrar)</label>
+      <div id="u-aviso"></div>
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" id="u-cancelar">Cancelar</button>
+        <button type="button" class="btn btn-primario" id="u-guardar">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/usuarios.js?v=202612171449"></script>
+</body>
+</html>
