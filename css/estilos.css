@@ -560,7 +560,9 @@ a.contador:hover .etq { color: var(--accent); text-decoration: underline; }
 .es-gestor .solo-admin { display: none !important; }
 
 /* Cohortes que cargan notas en otro plan (p. ej. MRS por módulos) */
-.vista-plan { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin: var(--space-3) var(--space-4) 0; }
+.vista-plan { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-muted); background: var(--equiv-bg); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+.vista-plan a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.vista-plan a:hover { text-decoration: underline; }
 
 /* Grilla compacta: más estudiantes por pantalla; el detalle aparece al pasar el mouse */
 .grilla.compacta th { padding: 6px 8px; }
@@ -614,3 +616,9 @@ a.contador:hover .etq { color: var(--accent); text-decoration: underline; }
 .grilla.compacta .col-plan { min-width: 100px; }
 .grilla.compacta .col-tf { min-width: 110px; }
 .grilla.compacta .celda-tf { min-width: 110px; }
+
+/* Barra de la cohorte en una línea y más baja */
+.barra-herramientas { padding-top: 8px; padding-bottom: 8px; gap: 8px; }
+.barra-herramientas input[type=search], .barra-herramientas select { padding-top: 6px; padding-bottom: 6px; }
+.barra-herramientas .btn { padding-top: 7px; padding-bottom: 7px; }
+.barra-herramientas .menu-opciones { min-width: 300px; } .barra-herramientas .menu-opciones button { white-space: nowrap; padding: 8px 14px; }

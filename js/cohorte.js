@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181234';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181234';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181236';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181236';
 
 await exigirSesion();
 prepararEncabezado();
@@ -112,12 +112,12 @@ async function cargarTodo() {
   const nombreCarga = planesPrograma.find((x) => x.id === planCarga)?.nombre ?? 'plan de carga';
   $('vista-plan').hidden = !planCarga;
   $('btn-importar').hidden = !!(planCarga && VISTA_OFICIAL);
-  $('btn-modelo').parentElement.hidden = !!(planCarga && VISTA_OFICIAL);
+  document.querySelectorAll('.op-modelo').forEach((b) => { b.hidden = !!(planCarga && VISTA_OFICIAL); });
   $('vista-plan').innerHTML = !planCarga ? '' : enCarga
-    ? `<span>Notas por módulo (<strong>${esc(nombreCarga)}</strong>). Se traducen solas al ${esc(c.plan_nombre)} con las equivalencias.</span>
-       <a class="btn btn-secundario" href="cohorte.html?id=${cohorteId}&vista=oficial">Ver en ${esc(c.plan_nombre)} →</a>`
-    : `<span>Vista del <strong>${esc(c.plan_nombre)}</strong> según las equivalencias (solo lectura). Las notas se cargan por módulo.</span>
-       <a class="btn btn-secundario" href="cohorte.html?id=${cohorteId}">← Volver a la carga por módulos (${esc(nombreCarga)})</a>`;
+    ? `<span title="Las notas se cargan por módulo y se traducen solas al ${esc(c.plan_nombre)} con las equivalencias.">Notas por módulo (${esc(nombreCarga)})</span>
+       <a href="cohorte.html?id=${cohorteId}&vista=oficial">Ver en ${esc(c.plan_nombre)} →</a>`
+    : `<span title="Vista según las equivalencias: solo lectura. Las notas se cargan por módulo.">Vista ${esc(c.plan_nombre)} (solo lectura)</span>
+       <a href="cohorte.html?id=${cohorteId}">← Volver a la carga por módulos</a>`;
   $('volver').href = `programa.html?id=${encodeURIComponent(c.programa_id)}`;
   $('contadores').innerHTML = [
     ['Total', c.total], ['Activos', c.activos], ['Readmitidos', c.readmitidos], ['Abandonó', c.abandonos],
