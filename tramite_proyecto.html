@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Aprobación de proyecto · Gestión de Posgrado FCE</title>
-  <link rel="stylesheet" href="css/estilos.css?v=202612181424">
+  <link rel="stylesheet" href="css/estilos.css?v=202612181427">
   <link rel="preload" href="fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="js/supabase-2.45.4.js">
-  <link rel="modulepreload" href="js/config.js?v=202612181424">
-  <link rel="modulepreload" href="js/comun.js?v=202612181424">
+  <link rel="modulepreload" href="js/config.js?v=202612181427">
+  <link rel="modulepreload" href="js/comun.js?v=202612181427">
 </head>
 <body>
   <header class="encabezado">
@@ -60,12 +60,12 @@
           <div class="fila-3">
             <div><label for="t-dir-cargo">Cargo</label><select id="t-dir-cargo"><option>Director</option><option>Directora</option></select></div>
             <div><label for="t-director">Director/a (con título) *</label><input type="text" id="t-director" maxlength="150" placeholder="Mgter. Nombre APELLIDO"></div>
-            <div><label for="t-director-dni">DNI *</label><input type="text" id="t-director-dni" maxlength="15"><label class="check"><input type="checkbox" id="t-director-merito"> Mérito equivalente</label></div>
+            <div><label for="t-director-dni">DNI *</label><input type="text" id="t-director-dni" maxlength="15"><label class="check"><input type="checkbox" id="t-director-merito"> Mérito equivalente</label><div class="celda-merito" id="dir-merc"></div></div>
           </div>
           <div class="fila-3">
             <div><label for="t-codir-cargo">Cargo</label><select id="t-codir-cargo"><option>Codirector</option><option>Codirectora</option></select></div>
             <div><label for="t-codirector">Co-director/a <span class="ayuda">(si corresponde)</span></label><input type="text" id="t-codirector" maxlength="150"></div>
-            <div><label for="t-codirector-dni">DNI</label><input type="text" id="t-codirector-dni" maxlength="15"><label class="check"><input type="checkbox" id="t-codirector-merito"> Mérito equivalente</label></div>
+            <div><label for="t-codirector-dni">DNI</label><input type="text" id="t-codirector-dni" maxlength="15"><label class="check"><input type="checkbox" id="t-codirector-merito"> Mérito equivalente</label><div class="celda-merito" id="codir-merc"></div></div>
           </div>
           <div class="fila-2">
             <div><label>CV del director/a</label><div class="celda-cv" id="cv-director"></div></div>
@@ -150,6 +150,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/tramite_proyecto.js?v=202612181424"></script>
+  <script type="module" src="js/tramite_proyecto.js?v=202612181427"></script>
 </body>
 </html>

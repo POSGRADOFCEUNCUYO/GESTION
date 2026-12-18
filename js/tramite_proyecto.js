@@ -1,9 +1,10 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181424';
-import { leerTexto, soloDigitos } from './lector.js?v=202612181424';
-import { fechaCorta } from './tf_docs.js?v=202612181424';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181427';
+import { crearBancoMerito } from './merito_banco.js?v=202612181427';
+import { leerTexto, soloDigitos } from './lector.js?v=202612181427';
+import { fechaCorta } from './tf_docs.js?v=202612181427';
 import {
   DOCUMENTOS_PROYECTO, armarNotaProyectoDocx, armarActaProyectoPdf, armarExpedienteProyecto, faltantesProyecto, nombreArchivoProyecto, textoEditableActaProyecto,
-} from './tf_proyecto_docs.js?v=202612181424';
+} from './tf_proyecto_docs.js?v=202612181427';
 
 await exigirSesion();
 prepararEncabezado();
@@ -21,6 +22,7 @@ let cambiosSinGuardar = false;
 const leidos = new Set();
 const archivos = Object.fromEntries(DOCUMENTOS_PROYECTO.filter((d) => !d.generado).map((d) => [d.clave, []]));
 const rutasABorrar = [];
+let bancoMerito = null;   // resoluciones de mérito equivalente (se crea más abajo)
 let actaOrden = [0];                        // 0 = este trámite; otros = id de otros trámites
 let otrosTramites = [];                     // trámites de la misma carrera (para sumar al acta)
 
@@ -332,7 +334,7 @@ async function sugerirCvs() {
   bancoPorDni = new Map();
   if (dnis.length) {
     const { data } = await sb.from('cvs_jurado').select('id, persona, dni, archivo_ruta, archivo_nombre, archivo_tipo, creado_en')
-      .in('dni', dnis).order('creado_en', { ascending: false });
+      .eq('tipo', 'cv').in('dni', dnis).order('creado_en', { ascending: false });
     for (const c of data ?? []) if (!bancoPorDni.has(c.dni)) bancoPorDni.set(c.dni, c);
   }
   dibujarCeldasCv();
@@ -348,6 +350,7 @@ function celdaCv(clave, dni) {
     <label class="btn-link cv-subir">Subir CV<input type="file" accept=".pdf,image/*" data-cvsubir="${clave}" hidden></label>`;
 }
 function dibujarCeldasCv() {
+  bancoMerito?.dibujar();
   $('cv-director').innerHTML = celdaCv('cv_director', soloDigitos($('t-director-dni').value));
   $('cv-codirector').innerHTML = celdaCv('cv_codirector', soloDigitos($('t-codirector-dni').value));
 }
@@ -381,10 +384,11 @@ function dibujarDocumentos() {
     + DOCUMENTOS_PROYECTO.map((d, n) => {
       if (d.generado) return `<div class="doc-exp"><div class="doc-exp-tit">${n + 1}. ${esc(d.titulo)}</div><div class="ayuda">${esc(d.ayuda)}</div></div>`;
       const lista = archivos[d.clave];
-      const falta = !lista.length && !(d.opcional && !$('t-codirector').value.trim());
+      const conMerito = $('t-director-merito').checked || ($('t-codirector').value.trim() && $('t-codirector-merito').checked);
+      const falta = !lista.length && (d.clave === 'merito' ? conMerito : !(d.opcional && !$('t-codirector').value.trim()));
       return `<div class="doc-exp">
         <div class="doc-exp-tit">${n + 1}. ${esc(d.titulo)} ${lista.length ? `<span class="leido">${lista.length} archivo(s)</span>` : falta ? '<span class="alerta-campo" style="display:inline">falta</span>' : '<span class="tenue">(no corresponde)</span>'}</div>
-        ${lista.map((a, i) => `<div class="archivo-fila"><span class="nombre-archivo">${esc(a.nombre)}</span>${a.banco ? '<span class="leido">del banco de CV</span>' : a.ruta ? '<span class="tenue"> · guardado</span>' : '<span class="tenue"> · sin guardar</span>'}
+        ${lista.map((a, i) => `<div class="archivo-fila"><span class="nombre-archivo">${esc(a.nombre)}</span>${a.banco ? `<span class="leido">${d.clave === 'merito' ? 'del banco' : 'del banco de CV'}</span>` : a.ruta ? '<span class="tenue"> · guardado</span>' : '<span class="tenue"> · sin guardar</span>'}
           ${d.varios && i > 0 ? `<button type="button" class="btn-link" data-subir="${d.clave}:${i}" title="Subir en el orden">↑</button>` : ''}
           <button type="button" class="btn-link peligro" data-quitar="${d.clave}:${i}">Quitar</button></div>`).join('')}
         ${!lista.length || d.varios ? `<label class="zona-archivo zona-chica" data-zona="${d.clave}">
@@ -487,6 +491,7 @@ async function guardar(estado, { finalizar = false } = {}) {
   if (estado === 'generado') {
     // Los CV pasan al banco; el resto de lo guardado se borra
     await guardarCvsEnBanco(d);
+    await bancoMerito.guardarEnBanco();
     for (const [k, lista] of Object.entries(archivos)) if (!k.startsWith('cv_')) for (const a of lista) if (a.ruta && !a.banco) rutasABorrar.push(a.ruta);
     for (const k of Object.keys(archivos)) archivos[k] = [];
     fila.archivos = {};
@@ -500,7 +505,7 @@ async function guardar(estado, { finalizar = false } = {}) {
         a.ruta = ruta;
       }
     }
-    fila.archivos = Object.fromEntries(Object.entries(archivos).map(([k, l]) => [k, l.map(({ nombre, tipo, ruta, banco }) => ({ nombre, tipo, ruta, banco: banco ?? null }))]));
+    fila.archivos = Object.fromEntries(Object.entries(archivos).map(([k, l]) => [k, l.map(({ nombre, tipo, ruta, banco, persona }) => ({ nombre, tipo, ruta, banco: banco ?? null, persona: persona ?? null }))]));
   }
   const { data, error } = await sb.from(TABLA).update(fila).eq('id', tramiteId).select('*').single();
   if (error) throw error;
@@ -611,6 +616,21 @@ async function abrir(id) {
   cambiosSinGuardar = false;
 }
 
+
+// ---------- Resoluciones de mérito equivalente (banco, por DNI) ----------
+bancoMerito = crearBancoMerito({
+  archivos, rutasABorrar,
+  personas: () => [
+    { quien: 'director', nombre: $('t-director').value.trim(), titulo: '', dni: soloDigitos($('t-director-dni').value), merito: $('t-director-merito').checked, celda: 'dir-merc' },
+    { quien: 'codirector', nombre: $('t-codirector').value.trim(), titulo: '', dni: soloDigitos($('t-codirector-dni').value), merito: $('t-codirector-merito').checked, celda: 'codir-merc' },
+  ],
+  alCambiar: () => { cambiosSinGuardar = true; dibujarDocumentos(); },
+  programaId: () => Number($('t-programa').value) || null, tramiteCampo: 'tramite_proyecto_id', tramiteId: () => tramiteId,
+});
+let esperaMerito = null;
+['t-director-merito', 't-codirector-merito', 't-director-dni', 't-codirector-dni'].forEach((id) =>
+  $(id).addEventListener('input', () => { clearTimeout(esperaMerito); esperaMerito = setTimeout(() => { dibujarDocumentos(); bancoMerito.sugerir(); }, 500); }));
+
 try { await cargarProgramas(); } catch (e) { avisar(e.message); }
 if (tramiteId) await abrir(tramiteId);
 else $('t-fecha-nota').value = hoyISO();
@@ -622,6 +642,7 @@ $('t-nombre').addEventListener('input', () => {
 dibujarActa();
 dibujarDocumentos();
 sugerirCvs();
+bancoMerito.sugerir();
 mostrarEstado();
 
 // ---------- Texto del acta editable ----------

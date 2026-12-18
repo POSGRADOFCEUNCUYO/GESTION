@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612181424';
-import { dniConPuntos } from './tf_docs.js?v=202612181424';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612181427';
+import { dniConPuntos } from './tf_docs.js?v=202612181427';
 
 await exigirSesion();
 prepararEncabezado();
@@ -33,7 +33,7 @@ async function cargar() {
   cvs = data;
   elegidos.clear();
   const viejos = data.filter((c) => anios(c.creado_en) >= 3).length;
-  $('contadores').innerHTML = [['CV guardados', data.length], ['Personas', new Set(data.map((c) => c.dni || c.persona)).size], ['Con más de 3 años', viejos]]
+  $('contadores').innerHTML = [['CV guardados', data.filter((c) => c.tipo !== 'merito').length], ['Resoluciones de mérito eq.', data.filter((c) => c.tipo === 'merito').length], ['Personas', new Set(data.map((c) => c.dni || c.persona)).size], ['Con más de 3 años', viejos]]
     .map(([e, v]) => `<div class="contador"><div class="etq">${esc(e)}</div><div class="val">${numero(v)}</div></div>`).join('');
   dibujar();
 }
@@ -56,7 +56,7 @@ function dibujar() {
       <th>Persona</th><th>DNI</th><th>Archivo</th><th>Guardado el</th><th>Antigüedad</th><th>Trámite</th><th></th></tr></thead>
     <tbody>${filas.map((c) => `<tr>
       <td><input type="checkbox" data-sel="${c.id}" ${elegidos.has(c.id) ? 'checked' : ''} aria-label="Seleccionar"></td>
-      <td><strong>${esc([c.titulo, c.persona].filter(Boolean).join(' '))}</strong></td>
+      <td><strong>${esc([c.titulo, c.persona].filter(Boolean).join(' '))}</strong>${c.tipo === 'merito' ? '<div><span class="chip est-readmitido">Resolución de mérito equivalente</span></div>' : ''}</td>
       <td>${esc(dniConPuntos(c.dni) || '—')}</td>
       <td class="doc" style="word-break:break-all">${esc(c.archivo_nombre ?? '')}</td>
       <td>${fecha(c.creado_en.slice(0, 10))}</td>

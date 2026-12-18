@@ -653,3 +653,4 @@ a.contador:hover .etq { color: var(--accent); text-decoration: underline; }
 .grilla.compacta .nota-chip { min-width: 0; padding: 0 3px; font-size: 0.8125rem; line-height: 1.5; border-radius: 3px; }
 .grilla.compacta .nota-chip.n-pend { border-color: transparent; background: transparent; color: var(--pend); opacity: .7; }
 .grilla.compacta .col-mod, .grilla.compacta td.celda:has(.notas-modulo) { min-width: 64px; }
+.celda-merito { font-size: var(--fs-xs); margin-top: 2px; }
