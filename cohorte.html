@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Cohorte · Gestión de Posgrado FCE</title>
-  <link rel="stylesheet" href="css/estilos.css?v=202612181228">
+  <link rel="stylesheet" href="css/estilos.css?v=202612181231">
   <link rel="preload" href="fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="js/supabase-2.45.4.js">
-  <link rel="modulepreload" href="js/config.js?v=202612181228">
-  <link rel="modulepreload" href="js/comun.js?v=202612181228">
+  <link rel="modulepreload" href="js/config.js?v=202612181231">
+  <link rel="modulepreload" href="js/comun.js?v=202612181231">
 </head>
 <body class="pagina-ancha">
   <header class="encabezado">
@@ -56,15 +56,14 @@
 
   <footer class="leyenda">
     <strong>Leyenda:</strong>
-    <span><i class="cuadro c-aprobado"></i> Aprobado (cursado)</span>
-    <span><i class="cuadro c-micro"></i> Reconocido por micromaestría</span>
-    <span><i class="cuadro c-equiv"></i> Equivalencia por cambio de plan</span>
+    <span title="Aprobado por cursado"><i class="cuadro c-aprobado"></i> Aprobado</span>
+    <span title="Reconocido por micromaestría"><i class="cuadro c-micro"></i> Micromaestría</span>
+    <span title="Equivalencia por cambio de plan"><i class="cuadro c-equiv"></i> Equivalencia</span>
     <span><i class="cuadro c-parcial"></i> Módulo a medias</span>
-    <span><i class="cuadro c-desaprobado"></i> Desaprobado / Ausente</span>
+    <span><i class="cuadro c-desaprobado"></i> No aprobado / Ausente</span>
     <span><i class="cuadro c-pendiente"></i> Pendiente</span>
-    <span><i class="cuadro c-noaplica"></i> No aplica (optativa no elegida)</span>
-    <span class="sep">·</span>
-    <span>Tocá el encabezado de un módulo para ver sus asignaturas.</span>
+    <span title="Optativa no elegida"><i class="cuadro c-noaplica"></i> No aplica</span>
+    <span class="ley-ayuda" id="ley-modulos" hidden>· Tocá un módulo para ver sus asignaturas</span>
   </footer>
 
   <!-- Inscribir estudiante -->
@@ -272,6 +271,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/cohorte.js?v=202612181228"></script>
+  <script type="module" src="js/cohorte.js?v=202612181231"></script>
 </body>
 </html>

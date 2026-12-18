@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181228';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181228';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181231';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181231';
 
 await exigirSesion();
 prepararEncabezado();
@@ -275,6 +275,7 @@ function dibujar() {
     return;
   }
 
+  $('ley-modulos').hidden = !cols.some((o) => o.tieneHijos || o.esHijo);
   const cuerpo = filas.map((i) => {
     const hist = !i.es_vigente;
     const editable = !hist && !(planCarga && VISTA_OFICIAL);
