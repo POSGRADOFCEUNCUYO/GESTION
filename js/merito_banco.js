@@ -1,6 +1,6 @@
 // Resoluciones de mérito equivalente: se guardan en el banco (tabla cvs_jurado, tipo 'merito')
 // con el DNI de la persona y se proponen solas en cualquier trámite futuro donde aparezca.
-import { sb, esc } from './comun.js?v=202612181429';
+import { sb, esc } from './comun.js?v=202612181516';
 
 const CARPETA = 'tramites';
 const nombreSeguro = (n) => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80);

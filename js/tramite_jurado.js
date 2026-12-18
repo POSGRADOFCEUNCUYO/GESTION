@@ -1,9 +1,10 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181429';
-import { crearBancoMerito } from './merito_banco.js?v=202612181429';
-import { leerTexto, soloDigitos } from './lector.js?v=202612181429';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181516';
+import { cargarBancoCv, olvidarBancoCv, cvDe } from './banco_cv.js?v=202612181516';
+import { crearBancoMerito } from './merito_banco.js?v=202612181516';
+import { leerTexto, soloDigitos } from './lector.js?v=202612181516';
 import {
   ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta, textoEditableActaJurado,
-} from './tf_docs.js?v=202612181429';
+} from './tf_docs.js?v=202612181516';
 
 await exigirSesion();
 prepararEncabezado();
@@ -395,27 +396,25 @@ function asignarJurado(a) {
   a.jurado = porNombre?.i ?? jur.find((j) => !usados.has(j.i))?.i ?? null;
 }
 let esperaCv = null;
-// CV guardados en el banco, por DNI (el más nuevo de cada persona)
-let bancoPorDni = new Map();
+// CV guardados en el banco: se buscan por DNI o, si no aparece, por apellido y nombre
+let bancoCv = [];
 async function sugerirCvs() {
-  const dnis = [...juradoActual().map((j) => j.dni), soloDigitos($('t-director-dni').value)].filter(Boolean);
-  if (dnis.length) {
-    const { data } = await sb.from('cvs_jurado').select('id, persona, dni, archivo_ruta, archivo_nombre, archivo_tipo, creado_en')
-      .eq('tipo', 'cv').in('dni', [...new Set(dnis)]).order('creado_en', { ascending: false });
-    bancoPorDni = new Map();
-    for (const c of data ?? []) if (!bancoPorDni.has(c.dni)) bancoPorDni.set(c.dni, c);
-  } else bancoPorDni = new Map();
+  bancoCv = await cargarBancoCv();
   dibujarCeldasCv();
 }
+const personaCv = (quien) => (quien === 'director'
+  ? { dni: soloDigitos($('t-director-dni').value), nombre: $('t-director').value }
+  : { dni: juradoActual()[Number(quien)].dni, nombre: juradoActual()[Number(quien)].nombre });
 
 // Celda "CV" al lado de cada jurado (y del director/a en la Especialización)
-function celdaCv(quien, dni, actual) {
+function celdaCv(quien, _dni, actual) {
   if (actual) {
     return `<span class="cv-ok" title="${esc(actual.nombre)}">✓ ${esc(actual.banco ? 'del banco' : actual.ruta ? 'guardado' : 'subido')}</span>
       <button type="button" class="btn-link peligro" data-cvquitar="${quien}">Quitar</button>`;
   }
-  const b = dni && bancoPorDni.get(dni);
-  return `${b ? `<button type="button" class="btn-link" data-cvbanco="${quien}" title="${esc(b.archivo_nombre ?? '')}">Usar el guardado (${esc(fechaHora(b.creado_en).slice(0, 10))})</button><br>` : ''}
+  const { dni, nombre } = personaCv(quien);
+  const r = cvDe(bancoCv, dni, nombre); const b = r?.c;
+  return `${b ? `<button type="button" class="btn-link" data-cvbanco="${quien}" title="${esc(`${b.persona ?? ''}${b.dni ? ` · DNI ${b.dni}` : ''} · ${b.archivo_nombre ?? ''}`)}">Usar el guardado (${esc(fechaHora(b.creado_en).slice(0, 10))})${r.porNombre ? ' · por nombre' : ''}</button><br>` : ''}
     <label class="btn-link cv-subir">Subir CV<input type="file" accept=".pdf,image/*" data-cvsubir="${quien}" hidden></label>`;
 }
 function dibujarCeldasCv() {
@@ -445,8 +444,8 @@ document.addEventListener('click', (ev) => {
   if (q) { quitarCv(q.dataset.cvquitar); cambiosSinGuardar = true; dibujarDocumentos(); }
   if (b) {
     const quien = b.dataset.cvbanco;
-    const dni = quien === 'director' ? soloDigitos($('t-director-dni').value) : juradoActual()[Number(quien)].dni;
-    const c = bancoPorDni.get(dni);
+    const { dni, nombre } = personaCv(quien);
+    const c = cvDe(bancoCv, dni, nombre)?.c;
     if (c) ponerCv(quien, { nombre: c.archivo_nombre || 'CV', tipo: c.archivo_tipo, ruta: c.archivo_ruta, banco: c.id });
   }
 });
@@ -566,6 +565,7 @@ async function guardar(estado, { finalizar = false } = {}) {
   if (finalizar || estado === 'generado') {
     // Los CV del jurado se conservan en el banco de CV; el resto de lo guardado se borra
     await guardarCvsEnBanco(d);
+    olvidarBancoCv();
     await bancoMerito.guardarEnBanco();
     for (const [k, lista] of Object.entries(archivos)) {
       const seConserva = k === 'cvs' || (k === 'cv_director' && clavesActuales().has('cv_director'));

@@ -1,10 +1,11 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181429';
-import { crearBancoMerito } from './merito_banco.js?v=202612181429';
-import { leerTexto, soloDigitos } from './lector.js?v=202612181429';
-import { fechaCorta } from './tf_docs.js?v=202612181429';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181516';
+import { cargarBancoCv, olvidarBancoCv, cvDe } from './banco_cv.js?v=202612181516';
+import { crearBancoMerito } from './merito_banco.js?v=202612181516';
+import { leerTexto, soloDigitos } from './lector.js?v=202612181516';
+import { fechaCorta } from './tf_docs.js?v=202612181516';
 import {
   DOCUMENTOS_PROYECTO, armarNotaProyectoDocx, armarActaProyectoPdf, armarExpedienteProyecto, faltantesProyecto, nombreArchivoProyecto, textoEditableActaProyecto,
-} from './tf_proyecto_docs.js?v=202612181429';
+} from './tf_proyecto_docs.js?v=202612181516';
 
 await exigirSesion();
 prepararEncabezado();
@@ -327,26 +328,23 @@ $('btn-acta-sumar').addEventListener('click', () => {
 });
 
 // ---------- CV del director/a y co-director/a ----------
-let bancoPorDni = new Map();
 let esperaCv = null;
+let bancoCv = [];
 async function sugerirCvs() {
-  const dnis = [soloDigitos($('t-director-dni').value), soloDigitos($('t-codirector-dni').value)].filter(Boolean);
-  bancoPorDni = new Map();
-  if (dnis.length) {
-    const { data } = await sb.from('cvs_jurado').select('id, persona, dni, archivo_ruta, archivo_nombre, archivo_tipo, creado_en')
-      .eq('tipo', 'cv').in('dni', dnis).order('creado_en', { ascending: false });
-    for (const c of data ?? []) if (!bancoPorDni.has(c.dni)) bancoPorDni.set(c.dni, c);
-  }
+  bancoCv = await cargarBancoCv();
   dibujarCeldasCv();
 }
+const personaCv = (clave) => (clave === 'cv_director'
+  ? { dni: soloDigitos($('t-director-dni').value), nombre: $('t-director').value }
+  : { dni: soloDigitos($('t-codirector-dni').value), nombre: $('t-codirector').value });
 function celdaCv(clave, dni) {
   const actual = archivos[clave][0];
   if (actual) {
     return `<span class="cv-ok" title="${esc(actual.nombre)}">✓ ${esc(actual.banco ? 'del banco' : actual.ruta ? 'guardado' : 'subido')}</span>
       <button type="button" class="btn-link peligro" data-cvquitar="${clave}">Quitar</button>`;
   }
-  const b = dni && bancoPorDni.get(dni);
-  return `${b ? `<button type="button" class="btn-link" data-cvbanco="${clave}" title="${esc(b.archivo_nombre ?? '')}">Usar el guardado (${esc(fechaHora(b.creado_en).slice(0, 10))})</button><br>` : ''}
+  const r = cvDe(bancoCv, personaCv(clave).dni, personaCv(clave).nombre); const b = r?.c;
+  return `${b ? `<button type="button" class="btn-link" data-cvbanco="${clave}" title="${esc(`${b.persona ?? ''}${b.dni ? ` · DNI ${b.dni}` : ''} · ${b.archivo_nombre ?? ''}`)}">Usar el guardado (${esc(fechaHora(b.creado_en).slice(0, 10))})${r.porNombre ? ' · por nombre' : ''}</button><br>` : ''}
     <label class="btn-link cv-subir">Subir CV<input type="file" accept=".pdf,image/*" data-cvsubir="${clave}" hidden></label>`;
 }
 function dibujarCeldasCv() {
@@ -363,7 +361,7 @@ document.addEventListener('click', (ev) => {
   if (q) { quitarArchivo(q.dataset.cvquitar); cambiosSinGuardar = true; dibujarDocumentos(); }
   if (b) {
     const clave = b.dataset.cvbanco;
-    const c = bancoPorDni.get(soloDigitos($(clave === 'cv_director' ? 't-director-dni' : 't-codirector-dni').value));
+    const c = cvDe(bancoCv, personaCv(clave).dni, personaCv(clave).nombre)?.c;
     if (c) { quitarArchivo(clave); archivos[clave] = [{ nombre: c.archivo_nombre || 'CV', tipo: c.archivo_tipo, ruta: c.archivo_ruta, banco: c.id }]; cambiosSinGuardar = true; dibujarDocumentos(); }
   }
 });
@@ -374,7 +372,7 @@ document.addEventListener('change', (ev) => {
   archivos[inp.dataset.cvsubir] = [{ nombre: f.name, tipo: f.type, file: f }];
   cambiosSinGuardar = true; dibujarDocumentos();
 });
-['t-director-dni', 't-codirector-dni'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(esperaCv); esperaCv = setTimeout(sugerirCvs, 500); }));
+['t-director-dni', 't-codirector-dni', 't-director', 't-codirector'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(esperaCv); esperaCv = setTimeout(sugerirCvs, 500); }));
 ['t-nombre', 't-codirector'].forEach((id) => $(id).addEventListener('input', () => { dibujarActa(); }));
 
 // ---------- Documentos del expediente ----------
@@ -491,6 +489,7 @@ async function guardar(estado, { finalizar = false } = {}) {
   if (estado === 'generado') {
     // Los CV pasan al banco; el resto de lo guardado se borra
     await guardarCvsEnBanco(d);
+    olvidarBancoCv();
     await bancoMerito.guardarEnBanco();
     for (const [k, lista] of Object.entries(archivos)) if (!k.startsWith('cv_')) for (const a of lista) if (a.ruta && !a.banco) rutasABorrar.push(a.ruta);
     for (const k of Object.keys(archivos)) archivos[k] = [];
