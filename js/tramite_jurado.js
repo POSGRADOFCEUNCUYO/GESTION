@@ -1,9 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181427';
-import { crearBancoMerito } from './merito_banco.js?v=202612181427';
-import { leerTexto, soloDigitos } from './lector.js?v=202612181427';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181429';
+import { crearBancoMerito } from './merito_banco.js?v=202612181429';
+import { leerTexto, soloDigitos } from './lector.js?v=202612181429';
 import {
   ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta, textoEditableActaJurado,
-} from './tf_docs.js?v=202612181427';
+} from './tf_docs.js?v=202612181429';
 
 await exigirSesion();
 prepararEncabezado();
