@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Preinscripciones · Gestión de Posgrado FCE</title>
-  <link rel="stylesheet" href="css/estilos.css?v=202612172234">
+  <link rel="stylesheet" href="css/estilos.css?v=202612180055">
   <link rel="preload" href="fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="js/supabase-2.45.4.js">
-  <link rel="modulepreload" href="js/config.js?v=202612172234">
-  <link rel="modulepreload" href="js/comun.js?v=202612172234">
+  <link rel="modulepreload" href="js/config.js?v=202612180055">
+  <link rel="modulepreload" href="js/comun.js?v=202612180055">
 </head>
 <body>
   <header class="encabezado">
@@ -130,6 +130,29 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/preinscripciones.js?v=202612172234"></script>
+  <dialog id="dlg-readm">
+    <form id="form-readm" method="dialog" novalidate>
+      <h2>Aceptar readmisión y readmitir</h2>
+      <div class="sub-dlg" id="rd-quien"></div>
+      <div id="rd-error"></div>
+      <label for="rd-cohorte">Cohorte / edición donde se lo readmite *</label>
+      <select id="rd-cohorte"></select>
+      <div class="ayuda" id="rd-cohorte-ayuda"></div>
+      <div class="fila-2">
+        <div><label for="rd-fecha">Fecha de readmisión *</label><input type="date" id="rd-fecha">
+          <div class="ayuda">Desde esta fecha corre el nuevo plazo de la carrera.</div></div>
+        <div><label for="rd-res">N.º de resolución</label><input type="text" id="rd-res" maxlength="60"></div>
+      </div>
+      <label for="rd-plan">Plan de estudios</label>
+      <select id="rd-plan"></select>
+      <div class="ayuda" id="rd-plan-ayuda"></div>
+      <div class="acciones">
+        <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="btn btn-primario" id="rd-guardar">Aceptar y readmitir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/preinscripciones.js?v=202612180055"></script>
 </body>
 </html>

@@ -1,10 +1,10 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612172234';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612172234';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612172234';
-import { pasarATramite } from './readmision_en_linea.js?v=202612172234';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612180055';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612180055';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612180055';
+import { pasarATramite } from './readmision_en_linea.js?v=202612180055';
 
 await exigirSesion();
 prepararEncabezado();
@@ -135,10 +135,10 @@ function verDetalle(p) {
       <button type="button" class="btn-link peligro" data-eliminar="${p.id}" style="margin-right:auto">Eliminar postulación y archivos</button>
       ${p.revision === 'rechazada' ? `<button type="button" class="btn btn-secundario" data-reabrir="${p.id}">Volver a pendiente</button>` : ''}
       ${p.revision === 'pendiente' ? `<button type="button" class="btn btn-secundario" data-rechazar="${p.id}">Rechazar</button>
-        ${esReadm(p) ? `<button type="button" class="btn btn-primario" data-aceptar-readm="${p.id}">Marcar como aceptada</button>` : `<button type="button" class="btn btn-primario" data-aceptar="${p.id}">Aceptar e inscribir…</button>`}` : ''}
+        ${esReadm(p) ? `<button type="button" class="btn btn-primario" data-aceptar-readm="${p.id}">Aceptar y readmitir…</button>` : `<button type="button" class="btn btn-primario" data-aceptar="${p.id}">Aceptar e inscribir…</button>`}` : ''}
       ${esReadm(p) && p.tramite_readmision_id ? `<a class="btn btn-secundario" href="tramite_readmision.html?id=${p.tramite_readmision_id}">Abrir trámite de readmisión</a>` : ''}
       ${esReadm(p) && !p.tramite_readmision_id && p.revision === 'pendiente' ? `<button type="button" class="btn btn-secundario" data-pasar="${p.id}">Continuar trámite</button>` : ''}
-      ${p.revision === 'pendiente' && esReadm(p) ? `<div class="ayuda" style="width:100%">${p.tramite_readmision_id ? 'Ya se pasó a Trámites → Readmisión. Lo que el estudiante suba de ahora en más no se copia solo al trámite.' : '“Continuar trámite” arma el borrador en Trámites → Readmisión con estos datos y documentos (nota del coordinador, acta, avales y certificado de Guaraní se completan ahí).'} Marcala como aceptada cuando corresponda.</div>` : ''}
+      ${p.revision === 'pendiente' && esReadm(p) ? `<div class="ayuda" style="width:100%">${p.tramite_readmision_id ? 'Ya se pasó a Trámites → Readmisión. Lo que el estudiante suba de ahora en más no se copia solo al trámite.' : '“Continuar trámite” arma el borrador en Trámites → Readmisión con estos datos y documentos (nota del coordinador, acta, avales y certificado de Guaraní se completan ahí).'} Cuando corresponda, “Aceptar y readmitir…” lo readmite en la cohorte que elijas.</div>` : ''}
       ${p.revision === 'aceptada' && p.estudiante_id ? `<a class="btn btn-secundario" href="estudiante.html?id=${p.estudiante_id}">Ver ficha del estudiante</a>` : ''}
       <button type="button" class="btn btn-secundario" data-cerrar>Cerrar</button>
     </div>`;
@@ -194,11 +194,7 @@ document.body.addEventListener('click', async (ev) => {
       location.href = `tramite_readmision.html?id=${id}`;
       return;
     }
-    if (b.dataset.aceptarReadm) {
-      const p = buscar('aceptarReadm');
-      if (!confirm(`¿Marcar como aceptada la solicitud de readmisión de ${nombreDe(p)}?`)) return;
-      return await revisar(p, { revision: 'aceptada' });
-    }
+    if (b.dataset.aceptarReadm) return abrirReadmision(buscar('aceptarReadm'));
     if (b.dataset.rechazar) {
       const p = buscar('rechazar');
       const obs = prompt(`Rechazar la postulación de ${nombreDe(p)}.\nMotivo (opcional, queda registrado):`);
@@ -423,3 +419,74 @@ $('caja-correo').addEventListener('toggle', async () => {
 });
 
 await cargar();
+
+// ---------- Aceptar readmisión: readmite al estudiante en la cohorte elegida ----------
+let readm = null;   // { p, insc, cohortes, planes }
+const ESTADO_TXT = { abandono: 'Abandonó', baja: 'Baja', activo: 'Activo', readmitido: 'Readmitido', egresado: 'Egresado' };
+async function abrirReadmision(p) {
+  const aviso = (t) => { if ($('dlg-detalle').open) $('dlg-detalle').close(); avisar(t); };
+  if (!p.nro_documento) return aviso('La solicitud no tiene número de documento: readmitilo desde la cohorte donde estaba.');
+  const { data: estId, error: e0 } = await sb.rpc('estudiante_id_por_documento', { p_documento: p.nro_documento });
+  if (e0) throw e0;
+  if (!estId) return aviso(`No encontré en el sistema un estudiante con el documento ${p.nro_documento}. Revisá el número o readmitilo desde la cohorte donde estaba.`);
+  const [r1, r2, r3] = await Promise.all([
+    sb.from('v_resumen_inscripcion').select('inscripcion_id, estudiante_id, apellido_nombre, cohorte_nombre, estado, es_vigente, plan_id, plan_nombre')
+      .eq('estudiante_id', estId).eq('programa_id', p.programa_id).eq('es_vigente', true),
+    sb.from('cohortes').select('id, nombre, plan_id, fecha_inicio, abierta_a_readmision').eq('programa_id', p.programa_id),
+    sb.from('planes_estudio').select('id, nombre, vigente_hasta').eq('programa_id', p.programa_id).order('nombre'),
+  ]);
+  if (r1.error || r2.error || r3.error) throw r1.error ?? r2.error ?? r3.error;
+  const insc = (r1.data ?? [])[0];
+  if (!insc) return aviso(`${nombreDe(p)} no tiene una inscripción en ${carreraDe(p)?.codigo ?? 'esta carrera'}. Si es un ingreso nuevo, corresponde una postulación.`);
+  if (!['abandono', 'baja'].includes(insc.estado)) {
+    return aviso(`${insc.apellido_nombre} figura como “${ESTADO_TXT[insc.estado] ?? insc.estado}” en ${insc.cohorte_nombre}: solo se readmite a quien abandonó o fue dado de baja.`);
+  }
+  const cohortes = (r2.data ?? []).sort((a, b) => (b.abierta_a_readmision - a.abierta_a_readmision) || String(b.fecha_inicio ?? '').localeCompare(String(a.fecha_inicio ?? '')));
+  if (!cohortes.length) return aviso('La carrera no tiene cohortes creadas. Creá la cohorte primero y volvé a aceptar.');
+  readm = { p, insc, cohortes, planes: r3.data ?? [] };
+  $('form-readm').reset();
+  $('rd-error').innerHTML = '';
+  $('rd-quien').textContent = `${insc.apellido_nombre} · ${ESTADO_TXT[insc.estado]} en ${insc.cohorte_nombre} (${insc.plan_nombre ?? 'sin plan'})`;
+  $('rd-fecha').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $('rd-cohorte').innerHTML = cohortes.map((c) => `<option value="${c.id}">${esc(c.nombre)}${c.abierta_a_readmision ? ' — abierta a readmisión' : ''}</option>`).join('');
+  $('rd-cohorte-ayuda').innerHTML = cohortes.some((c) => c.abierta_a_readmision)
+    ? 'Se muestran primero las cohortes abiertas a readmisión.'
+    : '<span class="urgente">No hay ninguna cohorte marcada como abierta a readmisión; igual podés elegir una.</span>';
+  $('rd-plan').innerHTML = readm.planes.map((x) => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
+  sugerirPlanReadm();
+  if ($('dlg-detalle').open) $('dlg-detalle').close();
+  $('dlg-readm').showModal();
+}
+function sugerirPlanReadm() {
+  const c = readm?.cohortes.find((x) => x.id === Number($('rd-cohorte').value));
+  if (c?.plan_id) $('rd-plan').value = c.plan_id;
+  ayudaPlanReadm();
+}
+function ayudaPlanReadm() {
+  const pl = readm?.planes.find((x) => x.id === Number($('rd-plan').value));
+  const f = $('rd-fecha').value;
+  let txt = 'Por defecto, el plan de la cohorte elegida.';
+  if (pl && readm && pl.id !== readm.insc.plan_id) txt += ' Como cambia el plan, se aplican las equivalencias y conserva sus notas.';
+  if (pl?.vigente_hasta && f > pl.vigente_hasta) txt = `<span class="urgente">El ${esc(pl.nombre)} terminó el ${fecha(pl.vigente_hasta)}: la readmisión debe hacerse por el plan sucesor.</span>`;
+  $('rd-plan-ayuda').innerHTML = txt;
+}
+$('rd-cohorte').addEventListener('change', sugerirPlanReadm);
+$('rd-plan').addEventListener('change', ayudaPlanReadm);
+$('rd-fecha').addEventListener('change', ayudaPlanReadm);
+$('form-readm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (!$('rd-fecha').value) { $('rd-error').innerHTML = '<div class="aviso aviso-error">La fecha de readmisión es obligatoria.</div>'; return; }
+  const btn = $('rd-guardar'); btn.disabled = true;
+  const { p, insc, cohortes } = readm;
+  const { data: nuevaId, error } = await sb.rpc('readmitir', {
+    p_inscripcion_id: insc.inscripcion_id, p_cohorte_id: Number($('rd-cohorte').value),
+    p_fecha: $('rd-fecha').value, p_resolucion: $('rd-res').value.trim() || null, p_plan_id: Number($('rd-plan').value) || null,
+  });
+  btn.disabled = false;
+  if (error) { $('rd-error').innerHTML = `<div class="aviso aviso-error">${esc(error.message)}</div>`; return; }
+  try { await revisar(p, { revision: 'aceptada', estudiante_id: insc.estudiante_id, inscripcion_id: nuevaId ?? null }); }
+  catch (e) { $('rd-error').innerHTML = `<div class="aviso aviso-error">Se readmitió, pero no se pudo marcar la solicitud como aceptada: ${esc(e.message ?? e)}</div>`; return; }
+  $('dlg-readm').close();
+  const destino = cohortes.find((c) => c.id === Number($('rd-cohorte').value));
+  avisar(`${insc.apellido_nombre} fue readmitido/a en ${destino?.nombre ?? 'la cohorte elegida'} y la solicitud quedó aceptada.`, 'ok');
+});
