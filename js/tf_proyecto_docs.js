@@ -7,8 +7,8 @@
 // =====================================================================
 import {
   SECRETARIO, fechaLarga, fechaCorta, dniConPuntos, nombreNatural, run, par, docxDesdeCuerpo, seguro, ACTA, prepararActa, renglonRico, agregarActaDesdeTexto, marcar,
-} from './tf_docs.js?v=202612181408';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612181408';
+} from './tf_docs.js?v=202612181424';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612181424';
 
 export const PIE = ['Centro Universitario – Parque General San Martín – (5500) Ciudad Mendoza-República Argentina',
   'Tel. +54 0261 4494006/9 – internos 2407 – 2498 – 2499 – 2406', 'posgrado@fce.uncu.edu.ar – http://fce.uncuyo.edu.ar/'];
@@ -23,11 +23,13 @@ export const DOCUMENTOS_PROYECTO = [
   { clave: 'certificado', titulo: 'Certificado de Guaraní', ayuda: 'Certificado analítico descargado de Guaraní.', varios: false },
   { clave: 'cv_director', titulo: 'CV del director/a', ayuda: 'Se conserva en el banco de CV.', varios: false },
   { clave: 'cv_codirector', titulo: 'CV del co-director/a', ayuda: 'Solo si tiene co-director/a. Se conserva en el banco de CV.', varios: false, opcional: true },
+  { clave: 'merito', titulo: 'Resolución de mérito equivalente', ayuda: 'Solo si el director/a o co-director/a tiene mérito equivalente. Va al final del expediente. Podés subir varias.', varios: true, opcional: true },
 ];
+const MERITO = ' – (Mérito equivalente)';
 
 const coCargo = (c) => (c === 'Codirectora' ? 'Co-Directora' : 'Co-Director');
 const etiquetaAlumno = (t) => (t.tratamiento === 'el maestrando' ? 'Maestrando' : 'Maestranda');
-const conDni = (nombre, dni) => `${nombre || '…'}${dni ? ` D.N.I.: ${dniConPuntos(dni)}` : ''}`;
+const conDni = (nombre, dni, merito) => `${nombre || '…'}${dni ? ` D.N.I.: ${dniConPuntos(dni)}` : ''}${merito ? MERITO : ''}`;
 
 // Renglones de datos de un estudiante: [[{t, b}], …] (b = negrita)
 export function bloqueEstudiante(t, { conCohorte = false, nombreNegrita = false } = {}) {
@@ -35,9 +37,9 @@ export function bloqueEstudiante(t, { conCohorte = false, nombreNegrita = false 
     [{ t: `${etiquetaAlumno(t)}: `, b: true }, { t: nombreNatural(t.estudiante_nombre) || '…', b: nombreNegrita },
       { t: ` – DNI.: ${dniConPuntos(t.estudiante_dni) || '…'}${t.nro_registro ? ` N° de Reg. ${t.nro_registro}` : ''}${conCohorte && t.cohorte ? `, Cohorte ${t.cohorte}` : ''}` }],
     [{ t: 'Título: ', b: true }, { t: `“${t.titulo_tf || '…'}”` }],
-    [{ t: `${t.director_cargo || 'Director'}: `, b: true }, { t: conDni(t.director, t.director_dni) }],
+    [{ t: `${t.director_cargo || 'Director'}: `, b: true }, { t: conDni(t.director, t.director_dni, t.director_merito) }],
   ];
-  if (t.codirector) r.push([{ t: `${coCargo(t.codirector_cargo).replace('-', ' ')}: `, b: true }, { t: conDni(t.codirector, t.codirector_dni) }]);
+  if (t.codirector) r.push([{ t: `${coCargo(t.codirector_cargo).replace('-', ' ')}: `, b: true }, { t: conDni(t.codirector, t.codirector_dni, t.codirector_merito) }]);
   return r;
 }
 
@@ -144,6 +146,7 @@ export function faltantesProyecto(t, cantidades) {
   for (const d of DOCUMENTOS_PROYECTO) {
     if (d.generado) continue;
     if (d.clave === 'cv_codirector' && !t.codirector) continue;
+    if (d.clave === 'merito') { if ((t.director_merito || (t.codirector && t.codirector_merito)) && !(cantidades.merito > 0)) falta.push('resolución de mérito equivalente'); continue; }
     if (!(cantidades[d.clave] > 0)) falta.push(d.titulo.split(' · ')[0].replace(' (firmada)', '').toLowerCase());
   }
   return falta;

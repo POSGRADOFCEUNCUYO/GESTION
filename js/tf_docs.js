@@ -6,8 +6,8 @@
 // Textos tomados de los trámites modelo de cada tipo de carrera (nota de
 // elevación y acta del Comité): maestría (MAGNAGRO) y especialización (Esp. en Costos).
 // =====================================================================
-import { cargarScript } from './lector.js?v=202612181408';
-import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612181408';
+import { cargarScript } from './lector.js?v=202612181424';
+import { pdfLib, agregarArchivo } from './pdf_union.js?v=202612181424';
 
 const URL_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 export const LOGO = 'img/logo_posgrado.jpg';
@@ -24,6 +24,7 @@ export const DOCUMENTOS = [
   { clave: 'acta', titulo: 'Acta del Comité Académico', ayuda: 'La arma el sistema con los datos cargados.', generado: true },
   { clave: 'avales', titulo: 'Avales del acta', ayuda: 'Correos de los miembros del Comité con “Doy mi aval”. Podés subir varios.', varios: true },
   { clave: 'cvs', titulo: 'CV del jurado', ayuda: 'Un archivo por miembro del jurado, en el orden en que figuran. Podés subir varios.', varios: true },
+  { clave: 'merito', titulo: 'Resolución de mérito equivalente', ayuda: 'Solo si alguien del jurado o de la dirección tiene mérito equivalente. Va al final del expediente. Podés subir varias.', varios: true, opcional: true },
 ];
 
 // Especialización: el orden de SUDOCU es otro (sin avales; con conformidad y CV del director/a)
@@ -35,8 +36,12 @@ export const DOCUMENTOS_ESP = [
   { clave: 'acta', titulo: 'Acta del Comité Académico', ayuda: 'La arma el sistema con los datos cargados.', generado: true },
   { clave: 'cv_director', titulo: 'CV del director/a', ayuda: 'Se conserva en el banco de CV.', varios: false },
   { clave: 'cvs', titulo: 'CV del jurado', ayuda: 'Un archivo por miembro del jurado, en el orden en que figuran. Podés subir varios.', varios: true },
+  { clave: 'merito', titulo: 'Resolución de mérito equivalente', ayuda: 'Solo si alguien del jurado o de la dirección tiene mérito equivalente. Va al final del expediente. Podés subir varias.', varios: true, opcional: true },
 ];
-export const CLAVES_ARCHIVOS = ['nota', 'certificado', 'formulario', 'conformidad', 'avales', 'cv_director', 'cvs'];
+export const CLAVES_ARCHIVOS = ['nota', 'certificado', 'formulario', 'conformidad', 'avales', 'cv_director', 'cvs', 'merito'];
+// Se agrega al lado de la persona en la nota y el acta
+export const MERITO = ' – (Mérito equivalente)';
+export const DOC_MERITO = { clave: 'merito', titulo: 'Resolución de mérito equivalente', ayuda: 'Solo si alguien del jurado o de la dirección tiene mérito equivalente. Va al final del expediente. Podés subir varias.', varios: true, opcional: true };
 export const esEspecializacion = (t) => t?.tipo === 'especializacion';
 export const documentosDe = (t) => (esEspecializacion(t) ? DOCUMENTOS_ESP : DOCUMENTOS);
 
@@ -58,17 +63,17 @@ export function dniConPuntos(dni) {
 const art = (cargo) => (/a$/i.test(cargo) ? 'la' : 'el');
 
 function frasesDirector(t) {
-  let f = `cuyo ${t.director_cargo || 'Director'} es ${art(t.director_cargo || 'Director')} ${t.director || '…'}`;
-  if (t.codirector) f += ` y su ${t.codirector_cargo || 'Codirector'} es ${art(t.codirector_cargo || 'Codirector')} ${t.codirector}`;
+  let f = `cuyo ${t.director_cargo || 'Director'} es ${art(t.director_cargo || 'Director')} ${t.director || '…'}${t.director_merito ? MERITO : ''}`;
+  if (t.codirector) f += ` y su ${t.codirector_cargo || 'Codirector'} es ${art(t.codirector_cargo || 'Codirector')} ${t.codirector}${t.codirector_merito ? MERITO : ''}`;
   return f;
 }
 
 export function lineasJurado(t) {
   if (esEspecializacion(t)) {
-    return (t.jurado ?? []).filter((j) => j.nombre).map((j) => `${j.rol}: ${[j.titulo, j.nombre].filter(Boolean).join(' ')}${j.dni ? ` – DNI ${dniConPuntos(j.dni)}` : ''}`);
+    return (t.jurado ?? []).filter((j) => j.nombre).map((j) => `${j.rol}: ${[j.titulo, j.nombre].filter(Boolean).join(' ')}${j.dni ? ` – DNI ${dniConPuntos(j.dni)}` : ''}${j.merito ? MERITO : ''}`);
   }
   return (t.jurado ?? []).filter((j) => j.nombre).map((j) =>
-    `${j.rol}: ${[j.titulo, j.nombre].filter(Boolean).join(' ')}${j.dni ? ` D.N.I. ${dniConPuntos(j.dni)}` : ''}`);
+    `${j.rol}: ${[j.titulo, j.nombre].filter(Boolean).join(' ')}${j.dni ? ` D.N.I. ${dniConPuntos(j.dni)}` : ''}${j.merito ? MERITO : ''}`);
 }
 const titulares = (t) => lineasJurado(t).filter((l) => l.startsWith('Titular'));
 const suplentes = (t) => lineasJurado(t).filter((l) => l.startsWith('Suplente'));
@@ -80,8 +85,8 @@ export function nombreNatural(s) {
   return nom ? `${nom} ${ap.trim()}` : ap.trim();
 }
 const juradoEsp = (t, tipo) => (t.jurado ?? []).filter((j) => j.nombre && j.rol.startsWith(tipo)).map((j) =>
-  `${[j.titulo, j.nombre].filter(Boolean).join(' ')}${j.dni ? ` – DNI: ${dniConPuntos(j.dni)}` : ''}${/externo/i.test(j.rol) ? ' - externo' : ''}`);
-const conDni = (nombre, dni) => `${nombre || '…'}${dni ? ` – DNI ${dniConPuntos(dni)}` : ''}`;
+  `${[j.titulo, j.nombre].filter(Boolean).join(' ')}${j.dni ? ` – DNI: ${dniConPuntos(j.dni)}` : ''}${j.merito ? MERITO : ''}${/externo/i.test(j.rol) ? ' - externo' : ''}`);
+const conDni = (nombre, dni, merito) => `${nombre || '…'}${dni ? ` – DNI ${dniConPuntos(dni)}` : ''}${merito ? MERITO : ''}`;
 
 // Bloque de datos (nota y acta de la Especialización): [etiqueta, valor] o [etiqueta, null] para subtítulos con lista
 export function bloqueEsp(t) {
@@ -89,9 +94,9 @@ export function bloqueEsp(t) {
     ['Estudiante', `${nombreNatural(t.estudiante_nombre) || '…'} DNI ${dniConPuntos(t.estudiante_dni) || '…'}`],
     ['Cohorte', t.cohorte || '…'],
     ['Tema', `“${t.titulo_tf || '…'}”`],
-    [t.director_cargo || 'Director', conDni(t.director, t.director_dni)],
+    [t.director_cargo || 'Director', conDni(t.director, t.director_dni, t.director_merito)],
   ];
-  if (t.codirector) b.push([t.codirector_cargo || 'Codirector', conDni(t.codirector, t.codirector_dni)]);
+  if (t.codirector) b.push([t.codirector_cargo || 'Codirector', conDni(t.codirector, t.codirector_dni, t.codirector_merito)]);
   b.push(['Jurado titular', null, juradoEsp(t, 'Titular')], ['Jurado suplente', null, juradoEsp(t, 'Suplente')]);
   return b;
 }
@@ -550,7 +555,9 @@ export function faltantesTramite(t, cantidades) {
   const jur = (t.jurado ?? []).filter((j) => j.nombre);
   if (jur.length < 3) falta.push('jurado (al menos 3)');
   if ((t.jurado ?? []).some((j) => j.nombre && !j.dni)) falta.push('DNI de jurado');
-  for (const d of documentosDe(t)) if (!d.generado && !(cantidades[d.clave] > 0)) falta.push(d.titulo.split(' · ')[0].toLowerCase());
+  for (const d of documentosDe(t)) if (!d.generado && !d.opcional && !(cantidades[d.clave] > 0)) falta.push(d.titulo.split(' · ')[0].toLowerCase());
+  const conMerito = t.director_merito || (t.codirector && t.codirector_merito) || (t.jurado ?? []).some((j) => j.nombre && j.merito);
+  if (conMerito && !(cantidades.merito > 0)) falta.push('resolución de mérito equivalente');
   return falta;
 }
 

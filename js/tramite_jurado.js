@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181408';
-import { leerTexto, soloDigitos } from './lector.js?v=202612181408';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181424';
+import { leerTexto, soloDigitos } from './lector.js?v=202612181424';
 import {
   ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta, textoEditableActaJurado,
-} from './tf_docs.js?v=202612181408';
+} from './tf_docs.js?v=202612181424';
 
 await exigirSesion();
 prepararEncabezado();
@@ -32,12 +32,13 @@ $('t-jurado').innerHTML = ROLES_JURADO.map((rol, i) => `<tr>
   <td><input type="text" id="j-tit-${i}" maxlength="15" placeholder="Mgter."></td>
   <td><input type="text" id="j-nom-${i}" maxlength="120" placeholder="Apellido, Nombre"></td>
   <td><input type="text" id="j-dni-${i}" maxlength="15" placeholder="DNI"></td>
+  <td style="text-align:center"><input type="checkbox" id="j-mer-${i}" aria-label="Mérito equivalente" title="Mérito equivalente"></td>
   <td class="celda-cv" id="j-cv-${i}"></td></tr>`).join('');
 
 const CAMPOS = ['t-acta-titulo', 't-acta-texto', 't-programa', 't-director-dni', 't-codirector-dni', 't-nombre', 't-dni', 't-tratamiento', 't-cohorte', 't-titulo', 't-dir-cargo', 't-director', 't-codir-cargo',
   't-codirector', 't-fecha-acta', 't-hora-inicio', 't-hora-fin', 't-comite', 't-resolucion', 't-fecha-nota', 't-coord-cargo', 't-coordinador',
   't-res-cd', 't-fecha-res', 't-fecha-defensa', 't-obs', 't-archivo',
-  ...ROLES_JURADO.flatMap((_, i) => [`j-rol-${i}`, `j-tit-${i}`, `j-nom-${i}`, `j-dni-${i}`])];
+  ...ROLES_JURADO.flatMap((_, i) => [`j-rol-${i}`, `j-tit-${i}`, `j-nom-${i}`, `j-dni-${i}`, `j-mer-${i}`]), 't-director-merito', 't-codirector-merito'];
 CAMPOS.forEach((id) => $(id).addEventListener('input', (ev) => {
   if (ev.isTrusted) leidos.delete(id);
   cambiosSinGuardar = true;
@@ -70,7 +71,9 @@ function datos() {
     coordinador: v('t-coordinador'),
     jurado: ROLES_JURADO.map((_, i) => ({
       rol: $(`j-rol-${i}`).value, titulo: $(`j-tit-${i}`).value.trim(), nombre: $(`j-nom-${i}`).value.trim(), dni: soloDigitos($(`j-dni-${i}`).value),
+      merito: $(`j-mer-${i}`).checked,
     })),
+    director_merito: $('t-director-merito').checked, codirector_merito: $('t-codirector-merito').checked,
     resolucion_cd: v('t-res-cd'), fecha_resolucion_cd: v('t-fecha-res'), fecha_defensa: v('t-fecha-defensa'), observaciones: v('t-obs'),
     nombre_archivo: v('t-archivo') ?? nombreArchivoSugerido($('t-nombre').value),
     acta_texto: $('t-acta-texto').value.trim() ? $('t-acta-texto').value : null,
@@ -688,7 +691,9 @@ async function abrir(id) {
   $('t-acta-titulo').value = data.acta_titulo ?? '';
   (data.jurado ?? []).slice(0, ROLES_JURADO.length).forEach((j, i) => {
     $(`j-rol-${i}`).value = j.rol ?? ROLES_JURADO[i]; $(`j-tit-${i}`).value = j.titulo ?? ''; $(`j-nom-${i}`).value = j.nombre ?? ''; $(`j-dni-${i}`).value = j.dni ?? '';
+    $(`j-mer-${i}`).checked = !!j.merito;
   });
+  $('t-director-merito').checked = !!data.director_merito; $('t-codirector-merito').checked = !!data.codirector_merito;
   for (const k of Object.keys(archivos)) archivos[k] = (data.archivos?.[k] ?? []).map((a) => ({ ...a }));
   cambiosSinGuardar = false;
 }

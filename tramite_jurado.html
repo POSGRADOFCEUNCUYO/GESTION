@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Designación de jurado · Gestión de Posgrado FCE</title>
-  <link rel="stylesheet" href="css/estilos.css?v=202612181408">
+  <link rel="stylesheet" href="css/estilos.css?v=202612181424">
   <link rel="preload" href="fuentes/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="js/supabase-2.45.4.js">
-  <link rel="modulepreload" href="js/config.js?v=202612181408">
-  <link rel="modulepreload" href="js/comun.js?v=202612181408">
+  <link rel="modulepreload" href="js/config.js?v=202612181424">
+  <link rel="modulepreload" href="js/comun.js?v=202612181424">
 </head>
 <body>
   <header class="encabezado">
@@ -61,14 +61,14 @@
               <select id="t-dir-cargo"><option>Director</option><option>Directora</option></select></div>
             <div><label for="t-director">Director/a *</label><input type="text" id="t-director" maxlength="150" placeholder="Mgter. Apellido Nombre"></div>
           </div>
-          <div class="fila-2"><div></div><div><label for="t-director-dni">DNI del director/a <span class="ayuda" id="ayuda-dni-dir">(va en la nota y el acta de la Especialización)</span></label><input type="text" id="t-director-dni" maxlength="15"></div></div>
+          <div class="fila-2"><div></div><div><label for="t-director-dni">DNI del director/a <span class="ayuda" id="ayuda-dni-dir">(va en la nota y el acta de la Especialización)</span></label><input type="text" id="t-director-dni" maxlength="15"><label class="check"><input type="checkbox" id="t-director-merito"> Tiene mérito equivalente</label></div></div>
           <div class="fila-2" id="caja-cv-director"><div></div><div><label>CV del director/a</label><div class="celda-cv" id="dir-cv"></div></div></div>
           <div class="fila-2">
             <div><label for="t-codir-cargo">Cargo</label>
               <select id="t-codir-cargo"><option>Codirector</option><option>Codirectora</option></select></div>
             <div><label for="t-codirector">Co-director/a <span class="ayuda">(si corresponde)</span></label><input type="text" id="t-codirector" maxlength="150"></div>
           </div>
-          <div class="fila-2"><div></div><div><label for="t-codirector-dni">DNI del co-director/a</label><input type="text" id="t-codirector-dni" maxlength="15"></div></div>
+          <div class="fila-2"><div></div><div><label for="t-codirector-dni">DNI del co-director/a</label><input type="text" id="t-codirector-dni" maxlength="15"><label class="check"><input type="checkbox" id="t-codirector-merito"> Tiene mérito equivalente</label></div></div>
           <div class="ayuda" id="ayuda-nombres"></div>
         </section>
 
@@ -76,7 +76,7 @@
           <h2>3. Jurado propuesto</h2>
           <div class="ayuda">Título abreviado (Mgter., Dr., Dra., Lic.), apellido y nombre como deben figurar, y DNI.</div>
           <table class="tabla-jurado">
-            <thead><tr><th>Rol</th><th>Título</th><th>Apellido, nombre</th><th>DNI</th><th>CV</th></tr></thead>
+            <thead><tr><th>Rol</th><th>Título</th><th>Apellido, nombre</th><th>DNI</th><th title="Mérito equivalente">Mérito eq.</th><th>CV</th></tr></thead>
             <tbody id="t-jurado"></tbody>
           </table>
         </section>
@@ -157,6 +157,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/tramite_jurado.js?v=202612181408"></script>
+  <script type="module" src="js/tramite_jurado.js?v=202612181424"></script>
 </body>
 </html>

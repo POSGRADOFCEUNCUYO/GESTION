@@ -1,9 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181408';
-import { leerTexto, soloDigitos } from './lector.js?v=202612181408';
-import { fechaCorta } from './tf_docs.js?v=202612181408';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181424';
+import { leerTexto, soloDigitos } from './lector.js?v=202612181424';
+import { fechaCorta } from './tf_docs.js?v=202612181424';
 import {
   DOCUMENTOS_PROYECTO, armarNotaProyectoDocx, armarActaProyectoPdf, armarExpedienteProyecto, faltantesProyecto, nombreArchivoProyecto, textoEditableActaProyecto,
-} from './tf_proyecto_docs.js?v=202612181408';
+} from './tf_proyecto_docs.js?v=202612181424';
 
 await exigirSesion();
 prepararEncabezado();
@@ -31,7 +31,7 @@ function avisar(texto, tipo = 'error') { $('mensajes').innerHTML = `<div class="
 
 const CAMPOS = ['t-acta-titulo', 't-acta-texto', 't-programa', 't-nombre', 't-dni', 't-tratamiento', 't-cohorte', 't-registro', 't-titulo', 't-dir-cargo', 't-director', 't-director-dni',
   't-codir-cargo', 't-codirector', 't-codirector-dni', 't-fecha-acta', 't-hora-inicio', 't-hora-fin', 't-comite', 't-fecha-nota', 't-coord-cargo',
-  't-coordinador', 't-res-cd', 't-fecha-res', 't-obs', 't-archivo'];
+  't-coordinador', 't-res-cd', 't-fecha-res', 't-obs', 't-archivo', 't-director-merito', 't-codirector-merito'];
 CAMPOS.forEach((id) => $(id).addEventListener('input', (ev) => {
   if (ev.isTrusted) leidos.delete(id);
   cambiosSinGuardar = true;
@@ -59,6 +59,7 @@ function datos() {
     tratamiento: $('t-tratamiento').value, cohorte: v('t-cohorte'), nro_registro: v('t-registro'), titulo_tf: v('t-titulo'),
     director_cargo: $('t-dir-cargo').value, director: v('t-director'), director_dni: soloDigitos($('t-director-dni').value) || null,
     codirector_cargo: $('t-codir-cargo').value, codirector: v('t-codirector'), codirector_dni: soloDigitos($('t-codirector-dni').value) || null,
+    director_merito: $('t-director-merito').checked, codirector_merito: $('t-codirector-merito').checked,
     fecha_acta: v('t-fecha-acta'), hora_inicio: v('t-hora-inicio'), hora_fin: v('t-hora-fin'), comite_academico: v('t-comite'),
     fecha_nota: v('t-fecha-nota'), coordinador_cargo: v('t-coord-cargo') ?? 'Coordinador', coordinador: v('t-coordinador'),
     acta_orden: actaOrden, resolucion_cd: v('t-res-cd'), fecha_resolucion_cd: v('t-fecha-res'), observaciones: v('t-obs'),
@@ -602,6 +603,7 @@ async function abrir(id) {
     't-res-cd': data.resolucion_cd, 't-fecha-res': data.fecha_resolucion_cd, 't-obs': data.observaciones, 't-archivo': data.nombre_archivo,
   };
   for (const [idCampo, v] of Object.entries(valores)) $(idCampo).value = v ?? '';
+  $('t-director-merito').checked = !!data.director_merito; $('t-codirector-merito').checked = !!data.codirector_merito;
   $('t-acta-texto').value = data.acta_texto ?? '';
   $('t-acta-titulo').value = data.acta_titulo ?? '';
   actaOrden = Array.isArray(data.acta_orden) && data.acta_orden.length ? data.acta_orden : [0];

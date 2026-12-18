@@ -1,6 +1,6 @@
 // Funciones compartidas por todas las pantallas.
 import { createClient } from './supabase-2.45.4.js';   // copia local (antes venía de un sitio externo, en varias partes)
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612181408';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612181424';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
