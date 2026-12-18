@@ -607,3 +607,10 @@ a.contador:hover .etq { color: var(--accent); text-decoration: underline; }
 .leyenda .cuadro.c-parcial { border-color: var(--parcial); }
 .leyenda .cuadro.c-desaprobado { border-color: var(--mal); }
 .leyenda .cuadro.c-pendiente, .leyenda .cuadro.c-noaplica { border-color: var(--border-strong); }
+/* La grilla usa todo el ancho de la pantalla */
+.grilla-contenedor:has(.grilla.compacta) { margin-left: 8px; margin-right: 8px; }
+.grilla.compacta .col-nombre { min-width: 200px; max-width: 220px; }
+.grilla.compacta .col-estado { left: 200px; min-width: 150px; }
+.grilla.compacta .col-plan { min-width: 100px; }
+.grilla.compacta .col-tf { min-width: 110px; }
+.grilla.compacta .celda-tf { min-width: 110px; }
