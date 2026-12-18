@@ -1,10 +1,10 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181516';
-import { cargarBancoCv, olvidarBancoCv, cvDe } from './banco_cv.js?v=202612181516';
-import { crearBancoMerito } from './merito_banco.js?v=202612181516';
-import { leerTexto, soloDigitos } from './lector.js?v=202612181516';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181531';
+import { cargarBancoCv, olvidarBancoCv, cvDe } from './banco_cv.js?v=202612181531';
+import { crearBancoMerito } from './merito_banco.js?v=202612181531';
+import { leerTexto, soloDigitos } from './lector.js?v=202612181531';
 import {
   ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta, textoEditableActaJurado,
-} from './tf_docs.js?v=202612181516';
+} from './tf_docs.js?v=202612181531';
 
 await exigirSesion();
 prepararEncabezado();
@@ -414,7 +414,7 @@ function celdaCv(quien, _dni, actual) {
   }
   const { dni, nombre } = personaCv(quien);
   const r = cvDe(bancoCv, dni, nombre); const b = r?.c;
-  return `${b ? `<button type="button" class="btn-link" data-cvbanco="${quien}" title="${esc(`${b.persona ?? ''}${b.dni ? ` · DNI ${b.dni}` : ''} · ${b.archivo_nombre ?? ''}`)}">Usar el guardado (${esc(fechaHora(b.creado_en).slice(0, 10))})${r.porNombre ? ' · por nombre' : ''}</button><br>` : ''}
+  return `${b ? `<button type="button" class="btn-link" data-cvbanco="${quien}" title="${esc(`${b.persona ?? ''}${b.dni ? ` · DNI ${b.dni}` : ''} · ${b.archivo_nombre ?? ''}`)}">Usar el guardado (${esc(fechaHora(b.creado_en).slice(0, 10))})${r.porNombre ? (r.otroDni ? ' · por nombre (otro DNI)' : ' · por nombre') : ''}</button><br>` : ''}
     <label class="btn-link cv-subir">Subir CV<input type="file" accept=".pdf,image/*" data-cvsubir="${quien}" hidden></label>`;
 }
 function dibujarCeldasCv() {

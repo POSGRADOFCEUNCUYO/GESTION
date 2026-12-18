@@ -1,5 +1,5 @@
 // Banco de CV: busca el CV guardado de una persona por DNI y, si no hay DNI (o no aparece), por apellido y nombre.
-import { sb } from './comun.js?v=202612181516';
+import { sb } from './comun.js?v=202612181531';
 
 let todos = null;
 export async function cargarBancoCv() {
@@ -27,13 +27,13 @@ export function cvDe(lista, dni, nombre) {
   }
   const p = palabras(nombre);
   if (p.size < 2) return null;
-  // Coinciden al menos dos palabras (apellido y nombre); si el banco tiene otro DNI, es otra persona
+  // Coinciden al menos dos palabras (apellido y nombre). Se busca aunque se haya escrito un DNI
+  // (el CV puede haberse guardado sin DNI o con otro): se avisa con otroDni para que se verifique.
   const c = lista.find((x) => {
-    if (dni && x.dni && x.dni !== dni) return false;
     const q = palabras(`${x.persona ?? ''}`);
     let comunes = 0;
     for (const w of q) if (p.has(w)) comunes++;
     return comunes >= 2;
   });
-  return c ? { c, porNombre: true } : null;
+  return c ? { c, porNombre: true, otroDni: Boolean(dni && c.dni && c.dni !== dni) } : null;
 }

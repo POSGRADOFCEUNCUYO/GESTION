@@ -1,11 +1,11 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181516';
-import { cargarBancoCv, olvidarBancoCv, cvDe } from './banco_cv.js?v=202612181516';
-import { crearBancoMerito } from './merito_banco.js?v=202612181516';
-import { leerTexto, soloDigitos } from './lector.js?v=202612181516';
-import { fechaCorta } from './tf_docs.js?v=202612181516';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181531';
+import { cargarBancoCv, olvidarBancoCv, cvDe } from './banco_cv.js?v=202612181531';
+import { crearBancoMerito } from './merito_banco.js?v=202612181531';
+import { leerTexto, soloDigitos } from './lector.js?v=202612181531';
+import { fechaCorta } from './tf_docs.js?v=202612181531';
 import {
   DOCUMENTOS_PROYECTO, armarNotaProyectoDocx, armarActaProyectoPdf, armarExpedienteProyecto, faltantesProyecto, nombreArchivoProyecto, textoEditableActaProyecto,
-} from './tf_proyecto_docs.js?v=202612181516';
+} from './tf_proyecto_docs.js?v=202612181531';
 
 await exigirSesion();
 prepararEncabezado();
@@ -344,7 +344,7 @@ function celdaCv(clave, dni) {
       <button type="button" class="btn-link peligro" data-cvquitar="${clave}">Quitar</button>`;
   }
   const r = cvDe(bancoCv, personaCv(clave).dni, personaCv(clave).nombre); const b = r?.c;
-  return `${b ? `<button type="button" class="btn-link" data-cvbanco="${clave}" title="${esc(`${b.persona ?? ''}${b.dni ? ` · DNI ${b.dni}` : ''} · ${b.archivo_nombre ?? ''}`)}">Usar el guardado (${esc(fechaHora(b.creado_en).slice(0, 10))})${r.porNombre ? ' · por nombre' : ''}</button><br>` : ''}
+  return `${b ? `<button type="button" class="btn-link" data-cvbanco="${clave}" title="${esc(`${b.persona ?? ''}${b.dni ? ` · DNI ${b.dni}` : ''} · ${b.archivo_nombre ?? ''}`)}">Usar el guardado (${esc(fechaHora(b.creado_en).slice(0, 10))})${r.porNombre ? (r.otroDni ? ' · por nombre (otro DNI)' : ' · por nombre') : ''}</button><br>` : ''}
     <label class="btn-link cv-subir">Subir CV<input type="file" accept=".pdf,image/*" data-cvsubir="${clave}" hidden></label>`;
 }
 function dibujarCeldasCv() {
