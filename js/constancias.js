@@ -1,7 +1,7 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612181247';
-import { dniConPuntos } from './tf_docs.js?v=202612181247';
-import { TIPOS_CONSTANCIA, faltantesConstancia } from './constancia_docs.js?v=202612181247';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612181247';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612181248';
+import { dniConPuntos } from './tf_docs.js?v=202612181248';
+import { TIPOS_CONSTANCIA, faltantesConstancia } from './constancia_docs.js?v=202612181248';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612181248';
 
 await exigirSesion();
 prepararEncabezado();

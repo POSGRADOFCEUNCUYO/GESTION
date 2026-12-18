@@ -1,10 +1,10 @@
 // =====================================================================
 // Preinscripciones: postulaciones en línea (revisión) y enlaces.
 // =====================================================================
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612181247';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612181247';
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612181247';
-import { pasarATramite } from './readmision_en_linea.js?v=202612181247';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612181248';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=202612181248';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612181248';
+import { pasarATramite } from './readmision_en_linea.js?v=202612181248';
 
 await exigirSesion();
 prepararEncabezado();
