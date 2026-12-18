@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181239';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181239';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181245';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181245';
 
 await exigirSesion();
 prepararEncabezado();
@@ -114,7 +114,7 @@ async function cargarTodo() {
   $('btn-importar').hidden = !!(planCarga && VISTA_OFICIAL);
   document.querySelectorAll('.op-modelo').forEach((b) => { b.hidden = !!(planCarga && VISTA_OFICIAL); });
   $('vista-plan').innerHTML = !planCarga ? '' : enCarga
-    ? `<span title="Las notas se cargan por módulo y se traducen solas al ${esc(c.plan_nombre)} con las equivalencias.">Notas por módulo (${esc(nombreCarga)})</span>
+    ? `<span title="Las notas se cargan por módulo y se traducen solas al ${esc(c.plan_nombre)} con las equivalencias.">Por módulo (${esc(nombreCarga)})</span>
        <a href="cohorte.html?id=${cohorteId}&vista=oficial">Ver en ${esc(c.plan_nombre)} →</a>`
     : `<span title="Vista según las equivalencias: solo lectura. Las notas se cargan por módulo.">Vista ${esc(c.plan_nombre)} (solo lectura)</span>
        <a href="cohorte.html?id=${cohorteId}">← Volver a la carga por módulos</a>`;

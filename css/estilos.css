@@ -635,3 +635,8 @@ a.contador:hover .etq { color: var(--accent); text-decoration: underline; }
 .encabezado.compacto .contador { flex-direction: row; align-items: baseline; gap: 5px; min-width: 0; }
 .encabezado.compacto .contador .val { font-size: 1.0625rem; }
 .grilla-contenedor:has(.grilla.compacta) { max-height: calc(100vh - 195px); }
+
+/* Excel e Inscribir siempre juntos; la barra entra en una línea en pantallas de ~1300 px */
+.acciones-cohorte { display: inline-flex; gap: 8px; align-items: center; flex-wrap: nowrap; margin-left: auto; }
+.barra-herramientas:has(.acciones-cohorte) { padding-left: 8px; padding-right: 8px; }
+.barra-herramientas:has(.acciones-cohorte) input[type=search] { width: 220px; }
