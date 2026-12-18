@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181245';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181245';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181247';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181247';
 
 await exigirSesion();
 prepararEncabezado();
@@ -112,7 +112,7 @@ async function cargarTodo() {
   const nombreCarga = planesPrograma.find((x) => x.id === planCarga)?.nombre ?? 'plan de carga';
   $('vista-plan').hidden = !planCarga;
   $('btn-importar').hidden = !!(planCarga && VISTA_OFICIAL);
-  document.querySelectorAll('.op-modelo').forEach((b) => { b.hidden = !!(planCarga && VISTA_OFICIAL); });
+  $('btn-modelo').parentElement.hidden = !!(planCarga && VISTA_OFICIAL);
   $('vista-plan').innerHTML = !planCarga ? '' : enCarga
     ? `<span title="Las notas se cargan por módulo y se traducen solas al ${esc(c.plan_nombre)} con las equivalencias.">Por módulo (${esc(nombreCarga)})</span>
        <a href="cohorte.html?id=${cohorteId}&vista=oficial">Ver en ${esc(c.plan_nombre)} →</a>`
