@@ -561,3 +561,25 @@ a.contador:hover .etq { color: var(--accent); text-decoration: underline; }
 
 /* Cohortes que cargan notas en otro plan (p. ej. MRS por módulos) */
 .vista-plan { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin: var(--space-3) var(--space-4) 0; }
+
+/* Grilla compacta: más estudiantes por pantalla; el detalle aparece al pasar el mouse */
+.grilla.compacta th { padding: 6px 8px; }
+.grilla.compacta td { padding: 4px 8px; height: 40px; }
+.grilla.compacta .th-nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px; }
+.grilla.compacta .col-asig, .grilla.compacta .col-mod { min-width: 72px; }
+.grilla.compacta .celda { min-width: 72px; }
+.grilla.compacta .c-nota { font-size: 1rem; }
+.grilla.compacta .c-res { font-size: var(--fs-xs); font-weight: 500; }
+.grilla.compacta .c-via, .grilla.compacta .c-fecha, .grilla.compacta .c-reg, .grilla.compacta .c-editar { display: none; }
+.grilla.compacta .col-nombre { min-width: 220px; max-width: 250px; }
+.grilla.compacta .col-nombre .nombre { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.grilla.compacta .col-nombre .doc { line-height: 1.2; }
+.grilla.compacta .col-estado { left: 220px; min-width: 170px; }
+.grilla.compacta .estado-linea { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.grilla.compacta .estado-linea .vence { margin: 0; }
+.grilla.compacta .cumple { margin-top: 1px; }
+.grilla.compacta .botonera { display: none; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); margin: 0;
+  background: var(--surface); padding: 2px; border-radius: var(--radius-sm); box-shadow: 0 1px 4px rgb(0 0 0 / .12); }
+.grilla.compacta tr:hover .botonera { display: inline-flex; }
+.grilla.compacta .col-plan { min-width: 110px; white-space: nowrap; }
+.grilla.compacta .notas-modulo { margin: 0; }

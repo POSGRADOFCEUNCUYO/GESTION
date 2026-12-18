@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181153';
-import { leerTexto, soloDigitos } from './lector.js?v=202612181153';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181213';
+import { leerTexto, soloDigitos } from './lector.js?v=202612181213';
 import {
   ROLES_JURADO, CLAVES_ARCHIVOS, documentosDe, esEspecializacion, armarNotaDocx, armarActaPdf, armarExpediente, faltantesTramite, nombreArchivoSugerido, fechaCorta, textoEditableActaJurado,
-} from './tf_docs.js?v=202612181153';
+} from './tf_docs.js?v=202612181213';
 
 await exigirSesion();
 prepararEncabezado();

@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181153';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181153';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181213';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181213';
 
 await exigirSesion();
 prepararEncabezado();
@@ -157,7 +157,7 @@ function encabezadoCol(o) {
       <div class="th-nom">${esc(o.nombre)}</div>
       <div class="th-sub">${esc(microTxt)}</div></th>`;
   }
-  return `<th class="col-asig"><div class="th-cod">${esc(o.codigo)}</div>
+  return `<th class="col-asig" title="${esc(o.codigo)} · ${esc(o.nombre)}"><div class="th-cod">${esc(o.codigo)}</div>
     <div class="th-nom">${esc(o.nombre.replace(' (optativo)', ''))}</div><div class="th-sub">${esc(microTxt)}</div></th>`;
 }
 
@@ -172,6 +172,20 @@ function claseCelda(x) {
   }
 }
 
+// Detalle de la casilla al pasar el mouse (la casilla muestra solo la nota)
+function tituloCelda(o, x, editable) {
+  if (!x) return `${o.codigo} · ${o.nombre}`;
+  const partes = [`${o.codigo} · ${o.nombre}`];
+  if (x.estado === 'aprobado') partes.push(x.via && x.via !== 'cursado' ? (ETQ_VIA[x.via] ?? 'Aprobado') : 'Aprobado');
+  else partes.push(ESTADOS_NOTA[x.estado] ?? (x.estado === 'pendiente' ? 'Pendiente' : x.estado));
+  if (x.calificacion_texto) partes.push(`Nota: ${x.calificacion_texto}`);
+  if (x.via === 'cambio_plan' && x.origen_equivalencia) partes.push(`de ${x.origen_equivalencia}`);
+  if (x.tipo_intento === 'recuperatorio') partes.push(`Recuperatorio ${x.nro_recuperatorio ?? ''}`.trim());
+  if (x.fecha) partes.push(fecha(x.fecha));
+  if (x.fecha_regularidad) partes.push(`Regularidad ${fecha(x.fecha_regularidad)}`);
+  if (editable) partes.push('(tocá para editar)');
+  return partes.join(' · ');
+}
 function contenidoCelda(o, x, editable) {
   if (!x) return '<span class="tenue">Otro plan</span>';
   if (x.estado === 'no_aplica') return `<span class="tenue">No aplica</span>${editable ? '<div class="c-editar">editar</div>' : ''}`;
@@ -197,7 +211,7 @@ function contenidoCelda(o, x, editable) {
   let res;
   const nota = notaNumerica(x.calificacion_texto);
   if (x.estado === 'aprobado' && x.via !== 'cursado') res = x.via === 'micromaestria' ? 'Reconocido' : 'Equivalencia';
-  else if (x.estado === 'pendiente') res = 'Pendiente';
+  else if (x.estado === 'pendiente') res = '—';   // el detalle (Pendiente) aparece al pasar el mouse
   else res = ESTADOS_NOTA[x.estado] ?? x.estado;
   const notaEq = x.via === 'cambio_plan' ? notaNumerica(x.calificacion_equivalencia) : null;
   if (notaEq != null) {
@@ -269,6 +283,7 @@ function dibujar() {
       const x = celdas.get(`${i.inscripcion_id}:${o.id}`);
       const puedeEditar = editable && o.es_calificable && x;
       return `<td class="celda ${claseCelda(x)} ${o.esHijo && o.primero ? 'inicio-grupo' : ''} ${puedeEditar ? 'editable' : ''}"
+        title="${esc(tituloCelda(o, x, puedeEditar))}"
         ${puedeEditar ? `data-nota="${i.inscripcion_id}:${o.id}"` : ''}>${contenidoCelda(o, x, puedeEditar)}</td>`;
     }).join('');
 
@@ -279,18 +294,17 @@ function dibujar() {
         ${hist && i.readmitido_en ? `<div class="nota-hist">Readmitido en ${esc(i.readmitido_en)} →</div>` : ''}
         ${i.titulo_extranjero ? '<div class="nota-ext">Título extranjero</div>' : ''}
       </td>
-      <td class="col-fija col-estado">
-        ${chipEstado(i.estado)}
+      <td class="col-fija col-estado" title="${esc([i.fecha_inscripcion ? `Inscripción ${fecha(i.fecha_inscripcion)}` : '', i.fecha_vencimiento ? `Vence ${fecha(i.fecha_vencimiento)}` : ''].filter(Boolean).join(' · '))}">
+        <div class="estado-linea">${chipEstado(i.estado)}
+        ${i.es_vigente && i.estado !== 'egresado' && i.alcance === 'carrera' ? `<span class="vence ${i.dias_para_vencer < 90 ? 'urgente' : ''}">vence ${fecha(i.fecha_vencimiento)}</span>` : ''}
+        ${i.alcance === 'micromaestrias' ? '<span class="vence">solo micromaestrías</span>' : ''}
+        ${i.estado === 'egresado' && i.fecha_egreso ? `<span class="vence">egresó ${fecha(i.fecha_egreso)}</span>` : ''}</div>
         ${i.cumple_requisitos ? '<div class="cumple">✓ Cumple requisitos para egresar</div>' : ''}
-        ${i.es_vigente && i.estado !== 'egresado' && i.alcance === 'carrera' ? `<div class="vence">Inscripción ${fecha(i.fecha_inscripcion)}</div><div class="vence ${i.dias_para_vencer < 90 ? 'urgente' : ''}">Vence ${fecha(i.fecha_vencimiento)}</div>` : ''}
-        ${i.alcance === 'micromaestrias' ? '<div class="vence">Solo micromaestrías</div>' : ''}
-        ${i.estado === 'egresado' && i.fecha_egreso ? `<div class="vence">Egresó ${fecha(i.fecha_egreso)}</div>` : ''}
         <div class="botonera">${botones.join('')}</div>
       </td>
       <td class="col-plan">
-        <div class="plan-nom">${esc(planesPrograma.find((p) => p.id === i.plan_id)?.nombre ?? '')}</div>
-        <div class="faltan">${i.faltantes > 0 ? `Faltan ${numero(i.faltantes)}` : 'Cursado completo'}</div>
-        ${i.tiene_trabajo_final ? `<div class="faltan">TF: ${i.tf_aprobado ? 'aprobado' : 'pendiente'}</div>` : ''}
+        ${otroPlanFila ? `<div class="plan-nom">${esc(planesPrograma.find((p) => p.id === i.plan_id)?.nombre ?? '')}</div>` : ''}
+        <div class="faltan">${i.faltantes > 0 ? `Faltan ${numero(i.faltantes)}` : 'Cursado completo'}${i.tiene_trabajo_final ? ` · TF ${i.tf_aprobado ? 'aprobado' : 'pend.'}` : ''}</div>
       </td>
       ${celdasFila}
       ${conTF ? celdaTF(i, !hist) : ''}
@@ -298,11 +312,11 @@ function dibujar() {
   }).join('');
 
   grilla.innerHTML = `
-    <table class="grilla">
+    <table class="grilla compacta">
       <thead><tr>
         <th class="col-fija col-nombre">Apellido y nombre</th>
         <th class="col-fija col-estado">Estado</th>
-        <th class="col-plan">Plan de estudios</th>
+        <th class="col-plan">Avance</th>
         ${cols.map(encabezadoCol).join('')}
         ${conTF ? '<th class="col-tf"><div class="th-cod">Trabajo final</div><div class="th-nom">Nota y concepto</div></th>' : ''}
       </tr></thead>
