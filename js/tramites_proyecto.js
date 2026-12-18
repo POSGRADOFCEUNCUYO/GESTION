@@ -1,8 +1,8 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612181237';
-import { dniConPuntos } from './tf_docs.js?v=202612181237';
-import { faltantesProyecto } from './tf_proyecto_docs.js?v=202612181237';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError } from './comun.js?v=202612181238';
+import { dniConPuntos } from './tf_docs.js?v=202612181238';
+import { faltantesProyecto } from './tf_proyecto_docs.js?v=202612181238';
 
-import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612181237';
+import { descargarExcel, fechaExcel } from './excel_tramites.js?v=202612181238';
 
 await exigirSesion();
 prepararEncabezado();

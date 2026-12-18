@@ -622,3 +622,16 @@ a.contador:hover .etq { color: var(--accent); text-decoration: underline; }
 .barra-herramientas input[type=search], .barra-herramientas select { padding-top: 6px; padding-bottom: 6px; }
 .barra-herramientas .btn { padding-top: 7px; padding-bottom: 7px; }
 .barra-herramientas .menu-opciones { min-width: 300px; } .barra-herramientas .menu-opciones button { white-space: nowrap; padding: 8px 14px; }
+
+/* Encabezado compacto (pantalla de la cohorte): título, cohorte y contadores en dos líneas bajas */
+.encabezado.compacto { padding-top: 10px; padding-bottom: 10px; }
+.encabezado.compacto .encabezado-fila { align-items: center; }
+.encabezado.compacto .titulo-linea { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
+.encabezado.compacto .volver { margin: 0; font-size: var(--fs-xs); }
+.encabezado.compacto h1 { font-size: 1.25rem; }
+.encabezado.compacto .sub { margin-top: 0; font-size: var(--fs-xs); }
+.encabezado.compacto .btn-salir { padding: 5px 12px; font-size: var(--fs-xs); }
+.encabezado.compacto .contadores { margin-top: 8px; gap: 4px 18px; }
+.encabezado.compacto .contador { flex-direction: row; align-items: baseline; gap: 5px; min-width: 0; }
+.encabezado.compacto .contador .val { font-size: 1.0625rem; }
+.grilla-contenedor:has(.grilla.compacta) { max-height: calc(100vh - 195px); }
