@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181238';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181238';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181239';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181239';
 
 await exigirSesion();
 prepararEncabezado();
