@@ -558,3 +558,6 @@ a.contador:hover .etq { color: var(--accent); text-decoration: underline; }
 
 /* Gestor de carrera: no ve lo que es solo de administración */
 .es-gestor .solo-admin { display: none !important; }
+
+/* Cohortes que cargan notas en otro plan (p. ej. MRS por módulos) */
+.vista-plan { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin: var(--space-3) var(--space-4) 0; }

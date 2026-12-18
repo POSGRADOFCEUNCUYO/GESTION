@@ -1,10 +1,13 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612180055';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612180055';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181153';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181153';
 
 await exigirSesion();
 prepararEncabezado();
 
 const cohorteId = Number(new URLSearchParams(location.search).get('id'));
+// Vista del plan oficial (solo lectura) cuando las notas se cargan en otro plan (p. ej. MRS: módulos del Plan 2015)
+const VISTA_OFICIAL = new URLSearchParams(location.search).get('vista') === 'oficial';
+let planCarga = null;   // plan donde se cargan las notas de esta cohorte (o null)
 if (!cohorteId) location.replace('dashboard.html');
 
 const $ = (id) => document.getElementById(id);
@@ -77,11 +80,16 @@ async function cargarTodo() {
   if (e1) { mostrarError(grilla, e1); return; }
   cohorte = c;
 
+  const { data: pc } = await sb.from('planes_estudio').select('plan_carga_id').eq('id', c.plan_id).single();
+  planCarga = pc?.plan_carga_id ?? null;
+  const enCarga = planCarga && !VISTA_OFICIAL;
+  const planCols = enCarga ? planCarga : c.plan_id;
+
   const [r2, r3, r4, r5, r6, r7] = await Promise.all([
-    sb.from('obligaciones_curriculares').select('id, padre_id, codigo, nombre, tipo, orden, es_calificable, grupo_optativo, micromaestria_id, aviso_pendiente').eq('plan_id', c.plan_id).order('orden').order('codigo'),
+    sb.from('obligaciones_curriculares').select('id, padre_id, codigo, nombre, tipo, orden, es_calificable, grupo_optativo, micromaestria_id, aviso_pendiente').eq('plan_id', planCols).order('orden').order('codigo'),
     sb.from('micromaestrias').select('id, numero, nombre').eq('programa_id', c.programa_id),
     sb.from('v_resumen_inscripcion').select('*').eq('cohorte_id', cohorteId),
-    traerTodo((d, h) => sb.from('v_estado_obligaciones').select('inscripcion_id, obligacion_id, estado, via, fecha, calificacion_texto, tipo_intento, nro_recuperatorio, cantidad_intentos, detalle_reconocimiento, fecha_regularidad, hijos_total, hijos_aprobados, calificacion_equivalencia, origen_equivalencia').eq('cohorte_id', cohorteId).order('inscripcion_id').order('obligacion_id').range(d, h)),
+    traerTodo((d, h) => sb.from(enCarga ? 'v_estado_obligaciones_carga' : 'v_estado_obligaciones').select('inscripcion_id, obligacion_id, estado, via, fecha, calificacion_texto, tipo_intento, nro_recuperatorio, cantidad_intentos, detalle_reconocimiento, fecha_regularidad, hijos_total, hijos_aprobados, calificacion_equivalencia, origen_equivalencia').eq('cohorte_id', cohorteId).order('inscripcion_id').order('obligacion_id').range(d, h)),
     sb.from('planes_estudio').select('id, nombre, vigente_hasta, plan_sucesor_id, tiene_trabajo_final').eq('programa_id', c.programa_id),
     sb.from('programas').select('tipo, nombre, codigo, escala_tf_id').eq('id', c.programa_id).single(),
   ]);
@@ -101,6 +109,15 @@ async function cargarTodo() {
   document.title = `${c.nombre} · ${prog.codigo}`;
   $('titulo').textContent = prog.nombre;
   $('subtitulo').innerHTML = `<span class="chip-cohorte">${esc(c.nombre)}</span> ${esc(c.plan_nombre)} · ${fecha(c.fecha_inicio)} → ${fecha(c.fecha_fin)}`;
+  const nombreCarga = planesPrograma.find((x) => x.id === planCarga)?.nombre ?? 'plan de carga';
+  $('vista-plan').hidden = !planCarga;
+  $('btn-importar').hidden = !!(planCarga && VISTA_OFICIAL);
+  $('btn-modelo').parentElement.hidden = !!(planCarga && VISTA_OFICIAL);
+  $('vista-plan').innerHTML = !planCarga ? '' : enCarga
+    ? `<span>Notas por módulo (<strong>${esc(nombreCarga)}</strong>). Se traducen solas al ${esc(c.plan_nombre)} con las equivalencias.</span>
+       <a class="btn btn-secundario" href="cohorte.html?id=${cohorteId}&vista=oficial">Ver en ${esc(c.plan_nombre)} →</a>`
+    : `<span>Vista del <strong>${esc(c.plan_nombre)}</strong> según las equivalencias (solo lectura). Las notas se cargan por módulo.</span>
+       <a class="btn btn-secundario" href="cohorte.html?id=${cohorteId}">← Volver a la carga por módulos (${esc(nombreCarga)})</a>`;
   $('volver').href = `programa.html?id=${encodeURIComponent(c.programa_id)}`;
   $('contadores').innerHTML = [
     ['Total', c.total], ['Activos', c.activos], ['Readmitidos', c.readmitidos], ['Abandonó', c.abandonos],
@@ -239,7 +256,7 @@ function dibujar() {
 
   const cuerpo = filas.map((i) => {
     const hist = !i.es_vigente;
-    const editable = !hist;
+    const editable = !hist && !(planCarga && VISTA_OFICIAL);
     const botones = [];
     if (i.es_vigente && ['abandono', 'baja'].includes(i.estado)) botones.push(`<button class="mini-btn readmision" data-readmitir="${i.inscripcion_id}">Readmisión</button>`);
     if (i.cumple_requisitos) botones.push(`<button class="mini-btn egreso" data-egreso="${i.inscripcion_id}">Confirmar egreso</button>`);
