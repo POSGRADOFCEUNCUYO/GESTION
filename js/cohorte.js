@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181219';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181219';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181227';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181227';
 
 await exigirSesion();
 prepararEncabezado();
@@ -143,6 +143,13 @@ function columnas() {
   return cols;
 }
 
+// Código corto para el encabezado: "SEM-INF-AMB" → "S. Amb", "SEM-TESIS" → "S. Tesis" (el globo muestra el completo)
+function codigoCorto(codigo) {
+  const m = String(codigo ?? '').match(/^SEM-(?:.*-)?([A-Za-zÁÉÍÓÚÑáéíóúñ]+)$/i);
+  if (!m) return codigo;
+  const p = m[1].toLowerCase();
+  return `S. ${p.charAt(0).toUpperCase()}${p.slice(1)}`;
+}
 function encabezadoCol(o) {
   const micro = micros.get(o.micromaestria_id);
   const microTxt = micro ? `Micro ${micro.numero}` : (o.grupo_optativo ? 'Optativo' : '');
@@ -157,7 +164,7 @@ function encabezadoCol(o) {
       <div class="th-nom">${esc(o.nombre)}</div>
       <div class="th-sub">${esc(microTxt)}</div></th>`;
   }
-  return `<th class="col-asig" data-globo="${esc(o.codigo)} · ${esc(o.nombre.replace(' (optativo)', ''))}"><div class="th-cod">${esc(o.codigo)}</div>
+  return `<th class="col-asig" data-globo="${esc(o.codigo)} · ${esc(o.nombre.replace(' (optativo)', ''))}${microTxt ? ` (${esc(microTxt.toLowerCase())})` : ''}"><div class="th-cod">${esc(codigoCorto(o.codigo))}</div>
     <div class="th-nom">${esc(o.nombre.replace(' (optativo)', ''))}</div><div class="th-sub">${esc(microTxt)}</div></th>`;
 }
 
