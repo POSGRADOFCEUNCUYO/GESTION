@@ -1,5 +1,5 @@
 // Usuarios: tipo de usuario (administrador / gestor de carrera) y carreras asignadas.
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError, ES_ADMIN } from './comun.js?v=202612181218';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, mostrarError, ES_ADMIN } from './comun.js?v=202612181219';
 
 await exigirSesion();
 prepararEncabezado();
