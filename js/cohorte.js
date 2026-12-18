@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181248';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181248';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181401';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181401';
 
 await exigirSesion();
 prepararEncabezado();
@@ -145,21 +145,23 @@ function columnas() {
 
 // Código corto para el encabezado: "SEM-INF-AMB" → "S. Amb", "SEM-TESIS" → "S. Tesis" (el globo muestra el completo)
 function codigoCorto(codigo) {
-  const m = String(codigo ?? '').match(/^SEM-(?:.*-)?([A-Za-zÁÉÍÓÚÑáéíóúñ]+)$/i);
+  // "SEM-INF-AMB" → "S. Amb" · "TALLER-MET" → "T. Met" · "TALLER-BS" → "T. BS" (el globo muestra el código completo)
+  const m = String(codigo ?? '').match(/^(SEM|TALLER)-(?:.*-)?([A-Za-zÁÉÍÓÚÑáéíóúñ]+)$/i);
   if (!m) return codigo;
-  const p = m[1].toLowerCase();
-  return `S. ${p.charAt(0).toUpperCase()}${p.slice(1)}`;
+  const p = m[2];
+  const parte = p.length <= 2 ? p.toUpperCase() : `${p.charAt(0).toUpperCase()}${p.slice(1).toLowerCase()}`;
+  return `${m[1].toUpperCase() === 'SEM' ? 'S.' : 'T.'} ${parte}`;
 }
 function encabezadoCol(o) {
   const micro = micros.get(o.micromaestria_id);
   const microTxt = micro ? `Micro ${micro.numero}` : (o.grupo_optativo ? 'Optativo' : '');
   if (o.tieneHijos) {
-    return `<th class="col-mod" data-expandir="${o.id}" title="Ver asignaturas">
-      <div class="th-cod">${esc(o.codigo)} <span class="flecha">▸</span></div>
+    return `<th class="col-mod" data-expandir="${o.id}" data-globo="${esc(o.codigo)} · ${esc(o.nombre)} — tocá para ver sus asignaturas">
+      <div class="th-cod">${esc(codigoCorto(o.codigo))} <span class="flecha">▸</span></div>
       <div class="th-sub">${esc(microTxt)}</div></th>`;
   }
   if (o.esHijo) {
-    return `<th class="col-asig ${o.primero ? 'inicio-grupo' : ''}" ${o.primero ? `data-expandir="${o.padre.id}" title="Contraer ${esc(o.padre.codigo)}"` : ''}>
+    return `<th class="col-asig ${o.primero ? 'inicio-grupo' : ''}" data-globo="${esc(o.codigo)} · ${esc(o.nombre)}${o.primero ? ` — tocá para contraer ${esc(o.padre.codigo)}` : ''}" ${o.primero ? `data-expandir="${o.padre.id}"` : ''}>
       <div class="th-cod">${o.primero ? '<span class="flecha">▾</span> ' : ''}${esc(o.codigo)}</div>
       <div class="th-nom">${esc(o.nombre)}</div>
       <div class="th-sub">${esc(microTxt)}</div></th>`;
@@ -210,6 +212,8 @@ function contenidoCelda(o, x, editable) {
       else { v = '—'; cls = 'n-pend'; }
       return `<span class="nota-chip ${cls}" title="${esc(h.codigo)} · ${esc(h.nombre)}">${esc(v)}</span>`;
     }).filter(Boolean).join('');
+    // Módulo sin ninguna nota: un solo "—" (como las demás casillas pendientes)
+    if (!notas.includes('n-ok') && !notas.includes('n-mal')) return `<div class="c-res">—</div>${editable ? '<div class="c-editar">editar</div>' : ''}`;
     const txt = x.estado === 'aprobado' ? 'Aprobado' : `${numero(x.hijos_aprobados)} de ${numero(x.hijos_total)} aprobadas`;
     return `<div class="notas-modulo">${notas}</div>
       <div class="c-via">${esc(txt)}${x.estado === 'aprobado' && x.via && x.via !== 'cursado' ? ` · ${esc(ETQ_VIA[x.via] ?? '')}` : ''}</div>`;

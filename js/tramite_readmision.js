@@ -1,9 +1,9 @@
-import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181248';
-import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612181248';
-import { fechaCorta } from './tf_docs.js?v=202612181248';
+import { sb, exigirSesion, prepararEncabezado, esc } from './comun.js?v=202612181401';
+import { leerTexto, soloDigitos, datosDni } from './lector.js?v=202612181401';
+import { fechaCorta } from './tf_docs.js?v=202612181401';
 import {
   DOCUMENTOS_READMISION, armarNotaReadmisionDocx, armarActaReadmisionPdf, armarExpedienteReadmision, faltantesReadmision, nombreArchivoReadmision, registroDe, textoEditableActaReadmision,
-} from './tf_readmision_docs.js?v=202612181248';
+} from './tf_readmision_docs.js?v=202612181401';
 
 await exigirSesion();
 prepararEncabezado();
