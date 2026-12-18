@@ -1,5 +1,5 @@
-import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181213';
-import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181213';
+import { sb, exigirSesion, prepararEncabezado, esc, fecha, numero, chipEstado, ESTADOS, mostrarError, traerTodo } from './comun.js?v=202612181218';
+import { descargarModelo, leerArchivo, cruzarConBase, importar, tablaPrevia, xlsx } from './importar.js?v=202612181218';
 
 await exigirSesion();
 prepararEncabezado();
@@ -157,7 +157,7 @@ function encabezadoCol(o) {
       <div class="th-nom">${esc(o.nombre)}</div>
       <div class="th-sub">${esc(microTxt)}</div></th>`;
   }
-  return `<th class="col-asig" title="${esc(o.codigo)} · ${esc(o.nombre)}"><div class="th-cod">${esc(o.codigo)}</div>
+  return `<th class="col-asig" data-globo="${esc(o.codigo)} · ${esc(o.nombre.replace(' (optativo)', ''))}"><div class="th-cod">${esc(o.codigo)}</div>
     <div class="th-nom">${esc(o.nombre.replace(' (optativo)', ''))}</div><div class="th-sub">${esc(microTxt)}</div></th>`;
 }
 
